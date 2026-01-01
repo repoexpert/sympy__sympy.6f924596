@@ -10,7 +10,6 @@ from .sympify import _sympify, SympifyError
 from .parameters import global_parameters
 from sympy.core.logic import fuzzy_bool, fuzzy_xor, fuzzy_and, fuzzy_not
 from sympy.logic.boolalg import Boolean, BooleanAtom
-
 __all__ = (
     'Rel', 'Eq', 'Ne', 'Lt', 'Le', 'Gt', 'Ge',
     'Relational', 'Equality', 'Unequality', 'StrictLessThan', 'LessThan',
@@ -28,8 +27,6 @@ def _nontrivBool(side):
            not isinstance(side, Atom)
 
 
-# Note, see issue 4986.  Ideally, we wouldn't want to subclass both Boolean
-# and Expr.
 # from .. import Expr
 
 
@@ -41,7 +38,7 @@ def _canonical(cond):
     # the tests so I've removed it...
 
 
-class Relational(Boolean, EvalfMixin):
+class Relational(Expr, EvalfMixin):
     """Base class for all relation types.
 
     Explanation
@@ -845,7 +842,7 @@ class GreaterThan(_Greater):
     True
 
     However, it is also perfectly valid to instantiate a ``*Than`` class less
-    succinctly and less conveniently:
+    succinctly and less conviently:
 
     >>> Rel(x, 1, ">")
     x > 1
