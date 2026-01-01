@@ -2304,22 +2304,17 @@ def linear_coeffs(eq, *syms, **_kw):
     NonlinearError: nonlinear term encountered: x*(y + 1)
     """
     d = defaultdict(list)
-    eq = _sympify(eq)
-    symset = set(syms)
-    has = eq.free_symbols & symset
-    if not has:
-        return [S.Zero]*len(syms) + [eq]
-    c, terms = eq.as_coeff_add(*has)
+    c, terms = _sympify(eq).as_coeff_add(*syms)
     d[0].extend(Add.make_args(c))
     for t in terms:
-        m, f = t.as_coeff_mul(*has)
+        m, f = t.as_coeff_mul(*syms)
         if len(f) != 1:
             break
         f = f[0]
-        if f in symset:
+        if f in syms:
             d[f].append(m)
         elif f.is_Add:
-            d1 = linear_coeffs(f, *has, **{'dict': True})
+            d1 = linear_coeffs(f, *syms, **{'dict': True})
             d[0].append(m*d1.pop(0))
             for xf, vf in d1.items():
                 d[xf].append(m*vf)
