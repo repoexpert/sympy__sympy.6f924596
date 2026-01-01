@@ -1048,11 +1048,7 @@ class loggamma(Function):
         return log(gamma(z))
 
     def _eval_is_real(self):
-        z = self.args[0]
-        if z.is_positive:
-            return True
-        elif z.is_nonpositive:
-            return False
+        return self.args[0].is_real
 
     def _eval_conjugate(self):
         z = self.args[0]
