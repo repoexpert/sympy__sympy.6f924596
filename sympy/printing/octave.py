@@ -42,8 +42,6 @@ known_fcns_src2 = {
     "Chi": "coshint",
     "Ci": "cosint",
     "conjugate": "conj",
-    "DiracDelta": "dirac",
-    "Heaviside": "heaviside",
     "im": "imag",
     "laguerre": "laguerreL",
     "LambertW": "lambertw",
