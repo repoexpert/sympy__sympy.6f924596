@@ -8,30 +8,23 @@ This module has all the classes and functions related to waves in optics.
 
 __all__ = ['TWave']
 
-from sympy import (sympify, pi, sin, cos, sqrt, Symbol, S,
-    symbols, Derivative, atan2)
+from sympy import sympify, pi, cos, sqrt, simplify, Symbol, S
 from sympy.core.expr import Expr
-from sympy.physics.units import speed_of_light, meter, second
-
-
-c = speed_of_light.convert_to(meter/second)
 
 
 class TWave(Expr):
 
     r"""
-    This is a simple transverse sine wave travelling in a one-dimensional space.
+    This is a simple transverse wave travelling in a two dimensional space.
     Basic properties are required at the time of creation of the object,
     but they can be changed later with respective methods provided.
 
     Explanation
     ===========
 
-    It is represented as :math:`A \times cos(k*x - \omega \times t + \phi )`,
-    where :math:`A` is the amplitude, :math:`\omega` is the angular velocity,
-    :math:`k` is the wavenumber (spatial frequency), :math:`x` is a spatial variable
-    to represent the position on the dimension on which the wave propagates,
-    and :math:`\phi` is the phase angle of the wave.
+    It has been represented as :math:`A \times cos(\omega \times t + \phi )`
+    where :math:`A` is amplitude, :math:`\omega` is angular velocity and
+    :math:`\phi` is phase angle of the wave.
 
 
     Arguments
@@ -51,9 +44,8 @@ class TWave(Expr):
     Raises
     =======
 
-    ValueError : When neither frequency nor time period is provided
-        or they are not consistent.
-    TypeError : When anything other than TWave objects is added.
+    ValueError : When niether frequency nor time period is provided.
+    TypeError : When anyting other than TWave objects is added.
 
 
     Examples
@@ -73,7 +65,7 @@ class TWave(Expr):
     >>> w3.phase
     atan2(A1*cos(phi1) + A2*cos(phi2), A1*sin(phi1) + A2*sin(phi2))
     >>> w3.speed
-    299792458*meter/(second*n)
+    c/n
     >>> w3.angular_velocity
     2*pi*f
 
@@ -96,6 +88,7 @@ class TWave(Expr):
         self._phase = phase
         self._time_period = time_period
         self._n = n
+        self.c = Symbol('c')  # Speed of light in vacuum
         if time_period is not None:
             self._frequency = 1/self._time_period
         if frequency is not None:
@@ -157,9 +150,9 @@ class TWave(Expr):
         >>> A, phi, f = symbols('A, phi, f')
         >>> w = TWave(A, f, phi)
         >>> w.wavelength
-        299792458*meter/(second*f*n)
+        c/(f*n)
         """
-        return c/(self._frequency*self._n)
+        return self.c/(self._frequency*self._n)
 
     @property
     def amplitude(self):
@@ -211,7 +204,7 @@ class TWave(Expr):
         >>> A, phi, f = symbols('A, phi, f')
         >>> w = TWave(A, f, phi)
         >>> w.speed
-        299792458*meter/(second*n)
+        c/n
         """
         return self.wavelength*self._frequency
 
@@ -233,11 +226,9 @@ class TWave(Expr):
         """
         return 2*pi*self._frequency
 
-    @property
-    def wavenumber(self):
+    def equation(self, type='cosine'):
         """
-        Returns the wavenumber of the wave,
-        in radians per meter.
+        Returns equation of the wave.
 
         Examples
         ========
@@ -246,10 +237,13 @@ class TWave(Expr):
         >>> from sympy.physics.optics import TWave
         >>> A, phi, f = symbols('A, phi, f')
         >>> w = TWave(A, f, phi)
-        >>> w.wavenumber
-        pi*second*f*n/(149896229*meter)
+        >>> w.equation('cosine')
+        A*cos(2*pi*f*t + phi)
         """
-        return 2*pi/self.wavelength
+        if not isinstance(type, str):
+            raise TypeError("type can only be a string.")
+        if type == 'cosine':
+            return self._amplitude*cos(self.angular_velocity*Symbol('t') + self._phase)
 
     def __str__(self):
         """String representation of a TWave."""
@@ -279,22 +273,3 @@ class TWave(Expr):
                     " has not been implemented.")
         else:
             raise TypeError(type(other).__name__ + " and TWave objects can't be added.")
-
-    def _eval_rewrite_as_sin(self, *args, **kwargs):
-        return self._amplitude*sin(self.wavenumber*Symbol('x')
-            - self.angular_velocity*Symbol('t') + self._phase + pi/2, evaluate=False)
-
-    def _eval_rewrite_as_cos(self, *args, **kwargs):
-        return self._amplitude*cos(self.wavenumber*Symbol('x')
-            - self.angular_velocity*Symbol('t') + self._phase)
-
-    def _eval_rewrite_as_pde(self, *args, **kwargs):
-        from sympy import Function
-        mu, epsilon, x, t = symbols('mu, epsilon, x, t')
-        E = Function('E')
-        return Derivative(E(x, t), x, 2) + mu*epsilon*Derivative(E(x, t), t, 2)
-
-    def _eval_rewrite_as_exp(self, *args, **kwargs):
-        from sympy import exp, I
-        return self._amplitude*exp(I*(self.wavenumber*Symbol('x')
-            - self.angular_velocity*Symbol('t') + self._phase))
