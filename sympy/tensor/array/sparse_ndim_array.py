@@ -46,7 +46,12 @@ class SparseNDimArray(NDimArray):
         if syindex is not None:
             return syindex
 
-        index = self._check_index_for_getitem(index)
+        if isinstance(index, (SYMPY_INTS, Integer, slice)):
+            index = (index, )
+
+        if len(index) < self.rank():
+            index = tuple([i for i in index] + \
+                          [slice(None) for i in range(len(index), self.rank())])
 
         # `index` is a tuple with one or more slices:
         if isinstance(index, tuple) and any([isinstance(i, slice) for i in index]):
