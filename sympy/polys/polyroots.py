@@ -112,25 +112,8 @@ def roots_quadratic(f):
     return [r0, r1]
 
 
-def roots_cubic(f, trig=False):
-    """Returns a list of roots of a cubic polynomial.
-
-    References
-    ==========
-    [1] https://en.wikipedia.org/wiki/Cubic_function, General formula for roots,
-    (accessed November 17, 2014).
-    """
-    if trig:
-        a, b, c, d = f.all_coeffs()
-        p = (3*a*c - b**2)/3/a**2
-        q = (2*b**3 - 9*a*b*c + 27*a**2*d)/(27*a**3)
-        D = 18*a*b*c*d - 4*b**3*d + b**2*c**2 - 4*a*c**3 - 27*a**2*d**2
-        if (D > 0) == True:
-            rv = []
-            for k in range(3):
-                rv.append(2*sqrt(-p/3)*cos(acos(q/p*sqrt(-3/p)*Rational(3, 2))/3 - k*pi*Rational(2, 3)))
-            return [i - b/3/a for i in rv]
-
+def roots_cubic(f):
+    """Returns a list of roots of a cubic polynomial."""
     _, a, b, c = f.monic().all_coeffs()
 
     if c is S.Zero:
@@ -183,61 +166,6 @@ def roots_cubic(f, trig=False):
 
     return soln
 
-def _roots_quartic_euler(p, q, r, a):
-    """
-    Descartes-Euler solution of the quartic equation
-
-    Parameters
-    ==========
-
-    p, q, r: coefficients of ``x**4 + p*x**2 + q*x + r``
-    a: shift of the roots
-
-    Notes
-    =====
-
-    This is a helper function for ``roots_quartic``.
-
-    Look for solutions of the form ::
-
-      ``x1 = sqrt(R) - sqrt(A + B*sqrt(R))``
-      ``x2 = -sqrt(R) - sqrt(A - B*sqrt(R))``
-      ``x3 = -sqrt(R) + sqrt(A - B*sqrt(R))``
-      ``x4 = sqrt(R) + sqrt(A + B*sqrt(R))``
-
-    To satisfy the quartic equation one must have
-    ``p = -2*(R + A); q = -4*B*R; r = (R - A)**2 - B**2*R``
-    so that ``R`` must satisfy the Descartes-Euler resolvent equation
-    ``64*R**3 + 32*p*R**2 + (4*p**2 - 16*r)*R - q**2 = 0``
-
-    If the resolvent does not have a rational solution, return None;
-    in that case it is likely that the Ferrari method gives a simpler
-    solution.
-
-    Examples
-    ========
-
-    >>> from sympy import S
-    >>> from sympy.polys.polyroots import _roots_quartic_euler
-    >>> p, q, r = -S(64)/5, -S(512)/125, -S(1024)/3125
-    >>> _roots_quartic_euler(p, q, r, S(0))[0]
-    -sqrt(32*sqrt(5)/125 + 16/5) + 4*sqrt(5)/5
-    """
-    # solve the resolvent equation
-    x = Dummy('x')
-    eq = 64*x**3 + 32*p*x**2 + (4*p**2 - 16*r)*x - q**2
-    xsols = list(roots(Poly(eq, x), cubics=False).keys())
-    xsols = [sol for sol in xsols if sol.is_rational and sol.is_nonzero]
-    if not xsols:
-        return None
-    R = max(xsols)
-    c1 = sqrt(R)
-    B = -q*c1/(4*R)
-    A = -R - p/2
-    c2 = sqrt(A + B)
-    c3 = sqrt(A - B)
-    return [c1 - c2 - a, -c1 - c3 - a, -c1 + c3 - a, c1 + c2 - a]
-
 
 def roots_quartic(f):
     r"""
@@ -284,7 +212,7 @@ def roots_quartic(f):
     4. http://staff.bath.ac.uk/masjhd/JHD-CA.pdf
     5. http://www.albmath.org/files/Math_5713.pdf
     6. http://www.statemaster.com/encyclopedia/Quartic-equation
-    7. eqworld.ipmnet.ru/en/solutions/ae/ae0108.pdf
+
     """
     _, a, b, c, d = f.monic().all_coeffs()
 
@@ -307,9 +235,10 @@ def roots_quartic(f):
     else:
         a2 = a**2
         e = b - 3*a2/8
-        f = _mexpand(c + a*(a2/8 - b/2))
-        g = _mexpand(d - a*(a*(3*a2/256 - b/16) + c/4))
+        f = c + a*(a2/8 - b/2)
+        g = d - a*(a*(3*a2/256 - b/16) + c/4)
         aon4 = a/4
+        ans = []
 
         if f is S.Zero:
             y1, y2 = [sqrt(tmp) for tmp in
@@ -319,15 +248,6 @@ def roots_quartic(f):
             y = [S.Zero] + roots([1, 0, e, f], multiple=True)
             return [tmp - aon4 for tmp in y]
         else:
-            # Descartes-Euler method, see [7]
-            sols = _roots_quartic_euler(e, f, g, aon4)
-            if sols:
-                return sols
-            # Ferrari method, see [1, 2]
-            a2 = a**2
-            e = b - 3*a2/8
-            f = c + a*(a2/8 - b/2)
-            g = d - a*(a*(3*a2/256 - b/16) + c/4)
             p = -e**2/12 - g
             q = -e**3/108 + e*g/3 - f**2/8
             TH = Rational(1, 3)
@@ -336,29 +256,29 @@ def roots_quartic(f):
                 w = sqrt(e + 2*y)
                 arg1 = 3*e + 2*y
                 arg2 = 2*f/w
-                ans = []
                 for s in [-1, 1]:
                     root = sqrt(-(arg1 + s*arg2))
                     for t in [-1, 1]:
                         ans.append((s*w - t*root)/2 - aon4)
-                return ans
 
             # p == 0 case
             y1 = e*Rational(-5, 6) - q**TH
             if p.is_zero:
-                return _ans(y1)
+                _ans(y1)
+            else:
+                # if p != 0 then u below is not 0
+                root = sqrt(q**2/4 + p**3/27)
+                r = -q/2 + root  # or -q/2 - root
+                u = r**TH  # primary root of solve(x**3 - r, x)
+                y2 = e*Rational(-5, 6) + u - p/u/3
+                if fuzzy_not(p.is_zero):
+                    _ans(y2)
+                else:
+                    # sort it out once they know the values of the coefficients
+                    ans.extend([Piecewise((a1, Eq(p, 0)), (a2, True))
+                        for a1, a2 in zip(_ans(y1), _ans(y2))])
 
-            # if p != 0 then u below is not 0
-            root = sqrt(q**2/4 + p**3/27)
-            r = -q/2 + root  # or -q/2 - root
-            u = r**TH  # primary root of solve(x**3 - r, x)
-            y2 = e*Rational(-5, 6) + u - p/u/3
-            if fuzzy_not(p.is_zero):
-                return _ans(y2)
-
-            # sort it out once they know the values of the coefficients
-            return [Piecewise((a1, Eq(p, 0)), (a2, True))
-                for a1, a2 in zip(_ans(y1), _ans(y2))]
+    return ans
 
 
 def roots_binomial(f):
