@@ -20,15 +20,12 @@ from re import search
 
 # List of known functions.  First, those that have the same name in
 # SymPy and Octave.   This is almost certainly incomplete!
-known_fcns_src1 = ["sin", "cos", "tan", "cot", "sec", "csc",
-                   "asin", "acos", "acot", "atan", "atan2", "asec", "acsc",
-                   "sinh", "cosh", "tanh", "coth", "csch", "sech",
-                   "asinh", "acosh", "atanh", "acoth", "asech", "acsch",
-                   "erfc", "erfi", "erf", "erfinv", "erfcinv",
-                   "besseli", "besselj", "besselk", "bessely",
-                   "bernoulli", "beta", "euler", "exp", "factorial", "floor",
-                   "fresnelc", "fresnels", "gamma", "harmonic", "log",
-                   "polylog", "sign", "zeta", "legendre"]
+known_fcns_src1 = ["sin", "cos", "tan", "asin", "acos", "atan", "atan2",
+                   "sinh", "cosh", "tanh", "asinh", "acosh", "atanh",
+                   "log", "exp", "erf", "gamma", "sign", "floor", "csc",
+                   "sec", "cot", "coth", "acot", "acoth", "erfc",
+                   "besselj", "bessely", "besseli", "besselk",
+                   "erfinv", "erfcinv", "factorial" ]
 
 # These functions have different names ("Sympy": "Octave"), more
 # generally a mapping to (argument_conditions, octave_function).
@@ -39,24 +36,16 @@ known_fcns_src2 = {
     "ceiling": "ceil",
     "chebyshevu": "chebyshevU",
     "chebyshevt": "chebyshevT",
-    "Chi": "coshint",
-    "Ci": "cosint",
     "conjugate": "conj",
     "DiracDelta": "dirac",
     "Heaviside": "heaviside",
     "im": "imag",
-    "laguerre": "laguerreL",
     "LambertW": "lambertw",
-    "li": "logint",
-    "loggamma": "gammaln",
     "Max": "max",
     "Min": "min",
     "Mod": "mod",
-    "polygamma": "psi",
     "re": "real",
     "RisingFactorial": "pochhammer",
-    "Shi": "sinhint",
-    "Si": "sinint",
 }
 
 
@@ -406,17 +395,6 @@ class OctaveCodePrinter(CodePrinter):
             shape = [shape[0]]
         s = ", ".join(self._print(n) for n in shape)
         return "eye(" + s + ")"
-
-
-    def _print_lowergamma(self, expr):
-        # Octave implements regularized incomplete gamma function
-        return "(gammainc({1}, {0}).*gamma({0}))".format(
-            self._print(expr.args[0]), self._print(expr.args[1]))
-
-
-    def _print_uppergamma(self, expr):
-        return "(gammainc({1}, {0}, 'upper').*gamma({0}))".format(
-            self._print(expr.args[0]), self._print(expr.args[1]))
 
 
     def _print_sinc(self, expr):
