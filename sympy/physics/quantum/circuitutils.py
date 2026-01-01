@@ -382,12 +382,11 @@ def convert_to_real_indices(seq, qubit_map):
 def random_reduce(circuit, gate_ids, seed=None):
     """Shorten the length of a quantum circuit.
 
-    Explanation
-    ===========
-
-    random_reduce looks for circuit identities in circuit, randomly chooses
-    one to remove, and returns a shorter yet equivalent circuit.  If no
-    identities are found, the same circuit is returned.
+    random_reduce looks for circuit identities
+    in circuit, randomly chooses one to remove,
+    and returns a shorter yet equivalent circuit.
+    If no identities are found, the same circuit
+    is returned.
 
     Parameters
     ==========
@@ -396,47 +395,42 @@ def random_reduce(circuit, gate_ids, seed=None):
         A tuple of Gates representing a quantum circuit
     gate_ids : list, GateIdentity
         List of gate identities to find in circuit
-    seed : int or list
-        seed used for _randrange; to override the random selection, provide a
-        list of integers: the elements of gate_ids will be tested in the order
-        given by the list
-
+    seed : int
+        Seed value for the random number generator
     """
-    from sympy.testing.randtest import _randrange
+    from random import Random
 
-    if not gate_ids:
+    if len(gate_ids) < 1:
         return circuit
 
     if isinstance(circuit, Mul):
         circuit = circuit.args
 
     ids = flatten_ids(gate_ids)
+    found = False
 
-    # Create the random integer generator with the seed
-    randrange = _randrange(seed)
+    int_gen = Random()
+    int_gen.seed(seed)
 
-    # Look for an identity in the circuit
-    while ids:
-        i = randrange(len(ids))
-        id = ids.pop(i)
-        if find_subcircuit(circuit, id) != -1:
-            break
-    else:
-        # no identity was found
-        return circuit
+    # Look for an identity in circuit
+    while len(ids) > 0 and not found:
+        remove_index = int_gen.randint(0, len(ids) - 1)
+        remove_id = ids[remove_index]
+        ids.remove(remove_id)
+        found = find_subcircuit(circuit, remove_id) > -1
 
-    # return circuit with the identity removed
-    return replace_subcircuit(circuit, id)
+    if found:
+        return replace_subcircuit(circuit, remove_id)
+
+    return circuit
 
 
 def random_insert(circuit, choices, seed=None):
     """Insert a circuit into another quantum circuit.
 
-    Explanation
-    ===========
-
-    random_insert randomly chooses a location in the circuit to insert
-    a randomly selected circuit from amongst the given choices.
+    random_insert randomly selects a circuit from
+    choices and randomly chooses a location to insert
+    into circuit.
 
     Parameters
     ==========
@@ -445,33 +439,28 @@ def random_insert(circuit, choices, seed=None):
         A tuple or Mul of Gates representing a quantum circuit
     choices : list
         Set of circuit choices
-    seed : int or list
-        seed used for _randrange; to override the random selections, give
-        a list two integers, [i, j] where i is the circuit location where
-        choice[j] will be inserted.
-
-    Notes
-    =====
-
-    Indices for insertion should be [0, n] if n is the length of the
-    circuit.
+    seed : int
+        Seed value for the random number generator
     """
-    from sympy.testing.randtest import _randrange
+    from random import Random
 
-    if not choices:
+    if len(choices) < 1:
         return circuit
 
     if isinstance(circuit, Mul):
         circuit = circuit.args
 
-    # get the location in the circuit and the element to insert from choices
-    randrange = _randrange(seed)
-    loc = randrange(len(circuit) + 1)
-    choice = choices[randrange(len(choices))]
+    int_gen = Random()
+    int_gen.seed(seed)
 
-    circuit = list(circuit)
-    circuit[loc: loc] = choice
-    return tuple(circuit)
+    insert_loc = int_gen.randint(0, len(circuit))
+    insert_circuit_loc = int_gen.randint(0, len(choices)-1)
+    insert_circuit = choices[insert_circuit_loc]
+
+    left = circuit[0:insert_loc]
+    right = circuit[insert_loc:len(circuit)]
+
+    return left + insert_circuit + right
 
 # Flatten the GateIdentity objects (with gate rules) into one single list
 
