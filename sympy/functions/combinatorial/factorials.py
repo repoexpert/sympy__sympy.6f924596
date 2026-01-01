@@ -50,6 +50,7 @@ class factorial(CombinatorialFunction):
        small arguments a precomputed look up table is used. However for bigger
        input algorithm Prime-Swing is used. It is the fastest algorithm
        known and computes `n!` via prime factorization of special class
+
        of numbers, called here the 'Swing Numbers'.
 
        Examples
@@ -291,7 +292,7 @@ class MultiFactorial(CombinatorialFunction):
 
 
 class subfactorial(CombinatorialFunction):
-    r"""The subfactorial counts the derangements of n items and is
+    """The subfactorial counts the derangements of n items and is
     defined for non-negative integers as:
 
     .. math:: !n = \begin{cases} 1 & n = 0 \\ 0 & n = 1 \\
@@ -300,14 +301,9 @@ class subfactorial(CombinatorialFunction):
     It can also be written as ``int(round(n!/exp(1)))`` but the
     recursive definition with caching is implemented for this function.
 
-    An interesting analytic expression is the following [2]_
+    This function is generalized to noninteger arguments [2]_ as
 
     .. math:: !x = \Gamma(x + 1, -1)/e
-
-    which is valid for non-negative integers `x`. The above formula
-    is not very useful incase of non-integers. :math:`\Gamma(x + 1, -1)` is
-    single-valued only for integral arguments `x`, elsewhere on the positive
-    real axis it has an infinite number of branches none of which are real.
 
     References
     ==========
@@ -351,10 +347,8 @@ class subfactorial(CombinatorialFunction):
         if arg.is_Number:
             if arg.is_Integer and arg.is_nonnegative:
                 return cls._eval(arg)
-            elif arg is S.NaN:
-                return S.NaN
             elif arg is S.Infinity:
-                return S.Infinity
+                return arg
 
     def _eval_is_even(self):
         if self.args[0].is_odd and self.args[0].is_nonnegative:
