@@ -1840,64 +1840,48 @@ class Expr(Basic, EvalfMixin):
         .separatevars(), .expand(log=True), sympy.core.add.Add.as_two_terms(),
         sympy.core.mul.Mul.as_two_terms(), .as_coeff_add(), .as_coeff_mul()
         """
-        from .symbol import Symbol
-        from .add import _unevaluated_Add
-        from .mul import _unevaluated_Mul
         from sympy.utilities.iterables import sift
 
-        if self.is_zero:
-            return S.Zero, S.Zero
-
-        func = self.func
-        if hint.get('as_Add', isinstance(self, Add) ):
-            want = Add
+        if 'as_Add' in hint:
+            if hint.get('as_Add', False):
+                args = list(Add.make_args(self))
+                func = Add
+            else:
+                args = list(Mul.make_args(self))
+                func = Mul
+        elif not (self.is_Add or self.is_Mul):
+            if self.has(*deps):
+                return (S.One, self)
+            else:
+                return (self, S.One)
         else:
-            want = Mul
+            func = self.func
+            args = list(self.args)
 
-        # sift out deps into symbolic and other and ignore
-        # all symbols but those that are in the free symbols
-        sym = set()
-        other = []
-        for d in deps:
-            if isinstance(d, Symbol):  # Symbol.is_Symbol is True
-                sym.add(d)
+        if func is Mul:
+            d = sift(deps, lambda w: w.is_commutative)
+            deps = d.get(True, [])
+            ndeps = d.get(False, [])
+
+        indep, nc, depend = [], [], []
+        # do commutative terms
+        for a in args:
+            if a.has(*deps):
+                depend.append(a)
+            elif a.is_commutative:
+                indep.append(a)
             else:
-                other.append(d)
-
-        def has(e):
-            """return the standard has() if there are no literal symbols, else
-            check to see that symbol-deps are in the free symbols."""
-            has_other = e.has(*other)
-            if not sym:
-                return has_other
-            return has_other or e.has(*(e.free_symbols & sym))
-
-        if (want is not func or
-                func is not Add and func is not Mul):
-            if has(self):
-                return (want.identity, self)
-            else:
-                return (self, want.identity)
+                nc.append(a)
+        if func is Add or not ndeps:
+            return (func(func(*indep), func(*nc)),
+                     func(*depend))
         else:
-            if func is Add:
-                args = list(self.args)
-            else:
-                args, nc = self.args_cnc()
-
-        d = sift(args, lambda x: has(x))
-        depend = d[True]
-        indep = d[False]
-        if func is Add:  # all terms were treated as commutative
-            return (Add(*indep), _unevaluated_Add(*depend))
-        else:  # handle noncommutative by stopping at first dependent term
             for i, n in enumerate(nc):
-                if has(n):
+                if n.has(*ndeps):
                     depend.extend(nc[i:])
                     break
                 indep.append(n)
-            return Mul(*indep), (
-                Mul(*depend, evaluate=False) if nc else
-                _unevaluated_Mul(*depend))
+            return (func(*indep), func(*depend))
 
     def as_real_imag(self, deep=True, **hints):
         """Performs complex expansion on 'self' and returns a tuple
