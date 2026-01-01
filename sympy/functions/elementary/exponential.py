@@ -98,7 +98,7 @@ class ExpBase(Function):
             z = s.exp.is_zero
             if z:
                 return True
-            elif s.exp.is_rational and fuzzy_not(z):
+            elif s.exp.is_rational:
                 return False
         else:
             return s.is_rational
@@ -902,7 +902,7 @@ class log(Function):
         if s.func == self.func:
             if (self.args[0] - 1).is_zero:
                 return True
-            if s.args[0].is_rational and fuzzy_not((self.args[0] - 1).is_zero):
+            if s.args[0].is_rational:
                 return False
         else:
             return s.is_rational
