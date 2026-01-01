@@ -61,7 +61,7 @@ class Rationals(Set, metaclass=Singleton):
 
     @property
     def _boundary(self):
-        return S.Reals
+        return self
 
 
 class Naturals(Set, metaclass=Singleton):

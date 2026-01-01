@@ -1,34 +1,9 @@
 from sympy import (Interval, Intersection, Set, EmptySet, S, sympify,
                    FiniteSet, Union, ComplexRegion, ProductSet)
 from sympy.multipledispatch import dispatch
-from sympy.sets.fancysets import (Naturals, Naturals0, Integers, Rationals,
-                                  Reals)
+from sympy.sets.fancysets import Integers
 from sympy.sets.sets import UniversalSet
 
-
-@dispatch(Naturals0, Naturals)  # type: ignore # noqa:F811
-def union_sets(a, b): # noqa:F811
-    return a
-
-@dispatch(Rationals, Naturals)  # type: ignore # noqa:F811
-def union_sets(a, b): # noqa:F811
-    return a
-
-@dispatch(Rationals, Naturals0)  # type: ignore # noqa:F811
-def union_sets(a, b): # noqa:F811
-    return a
-
-@dispatch(Reals, Naturals)  # type: ignore # noqa:F811
-def union_sets(a, b): # noqa:F811
-    return a
-
-@dispatch(Reals, Naturals0)  # type: ignore # noqa:F811
-def union_sets(a, b): # noqa:F811
-    return a
-
-@dispatch(Reals, Rationals)  # type: ignore # noqa:F811
-def union_sets(a, b): # noqa:F811
-    return a
 
 @dispatch(Integers, Set)  # type: ignore # noqa:F811
 def union_sets(a, b): # noqa:F811

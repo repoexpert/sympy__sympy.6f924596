@@ -567,36 +567,25 @@ class Set(Basic):
     def is_open(self):
         """
         Property method to check whether a set is open.
-
-        Explanation
-        ===========
-
         A set is open if and only if it has an empty intersection with its
-        boundary. In particular, a subset A of the reals is open if and only
-        if each one of its points is contained in an open interval that is a
-        subset of A.
+        boundary.
 
         Examples
         ========
         >>> from sympy import S
         >>> S.Reals.is_open
         True
-        >>> S.Rationals.is_open
-        False
         """
-        return Intersection(self, self.boundary).is_empty
+        if not Intersection(self, self.boundary):
+            return True
+        # We can't confidently claim that an intersection exists
+        return None
 
     @property
     def is_closed(self):
         """
-        A property method to check whether a set is closed.
-
-        Explanation
-        ===========
-
-        A set is closed if its complement is an open set. The closedness of a
-        subset of the reals is determined with respect to R and its standard
-        topology.
+        A property method to check whether a set is closed. A set is closed
+        if its complement is an open set.
 
         Examples
         ========
