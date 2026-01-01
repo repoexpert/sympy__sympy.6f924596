@@ -421,7 +421,7 @@ class Sum(AddWithLimits, ExprWithIntLimits):
         See Also
         ========
 
-        Sum.is_absolutely_convergent()
+        Sum.is_absolute_convergent()
         sympy.concrete.products.Product.is_convergent()
         """
         from sympy import Interval, Integral, log, symbols, simplify
@@ -638,10 +638,9 @@ class Sum(AddWithLimits, ExprWithIntLimits):
         raise NotImplementedError("The algorithm to find the Sum convergence of %s "
                                   "is not yet implemented" % (sequence_term))
 
-    def is_absolutely_convergent(self):
+    def is_absolute_convergent(self):
         """
         Checks for the absolute convergence of an infinite series.
-
         Same as checking convergence of absolute value of sequence_term of
         an infinite series.
 
@@ -653,11 +652,11 @@ class Sum(AddWithLimits, ExprWithIntLimits):
         Examples
         ========
 
-        >>> from sympy import Sum, Symbol, oo
+        >>> from sympy import Sum, Symbol, sin, oo
         >>> n = Symbol('n', integer=True)
-        >>> Sum((-1)**n, (n, 1, oo)).is_absolutely_convergent()
+        >>> Sum((-1)**n, (n, 1, oo)).is_absolute_convergent()
         False
-        >>> Sum((-1)**n/n**2, (n, 1, oo)).is_absolutely_convergent()
+        >>> Sum((-1)**n/n**2, (n, 1, oo)).is_absolute_convergent()
         True
 
         See Also
