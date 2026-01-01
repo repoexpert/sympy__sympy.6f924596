@@ -67,7 +67,7 @@ def _primitive_root_prime_iter(p):
     References
     ==========
 
-    .. [1] W. Stein "Elementary Number Theory" (2011), page 44
+    [1] W. Stein "Elementary Number Theory" (2011), page 44
 
     """
     # it is assumed that p is an int
@@ -102,8 +102,8 @@ def primitive_root(p):
     References
     ==========
 
-    .. [1] W. Stein "Elementary Number Theory" (2011), page 44
-    .. [2] P. Hackman "Elementary Number Theory" (2009), Chapter C
+    [1] W. Stein "Elementary Number Theory" (2011), page 44
+    [2] P. Hackman "Elementary Number Theory" (2009),  Chapter C
 
     """
     p = as_int(p)
@@ -187,7 +187,7 @@ def _sqrt_mod_tonelli_shanks(a, p):
     References
     ==========
 
-    .. [1] R. Crandall and C. Pomerance "Prime Numbers", 2nt Ed., page 101
+    R. Crandall and C. Pomerance "Prime Numbers", 2nt Ed., page 101
 
     """
     s = trailing(p - 1)
@@ -378,9 +378,9 @@ def _sqrt_mod_prime_power(a, p, k):
     References
     ==========
 
-    .. [1] P. Hackman "Elementary Number Theory" (2009), page 160
-    .. [2] http://www.numbertheory.org/php/squareroot.html
-    .. [3] [Gathen99]_
+    [1] P. Hackman "Elementary Number Theory" (2009),  page 160
+    [2] http://www.numbertheory.org/php/squareroot.html
+    [3] [Gathen99]_
     """
     from sympy.core.numbers import igcdex
     from sympy.polys.domains import ZZ
@@ -622,11 +622,10 @@ def is_nthpow_residue(a, n, m):
     References
     ==========
 
-    .. [1] P. Hackman "Elementary Number Theory" (2009), page 76
+    P. Hackman "Elementary Number Theory" (2009),  page 76
 
     """
-    a = a % m
-    a, n, m = as_int(a), as_int(n), as_int(m)
+    a, n, m = [as_int(i) for i in (a, n, m)]
     if m <= 0:
         raise ValueError('m must be > 0')
     if n < 0:
@@ -701,7 +700,7 @@ def _nthroot_mod1(s, q, p, all_roots):
     References
     ==========
 
-    .. [1] A. M. Johnston "A Generalized qth Root Algorithm"
+    [1] A. M. Johnston "A Generalized qth Root Algorithm"
 
     """
     g = primitive_root(p)
