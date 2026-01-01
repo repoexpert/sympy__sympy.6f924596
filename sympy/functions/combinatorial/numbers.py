@@ -1169,9 +1169,6 @@ class catalan(Function):
     def _eval_rewrite_as_binomial(self, n, **kwargs):
         return binomial(2*n, n)/(n + 1)
 
-    def _eval_rewrite_as_factorial(self, n, **kwargs):
-        return factorial(2*n) / (factorial(n+1) * factorial(n))
-
     def _eval_rewrite_as_gamma(self, n, piecewise=True, **kwargs):
         from sympy import gamma
         # The gamma function allows to generalize Catalan numbers to complex n
@@ -1180,13 +1177,6 @@ class catalan(Function):
     def _eval_rewrite_as_hyper(self, n, **kwargs):
         from sympy import hyper
         return hyper([1 - n, -n], [2], 1)
-
-    def _eval_rewrite_as_Product(self, n, **kwargs):
-        from sympy import Product
-        if not (n.is_integer and n.is_nonnegative):
-            return self
-        k = Dummy('k', integer=True, positive=True)
-        return Product((n + k) / k, (k, 2, n))
 
     def _eval_is_integer(self):
         if self.args[0].is_integer and self.args[0].is_nonnegative:
