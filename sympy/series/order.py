@@ -195,7 +195,8 @@ class Order(Expr):
             expr = expr.subs(s)
 
             if expr.is_Add:
-                expr = expr.factor()
+                from sympy import expand_multinomial
+                expr = expand_multinomial(expr)
 
             if s:
                 args = tuple([r[0] for r in rs.items()])
