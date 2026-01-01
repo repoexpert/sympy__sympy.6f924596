@@ -17,7 +17,7 @@ the following function types in the given ``Interval``:
 
 from sympy import S, Symbol
 from sympy.core.sympify import sympify
-from sympy.solvers.solveset import solveset
+from sympy.solvers import solve
 from sympy.utilities.misc import filldedent
 
 
@@ -94,9 +94,9 @@ def singularities(expression, symbol, domain=None):
             if i.exp.is_infinite:
                 raise NotImplementedError
             if i.exp.is_negative:
-                sings += solveset(i.base, symbol, domain)
+                sings += solve(i.base, symbol, domain)
         for i in expression.atoms(log):
-            sings += solveset(i.args[0], symbol, domain)
+            sings += solve(i.args[0], symbol, domain)
         return sings
     except NotImplementedError:
         raise NotImplementedError(filldedent('''
@@ -152,7 +152,7 @@ def monotonicity_helper(expression, predicate, interval=S.Reals, symbol=None):
 
     variable = symbol or (free.pop() if free else Symbol('x'))
     derivative = expression.diff(variable)
-    predicate_interval = solveset(predicate(derivative), variable, S.Reals)
+    predicate_interval = solve(predicate(derivative), variable, S.Reals)
     return interval.is_subset(predicate_interval)
 
 
@@ -382,5 +382,5 @@ def is_monotonic(expression, interval=S.Reals, symbol=None):
         )
 
     variable = symbol or (free.pop() if free else Symbol('x'))
-    turning_points = solveset(expression.diff(variable), variable, interval)
+    turning_points = solve(expression.diff(variable), variable, interval)
     return interval.intersection(turning_points) is S.EmptySet
