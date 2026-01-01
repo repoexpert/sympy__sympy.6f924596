@@ -131,12 +131,9 @@ class CodeWrapper:
             routines, self.filename, True, self.include_header,
             self.include_empty)
 
-    def wrap_code(self, routine, helpers=None):
-        helpers = helpers or []
-        if self.filepath:
-            workdir = os.path.abspath(self.filepath)
-        else:
-            workdir = tempfile.mkdtemp("_sympy_compile")
+    def wrap_code(self, routine, helpers=[]):
+
+        workdir = self.filepath or tempfile.mkdtemp("_sympy_compile")
         if not os.access(workdir, os.F_OK):
             os.mkdir(workdir)
         oldwork = os.getcwd()
