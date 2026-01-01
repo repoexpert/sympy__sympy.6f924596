@@ -100,9 +100,7 @@ class Naturals(Set, metaclass=Singleton):
     is_finite_set = False
 
     def _contains(self, other):
-        if not isinstance(other, Expr):
-            return False
-        elif other.is_positive and other.is_integer:
+        if other.is_positive and other.is_integer:
             return True
         elif other.is_integer is False or other.is_positive is False:
             return False
@@ -141,9 +139,7 @@ class Naturals0(Naturals):
     _inf = S.Zero
 
     def _contains(self, other):
-        if not isinstance(other, Expr):
-            return S.false
-        elif other.is_integer and other.is_nonnegative:
+        if other.is_integer and other.is_nonnegative:
             return S.true
         elif other.is_integer is False or other.is_nonnegative is False:
             return S.false
@@ -191,8 +187,6 @@ class Integers(Set, metaclass=Singleton):
     is_finite_set = False
 
     def _contains(self, other):
-        if not isinstance(other, Expr):
-            return S.false
         return other.is_integer
 
     def __iter__(self):
