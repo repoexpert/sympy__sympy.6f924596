@@ -207,9 +207,7 @@ class MCodePrinter(CodePrinter):
         return 'GoldenRatio'
 
     def _print_TribonacciConstant(self, expr):
-        expanded = expr.expand(func=True)
-        PREC = precedence(expr)
-        return self.parenthesize(expanded, PREC)
+        return self.doprint(expr._eval_expand_func())
 
     def _print_EulerGamma(self, expr):
         return 'EulerGamma'
