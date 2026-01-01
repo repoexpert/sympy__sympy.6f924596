@@ -39,8 +39,6 @@ known_functions = {
     "asech": [(lambda x: True, "ArcSech")],
     "acsch": [(lambda x: True, "ArcCsch")],
     "conjugate": [(lambda x: True, "Conjugate")],
-    "Max": [(lambda *x: True, "Max")],
-    "Min": [(lambda *x: True, "Min")],
     "erf": [(lambda x: True, "Erf")],
     "erf2": [(lambda *x: True, "Erf")],
     "erfc": [(lambda x: True, "Erfc")],
@@ -304,8 +302,6 @@ class MCodePrinter(CodePrinter):
             # Simple rewrite to supported function possible
             return self._print(expr.rewrite(self._rewriteable_functions[expr.func.__name__]))
         return expr.func.__name__ + "[%s]" % self.stringify(expr.args, ", ")
-
-    _print_MinMaxBase = _print_Function
 
     def _print_LambertW(self, expr):
         if len(expr.args) == 1:
