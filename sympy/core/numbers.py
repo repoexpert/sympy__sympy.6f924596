@@ -2396,9 +2396,8 @@ class Integer(Rational):
         return result
 
     def _eval_is_prime(self):
-        from sympy.ntheory import isprime
-
-        return isprime(self)
+        if self.p < 0:
+            return False
 
     def _eval_is_composite(self):
         if self > 1:
@@ -2599,6 +2598,7 @@ class Zero(IntegerConstant, metaclass=Singleton):
     is_zero = True
     is_number = True
     is_comparable = True
+    is_prime = False
 
     __slots__ = ()
 
@@ -2662,6 +2662,8 @@ class One(IntegerConstant, metaclass=Singleton):
 
     p = 1
     q = 1
+
+    is_prime = True
 
     __slots__ = ()
 
