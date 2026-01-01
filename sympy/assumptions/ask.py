@@ -6,7 +6,7 @@ from sympy.core import sympify
 from sympy.core.cache import cacheit
 from sympy.core.relational import Relational
 from sympy.logic.boolalg import (to_cnf, And, Not, Or, Implies, Equivalent,
-                                 BooleanFunction, BooleanAtom)
+                                 BooleanAtom)
 from sympy.logic.inference import satisfiable
 from sympy.utilities.decorator import memoize_property
 from sympy.assumptions.cnf import CNF, EncodedCNF, Literal
@@ -1367,6 +1367,7 @@ def ask(proposition, assumptions=True, context=global_assumptions):
     if not isinstance(assumptions, (BooleanFunction, AppliedPredicate, bool, BooleanAtom)):
         raise TypeError("assumptions must be a valid logical expression")
 
+    assumptions = And(assumptions, And(*context))
     if isinstance(proposition, AppliedPredicate):
         key, expr = proposition.func, sympify(proposition.arg)
     else:
