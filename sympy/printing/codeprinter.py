@@ -122,8 +122,8 @@ class CodePrinter(StrPrinter):
             lines = self._format_code(lines)
             num_syms = {(k, self._print(v)) for k, v in self._number_symbols}
             result = (num_syms, self._not_supported, "\n".join(lines))
-        self._not_supported = set()
-        self._number_symbols = set()
+        del self._not_supported
+        del self._number_symbols
         return result
 
     def _doprint_loops(self, expr, assign_to=None):
