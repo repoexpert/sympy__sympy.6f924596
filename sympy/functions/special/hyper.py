@@ -1,7 +1,7 @@
 """Hypergeometric and Meijer G-functions"""
 from functools import reduce
 
-from sympy.core import S, I, pi, oo, zoo, ilcm, Mod
+from sympy.core import S, I, pi, oo, ilcm, Mod
 from sympy.core.function import Function, Derivative, ArgumentIndexError
 
 from sympy.core.containers import Tuple
