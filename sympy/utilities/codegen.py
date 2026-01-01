@@ -94,7 +94,7 @@ from sympy.printing.octave import OctaveCodePrinter
 from sympy.printing.rust import RustCodePrinter
 from sympy.tensor import Idx, Indexed, IndexedBase
 from sympy.matrices import (MatrixSymbol, ImmutableMatrix, MatrixBase,
-                            MatrixExpr, MatrixSlice)
+                            MatrixExpr)
 
 
 __all__ = [
@@ -620,7 +620,7 @@ class CodeGen:
         else:
             local_expressions = Tuple()
 
-        if is_sequence(expr) and not isinstance(expr, (MatrixBase, MatrixExpr)):
+        if is_sequence(expr) and not isinstance(expr, MatrixBase):
             if not expr:
                 raise ValueError("No expression given")
             expressions = Tuple(*expr)
@@ -682,7 +682,7 @@ class CodeGen:
                 if symbol not in local_vars:
                     # avoid duplicate arguments
                     symbols.remove(symbol)
-            elif isinstance(expr, (ImmutableMatrix, MatrixSlice)):
+            elif isinstance(expr, ImmutableMatrix):
                 # Create a "dummy" MatrixSymbol to use as the Output arg
                 out_arg = MatrixSymbol('out_%s' % abs(hash(expr)), *expr.shape)
                 dims = tuple([(S.Zero, dim - 1) for dim in out_arg.shape])
