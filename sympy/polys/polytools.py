@@ -135,7 +135,6 @@ class Poly(Basic):
 
     __slots__ = ('rep', 'gens')
 
-    is_commutative = True
     is_Poly = True
     _op_priority = 10.001
 

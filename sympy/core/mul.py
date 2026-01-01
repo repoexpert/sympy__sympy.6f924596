@@ -958,38 +958,12 @@ class Mul(Expr, AssocOp):
             return terms[0].matches(newexpr, repl_dict)
         return
 
-    def matches(self, expr, repl_dict={}, old=False):
+    def matches(self, expr, repl_dict={}):
         expr = sympify(expr)
-        repl_dict = repl_dict.copy()
         if self.is_commutative and expr.is_commutative:
-            return self._matches_commutative(expr, repl_dict, old)
-        elif self.is_commutative is not expr.is_commutative:
-            return None
-
-        # Proceed only if both both expressions are non-commutative
-        c1, nc1 = self.args_cnc()
-        c2, nc2 = expr.args_cnc()
-        c1, c2 = [c or [1] for c in [c1, c2]]
-
-        # TODO: Should these be self.func?
-        comm_mul_self = Mul(*c1)
-        comm_mul_expr = Mul(*c2)
-
-        repl_dict = comm_mul_self.matches(comm_mul_expr, repl_dict, old)
-
-        # If the commutative arguments didn't match and aren't equal, then
-        # then the expression as a whole doesn't match
-        if repl_dict is None and c1 != c2:
-            return None
-
-        # Now match the non-commutative arguments, expanding powers to
-        # multiplications
-        nc1 = Mul._matches_expand_pows(nc1)
-        nc2 = Mul._matches_expand_pows(nc2)
-
-        repl_dict = Mul._matches_noncomm(nc1, nc2, repl_dict)
-
-        return repl_dict or None
+            return AssocOp._matches_commutative(self, expr, repl_dict)
+        # todo for commutative parts, until then use the default matches method for non-commutative products
+        return self._matches(expr, repl_dict)
 
     @staticmethod
     def _matches_expand_pows(arg_list):

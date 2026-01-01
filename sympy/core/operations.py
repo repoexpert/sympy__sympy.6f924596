@@ -272,7 +272,11 @@ class AssocOp(Basic):
                 args = tuple(sorted(args, key=lambda x:
                     x.args[0] if x.is_Mul and x.args[0].is_Number else
                     0))
-            expr_list = (self.identity,) + args
+            if expr.is_Add:
+                i, d = expr.as_independent(C.Symbol)
+                expr_list = (i,) + self.make_args(expr)
+            else:
+                expr_list = self.make_args(expr)
             for last_op in reversed(expr_list):
                 for w in reversed(wild_part):
                     d1 = w.matches(last_op, repl_dict)
