@@ -8,7 +8,6 @@ from sympy import Add, Mul, Pow, Tuple, sympify
 from sympy.core.compatibility import ordered
 from sympy.matrices.common import NonInvertibleMatrixError
 from sympy.physics.units.dimensions import Dimension
-from sympy.physics.units.prefixes import Prefix
 from sympy.physics.units.quantities import Quantity
 from sympy.utilities.iterables import sift
 
