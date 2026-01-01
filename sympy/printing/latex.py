@@ -138,30 +138,20 @@ class LatexPrinter(Printer):
     printmethod = "_latex"
 
     _default_settings = {
-        "full_prec": False,
+        "order": None,
+        "mode": "plain",
+        "itex": False,
         "fold_frac_powers": False,
         "fold_func_brackets": False,
         "fold_short_frac": None,
-        "inv_trig_style": "abbreviated",
-        "itex": False,
-        "ln_notation": False,
         "long_frac_ratio": None,
-        "mat_delim": "[",
-        "mat_str": None,
-        "mode": "plain",
         "mul_symbol": None,
-        "order": None,
+        "inv_trig_style": "abbreviated",
+        "mat_str": None,
         "symbol_names": {},
+        "ln_notation": False,
         "root_notation": True,
-        "mat_symbol_style": "plain",
-        "imaginary_unit": "i",
-        "gothic_re_im": False,
-        "decimal_separator": "period",
-        "perm_cyclic": True,
-        "parenthesize_super": True,
-        "min": None,
-        "max": None,
-    }  # type: Dict[str, Any]
+    }
 
     def __init__(self, settings=None):
         Printer.__init__(self, settings)
@@ -2730,6 +2720,9 @@ def latex(expr, **settings):
     itex : boolean, optional
         Specifies if itex-specific syntax is used, including emitting
         ``$$...$$``.
+    root_notation : boolean, optional
+        If set to ``False``, exponents of the form 1/n are printed in fractonal
+        form. Default is ``True``, to print exponent in root form.
     ln_notation : boolean, optional
         If set to ``True``, ``\ln`` is used instead of default ``\log``.
     long_frac_ratio : float or None, optional
@@ -2764,9 +2757,6 @@ def latex(expr, **settings):
         ``order`` keyword to ``none`` if speed is a concern.
     symbol_names : dictionary of strings mapped to symbols, optional
         Dictionary of symbols and the custom strings they should be emitted as.
-    root_notation : boolean, optional
-        If set to ``False``, exponents of the form 1/n are printed in fractonal
-        form. Default is ``True``, to print exponent in root form.
     mat_symbol_style : string, optional
         Can be either ``plain`` (default) or ``bold``. If set to ``bold``,
         a MatrixSymbol A will be printed as ``\mathbf{A}``, otherwise as ``A``.
