@@ -3,7 +3,7 @@ AST nodes specific to the C family of languages
 """
 
 from sympy.codegen.ast import (
-    Attribute, Declaration, Node, String, Token, Type, none,
+    Attribute, Declaration, Node, Statement, String, Token, Type, none,
     FunctionCall, CodeBlock
     )
 from sympy.core.basic import Basic
