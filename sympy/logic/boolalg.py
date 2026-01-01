@@ -2404,7 +2404,10 @@ def SOPform(variables, minterms, dontcares=None):
     .. [1] https://en.wikipedia.org/wiki/Quine-McCluskey_algorithm
 
     """
-    variables = [sympify(v) for v in variables]
+    from sympy.core.symbol import Symbol
+
+    variables = [Symbol(v) if not isinstance(v, Symbol) else v
+                 for v in variables]
     if minterms == []:
         return false
 
@@ -2478,7 +2481,10 @@ def POSform(variables, minterms, dontcares=None):
     .. [1] https://en.wikipedia.org/wiki/Quine-McCluskey_algorithm
 
     """
-    variables = [sympify(v) for v in variables]
+    from sympy.core.symbol import Symbol
+
+    variables = [Symbol(v) if not isinstance(v, Symbol) else v
+                 for v in variables]
     if minterms == []:
         return false
 
@@ -2500,6 +2506,37 @@ def POSform(variables, minterms, dontcares=None):
         new = _simplified_pairs(old)
     essential = _rem_redundancy(new, maxterms)
     return And(*[_convert_to_varsPOS(x, variables) for x in essential])
+
+
+def simplify_logic(expr):
+    """
+    This function simplifies a boolean function to its
+    simplified version in SOP or POS form. The return type is an
+    Or and And object in SymPy. The input can be a string or a boolean
+    expression.
+
+    Examples
+    ========
+
+    >>> from sympy.logic import simplify_logic
+    >>> from sympy.abc import x, y, z
+    >>> b = (~x & ~y & ~z) | ( ~x & ~y & z)
+    >>> simplify_logic(b)
+    ~x & ~y
+    """
+    expr = sympify(expr)
+    if not isinstance(expr, BooleanFunction):
+        return expr
+    variables = list(expr.free_symbols)
+    truthtable = []
+    for t in product([0, 1], repeat=len(variables)):
+        t = list(t)
+        if expr.subs(list(zip(variables, t))) == True:
+            truthtable.append(t)
+    if (len(truthtable) >= (2 ** (len(variables) - 1))):
+        return SOPform(variables, truthtable)
+    else:
+        return POSform(variables, truthtable)
 
 
 def ANFform(variables, truthvalues):
