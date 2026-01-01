@@ -315,10 +315,7 @@ class sin(TrigonometricFunction):
                 return S.Zero
 
             if (2*pi_coeff).is_integer:
-                # is_even-case handled above as then pi_coeff.is_integer,
-                # so check if known to be not even
-                if pi_coeff.is_even is False:
-                    return S.NegativeOne**(pi_coeff - S.Half)
+                return S.NegativeOne**(pi_coeff - S.Half)
 
             if not pi_coeff.is_Rational:
                 narg = pi_coeff*S.Pi
@@ -603,10 +600,7 @@ class cos(TrigonometricFunction):
                 return (S.NegativeOne)**pi_coeff
 
             if (2*pi_coeff).is_integer:
-                # is_even-case handled above as then pi_coeff.is_integer,
-                # so check if known to be not even
-                if pi_coeff.is_even is False:
-                    return S.Zero
+                return S.Zero
 
             if not pi_coeff.is_Rational:
                 narg = pi_coeff*S.Pi
