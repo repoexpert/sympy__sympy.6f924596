@@ -185,10 +185,7 @@ class BooleanAtom(Boolean):
     is_Atom = True
     _op_priority = 11  # higher than Expr
 
-    def simplify(self, *a, **kw):
-        return self
-
-    def expand(self, *a, **kw):
+    def simplify(self, ratio=None, measure=None):
         return self
 
     @property
