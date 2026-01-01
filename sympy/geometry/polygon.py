@@ -142,8 +142,7 @@ class Polygon(GeometrySet):
                 nodup.pop(i + 1)
                 if a == c:
                     nodup.pop(i)
-            else:
-                i += 1
+            i += 1
 
         vertices = list(nodup)
 
