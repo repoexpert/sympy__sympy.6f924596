@@ -4,7 +4,7 @@
 
 from sympy import pprint
 from sympy.physics.quantum import qapply
-from sympy.physics.quantum.gate import H, X, Z, CNOT
+from sympy.physics.quantum.gate import *
 from sympy.physics.quantum.grover import superposition_basis
 
 

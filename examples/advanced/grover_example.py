@@ -5,8 +5,7 @@
 from sympy import pprint
 from sympy.physics.quantum import qapply
 from sympy.physics.quantum.qubit import IntQubit
-from sympy.physics.quantum.grover import (OracleGate, superposition_basis,
-        WGate, grover_iteration)
+from sympy.physics.quantum.grover import *
 
 
 def demo_vgate_app(v):
