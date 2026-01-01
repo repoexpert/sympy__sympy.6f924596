@@ -1197,7 +1197,7 @@ def factorint(n, limit=None, use_trial=True, use_rho=True, use_pm1=True,
             # since it uses a lookup table
             n = n.func(x)
 
-    n = as_int(n)
+    n = int(n)
     if limit:
         limit = int(limit)
         use_ecm = False
