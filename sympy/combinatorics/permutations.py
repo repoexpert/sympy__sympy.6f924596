@@ -130,11 +130,6 @@ def _af_parity(pi):
     0
     >>> _af_parity([3, 2, 0, 1])
     1
-
-    See Also
-    ========
-
-    Permutation
     """
     n = len(pi)
     a = [0] * n
@@ -1725,11 +1720,6 @@ class Permutation(Atom):
         17
         >>> p = p.next_lex(); p.rank()
         18
-
-        See Also
-        ========
-
-        rank, unrank_lex
         """
         perm = self.array_form[:]
         n = len(perm)
@@ -1767,11 +1757,6 @@ class Permutation(Atom):
         Permutation([2, 0, 3, 1])
         >>> Permutation.unrank_nonlex(4, -1)
         Permutation([0, 1, 2, 3])
-
-        See Also
-        ========
-
-        next_nonlex, rank_nonlex
         """
         def _unrank1(n, r, a):
             if n > 0:
@@ -1797,11 +1782,6 @@ class Permutation(Atom):
         >>> p = Permutation([0, 1, 2, 3])
         >>> p.rank_nonlex()
         23
-
-        See Also
-        ========
-
-        next_nonlex, unrank_nonlex
         """
         def _rank1(n, perm, inv_perm):
             if n == 1:
@@ -1837,11 +1817,6 @@ class Permutation(Atom):
         Permutation([3, 0, 1, 2])
         >>> p.rank_nonlex()
         6
-
-        See Also
-        ========
-
-        rank_nonlex, unrank_nonlex
         """
         r = self.rank_nonlex()
         if r == ifac(self.size) - 1:
@@ -1926,11 +1901,6 @@ class Permutation(Atom):
         >>> p = Permutation([3, 2, 0, 1])
         >>> p.parity()
         1
-
-        See Also
-        ========
-
-        _af_parity
         """
         if self._cyclic_form is not None:
             return (self.size - self.cycles) % 2
@@ -1952,13 +1922,8 @@ class Permutation(Atom):
         >>> p = Permutation([3, 2, 1, 0])
         >>> p.is_even
         True
-
-        See Also
-        ========
-
-        is_odd
         """
-        return not self.is_odd
+        return S(self.parity()).is_even
 
     @property
     def is_odd(self):
@@ -1975,13 +1940,8 @@ class Permutation(Atom):
         >>> p = Permutation([3, 2, 0, 1])
         >>> p.is_odd
         True
-
-        See Also
-        ========
-
-        is_even
         """
-        return bool(self.parity() % 2)
+        return S(self.parity()).is_odd
 
     @property
     def is_Singleton(self):
@@ -1997,11 +1957,6 @@ class Permutation(Atom):
         True
         >>> Permutation([0, 1]).is_Singleton
         False
-
-        See Also
-        ========
-
-        is_Empty
         """
         return self.size == 1
 
@@ -2018,11 +1973,6 @@ class Permutation(Atom):
         True
         >>> Permutation([0]).is_Empty
         False
-
-        See Also
-        ========
-
-        is_Singleton
         """
         return self.size == 0
 
@@ -2033,32 +1983,23 @@ class Permutation(Atom):
     @property
     def is_Identity(self):
         """
-        Returns True if the Permutation is an identity permutation.
+        Examples::
 
-        Examples
-        ========
-
-        >>> from sympy.combinatorics.permutations import Permutation
-        >>> p = Permutation([])
-        >>> p.is_Identity
-        True
-        >>> p = Permutation([[0], [1], [2]])
-        >>> p.is_Identity
-        True
-        >>> p = Permutation([0, 1, 2])
-        >>> p.is_Identity
-        True
-        >>> p = Permutation([0, 2, 1])
-        >>> p.is_Identity
-        False
-
-        See Also
-        ========
-
-        order
+            >>> from sympy.combinatorics.permutations import Permutation
+            >>> p = Permutation([[0], [1], [2]])
+            >>> p.is_Identity
+            True
+            >>> p = Permutation([0, 1, 2])
+            >>> p.is_Identity
+            True
+            >>> p = Permutation([0, 2, 1])
+            >>> p.is_Identity
+            False
         """
-        af = self.array_form
-        return not af or all(i == af[i] for i in range(self.size))
+        if self._cyclic_form:
+            return self.size == len(self._cyclic_form)
+        perm = self.array_form
+        return all(perm[i] == i for i in range(self.size))
 
     def ascents(self):
         """
@@ -2072,11 +2013,6 @@ class Permutation(Atom):
         >>> p = Permutation([4, 0, 1, 3, 2])
         >>> p.ascents()
         [1, 2]
-
-        See Also
-        ========
-
-        descents, inversions, min, max
         """
         a = self.array_form
         pos = [i for i in range(len(a) - 1) if a[i] < a[i + 1]]
@@ -2094,11 +2030,6 @@ class Permutation(Atom):
         >>> p = Permutation([4, 0, 1, 3, 2])
         >>> p.descents()
         [0, 3]
-
-        See Also
-        ========
-
-        ascents, inversions, min, max
         """
         a = self.array_form
         pos = [i for i in range(len(a) - 1) if a[i] > a[i + 1]]
@@ -2115,11 +2046,6 @@ class Permutation(Atom):
         >>> p = Permutation([1, 0, 2, 3, 4])
         >>> p.max()
         1
-
-        See Also
-        ========
-
-        min, descents, ascents, inversions
         """
         max = 0
         a = self.array_form
@@ -2139,11 +2065,6 @@ class Permutation(Atom):
         >>> p = Permutation([0, 1, 4, 3, 2])
         >>> p.min()
         2
-
-        See Also
-        ========
-
-        max, descents, ascents, inversions
         """
         a = self.array_form
         min = len(a)
@@ -2175,11 +2096,6 @@ class Permutation(Atom):
         0
         >>> Permutation([3, 2, 1, 0]).inversions()
         6
-
-        See Also
-        ========
-
-        descents, ascents, min, max
 
         References
         ==========
@@ -2282,15 +2198,8 @@ class Permutation(Atom):
         1
         >>> q.signature()
         -1
-
-        See Also
-        ========
-
-        inversions
         """
-        if self.is_even:
-            return 1
-        return -1
+        return (-1)**self.inversions()
 
     def order(self):
         """
@@ -2310,14 +2219,9 @@ class Permutation(Atom):
         4
         >>> (p**(p.order()))
         Permutation([], size=6)
-
-        See Also
-        ========
-
-        identity, cardinality, length, rank, size
         """
 
-        return reduce(lcm, [len(cycle) for cycle in self.cyclic_form], 1)
+        return reduce(lcm,[1]+[len(cycle) for cycle in self.cyclic_form])
 
     def length(self):
         """
@@ -2331,14 +2235,13 @@ class Permutation(Atom):
         2
         >>> Permutation([[0, 1], [2, 3]]).length()
         4
-
-        See Also
-        ========
-
-        min, max, support, cardinality, order, rank, size
         """
-
-        return len(self.support())
+        length = 0
+        a = self.array_form
+        for i in range(len(a)):
+            if a[i] != i:
+                length += 1
+        return length
 
     @property
     def cycle_structure(self):
@@ -2496,11 +2399,6 @@ class Permutation(Atom):
         >>> p = Permutation([0, 2, 1, 3])
         >>> p.rank_trotterjohnson()
         7
-
-        See Also
-        ========
-
-        unrank_trotterjohnson, next_trotterjohnson
         """
         if self.array_form == [] or self.is_Identity:
             return 0
@@ -2536,11 +2434,6 @@ class Permutation(Atom):
         >>> init_printing(perm_cyclic=False, pretty_print=False)
         >>> Permutation.unrank_trotterjohnson(5, 10)
         Permutation([0, 3, 1, 2, 4])
-
-        See Also
-        ========
-
-        rank_trotterjohnson, next_trotterjohnson
         """
         perm = [0]*size
         r2 = 0
@@ -2638,11 +2531,6 @@ class Permutation(Atom):
         [1, 1, 0, 0, 1, 0],
         [1, 0, 0, 0, 0, 0],
         [1, 1, 0, 1, 1, 0]])
-
-        See Also
-        ========
-
-        get_precedence_distance, get_adjacency_matrix, get_adjacency_distance
         """
         m = zeros(self.size)
         perm = self.array_form
@@ -2672,11 +2560,6 @@ class Permutation(Atom):
         7
         >>> q.get_precedence_distance(p)
         7
-
-        See Also
-        ========
-
-        get_precedence_matrix, get_adjacency_matrix, get_adjacency_distance
         """
         if self.size != other.size:
             raise ValueError("The permutations must be of equal size.")
@@ -2723,11 +2606,6 @@ class Permutation(Atom):
         [0, 0, 1, 0],
         [0, 0, 0, 1],
         [0, 0, 0, 0]])
-
-        See Also
-        ========
-
-        get_precedence_matrix, get_precedence_distance, get_adjacency_distance
         """
         m = zeros(self.size)
         perm = self.array_form
@@ -2761,11 +2639,6 @@ class Permutation(Atom):
         >>> r = Permutation([0, 2, 1, 4, 3])
         >>> p.get_adjacency_distance(r)
         4
-
-        See Also
-        ========
-
-        get_precedence_matrix, get_precedence_distance, get_adjacency_matrix
         """
         if self.size != other.size:
             raise ValueError("The permutations must be of the same size.")
@@ -2796,11 +2669,6 @@ class Permutation(Atom):
         12
         >>> p.get_positional_distance(r)
         12
-
-        See Also
-        ========
-
-        get_precedence_distance, get_adjacency_distance
         """
         a = self.array_form
         b = other.array_form
@@ -2898,7 +2766,6 @@ class Permutation(Atom):
         >>> from sympy.combinatorics.permutations import Permutation
         >>> Permutation.random(2) in (Permutation([1, 0]), Permutation([0, 1]))
         True
-
         """
         perm_array = list(range(n))
         random.shuffle(perm_array)
@@ -2920,11 +2787,6 @@ class Permutation(Atom):
         10
         >>> a
         Permutation([0, 2, 4, 1, 3])
-
-        See Also
-        ========
-
-        rank, next_lex
         """
         perm_array = [0] * size
         psize = 1

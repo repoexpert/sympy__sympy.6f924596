@@ -30,11 +30,6 @@ def cyclic(n):
     >>> list(cyclic(5))
     [(4), (0 1 2 3 4), (0 2 4 1 3),
      (0 3 1 4 2), (0 4 3 2 1)]
-
-    See Also
-    ========
-
-    dihedral
     """
     gen = list(range(n))
     for i in range(n):
@@ -73,11 +68,6 @@ def dihedral(n):
     >>> from sympy.combinatorics.generators import dihedral
     >>> list(dihedral(3))
     [(2), (0 2), (0 1 2), (1 2), (0 2 1), (2)(0 1)]
-
-    See Also
-    ========
-
-    cyclic
     """
     if n == 1:
         yield Permutation([0, 1])
