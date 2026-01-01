@@ -2491,7 +2491,11 @@ class acos(InverseTrigonometricFunction):
         return S.Pi/2 - asin(x)
 
     def _eval_rewrite_as_atan(self, x, **kwargs):
-        return atan(sqrt(1 - x**2)/x) + (S.Pi/2)*(1 - x*sqrt(1/x**2))
+        if x > -1 and x <= 1:
+            return 2 * atan(sqrt(1 - x**2)/(1 + x))
+        else:
+            raise ValueError(
+                "The argument must be bounded in the interval (-1,1]")
 
     def inverse(self, argindex=1):
         """
