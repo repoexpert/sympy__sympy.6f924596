@@ -75,7 +75,7 @@ if sys.version_info < (3, 6):
     sys.exit(-1)
 
 # Check that this list is uptodate against the result of the command:
-# python bin/generate_module_list.py
+# $ for i in `find sympy -name __init__.py | rev | cut -f 2- -d '/' | rev | egrep -v "^sympy$|thirdparty/" `; do echo "'${i//\//.}',"; done | sort
 modules = [
     'sympy.algebras',
     'sympy.assumptions',
@@ -160,6 +160,7 @@ modules = [
     'sympy.tensor',
     'sympy.tensor.array',
     'sympy.testing',
+    'sympy.thirdparty',
     'sympy.unify',
     'sympy.utilities',
     'sympy.utilities._compilation',
