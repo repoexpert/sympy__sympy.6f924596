@@ -1704,10 +1704,10 @@ class Basic(Printable, metaclass=ManagedProperties):
             obj = self
             for i in range(n):
                 obj2 = obj._eval_derivative(s)
-                if obj == obj2 or obj2 is None:
+                if obj == obj2:
                     break
                 obj = obj2
-            return obj2
+            return obj
         else:
             return None
 
