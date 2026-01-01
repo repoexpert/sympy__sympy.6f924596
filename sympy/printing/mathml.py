@@ -492,17 +492,12 @@ class MathMLContentPrinter(MathMLPrinterBase):
     def _print_Derivative(self, e):
         x = self.dom.createElement('apply')
         diff_symbol = self.mathml_tag(e)
-        if requires_partial(e.expr):
+        if requires_partial(e):
             diff_symbol = 'partialdiff'
         x.appendChild(self.dom.createElement(diff_symbol))
         x_1 = self.dom.createElement('bvar')
-
-        for sym, times in reversed(e.variable_count):
+        for sym in e.variables:
             x_1.appendChild(self._print(sym))
-            if times > 1:
-                degree = self.dom.createElement('degree')
-                degree.appendChild(self._print(sympify(times)))
-                x_1.appendChild(degree)
 
         x.appendChild(x_1)
         x.appendChild(self._print(e.expr))
@@ -1109,52 +1104,39 @@ class MathMLPresentationPrinter(MathMLPrinterBase):
         return brac
 
     def _print_Derivative(self, e):
-
-        if requires_partial(e.expr):
-            d = '&#x2202;'
-        else:
-            d = self.mathml_tag(e)
-
-        # Determine denominator
-        m = self.dom.createElement('mrow')
-        dim = 0  # Total diff dimension, for numerator
-        for sym, num in reversed(e.variable_count):
-            dim += num
-            if num >= 2:
-                x = self.dom.createElement('msup')
-                xx = self.dom.createElement('mo')
-                xx.appendChild(self.dom.createTextNode(d))
-                x.appendChild(xx)
-                x.appendChild(self._print(num))
-            else:
-                x = self.dom.createElement('mo')
-                x.appendChild(self.dom.createTextNode(d))
-            m.appendChild(x)
-            y = self._print(sym)
-            m.appendChild(y)
-
-        mnum = self.dom.createElement('mrow')
-        if dim >= 2:
-            x = self.dom.createElement('msup')
-            xx = self.dom.createElement('mo')
-            xx.appendChild(self.dom.createTextNode(d))
-            x.appendChild(xx)
-            x.appendChild(self._print(dim))
-        else:
-            x = self.dom.createElement('mo')
-            x.appendChild(self.dom.createTextNode(d))
-
-        mnum.appendChild(x)
         mrow = self.dom.createElement('mrow')
-        frac = self.dom.createElement('mfrac')
-        frac.appendChild(mnum)
-        frac.appendChild(m)
-        mrow.appendChild(frac)
+        x = self.dom.createElement('mo')
+        if requires_partial(e):
+            x.appendChild(self.dom.createTextNode('&#x2202;'))
+            y = self.dom.createElement('mo')
+            y.appendChild(self.dom.createTextNode('&#x2202;'))
+        else:
+            x.appendChild(self.dom.createTextNode(self.mathml_tag(e)))
+            y = self.dom.createElement('mo')
+            y.appendChild(self.dom.createTextNode(self.mathml_tag(e)))
 
-        # Print function
-        mrow.appendChild(self._print(e.expr))
+        brac = self.dom.createElement('mfenced')
+        brac.appendChild(self._print(e.expr))
+        mrow = self.dom.createElement('mrow')
+        mrow.appendChild(x)
+        mrow.appendChild(brac)
 
-        return mrow
+        for sym in e.variables:
+            frac = self.dom.createElement('mfrac')
+            m = self.dom.createElement('mrow')
+            x = self.dom.createElement('mo')
+            if requires_partial(e):
+                x.appendChild(self.dom.createTextNode('&#x2202;'))
+            else:
+                x.appendChild(self.dom.createTextNode(self.mathml_tag(e)))
+            y = self._print(sym)
+            m.appendChild(x)
+            m.appendChild(y)
+            frac.appendChild(mrow)
+            frac.appendChild(m)
+            mrow = frac
+
+        return frac
 
     def _print_Function(self, e):
         mrow = self.dom.createElement('mrow')
