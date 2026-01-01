@@ -473,6 +473,8 @@ class Cross(Vector):
     """
 
     def __new__(cls, expr1, expr2):
+        if not (isinstance(expr1, Vector) and isinstance(expr2, Vector)):
+            raise ValueError('Arguments must be the vectors.')
         expr1 = sympify(expr1)
         expr2 = sympify(expr2)
         if default_sort_key(expr1) > default_sort_key(expr2):
@@ -583,30 +585,9 @@ def dot(vect1, vect2):
     R.x + R.y + R.z
 
     """
-    if isinstance(vect1, Add):
-        return Add.fromiter(dot(i, vect2) for i in vect1.args)
-    if isinstance(vect2, Add):
-        return Add.fromiter(dot(vect1, i) for i in vect2.args)
-    if isinstance(vect1, BaseVector) and isinstance(vect2, BaseVector):
-        if vect1._sys == vect2._sys:
-            return S.One if vect1 == vect2 else S.Zero
-        from .functions import express
-        try:
-            v = express(vect2, vect1._sys)
-        except ValueError:
-            return Dot(vect1, vect2)
-        else:
-            return dot(vect1, v)
-    if isinstance(vect1, VectorZero) or isinstance(vect2, VectorZero):
-        return S.Zero
-    if isinstance(vect1, VectorMul):
-        v1, m1 = next(iter(vect1.components.items()))
-        return m1*dot(v1, vect2)
-    if isinstance(vect2, VectorMul):
-        v2, m2 = next(iter(vect2.components.items()))
-        return m2*dot(vect1, v2)
-
-    return Dot(vect1, vect2)
+    if not (isinstance(vect1, Vector) and isinstance(vect2, Vector)):
+        raise ValueError('Arguments must be the vectors.')
+    return Vector.dot(vect1, vect2)
 
 
 Vector._expr_type = Vector
