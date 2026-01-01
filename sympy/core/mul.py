@@ -1500,13 +1500,7 @@ class Mul(Expr, AssocOp):
             return False
 
     def _eval_is_even(self):
-        is_integer = self.is_integer
-
-        if is_integer:
-            return fuzzy_not(self.is_odd)
-
-        elif is_integer is False:
-            return False
+        return (self + S.One).is_odd
 
     def _eval_is_composite(self):
         """
