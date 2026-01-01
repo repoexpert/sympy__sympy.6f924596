@@ -32,17 +32,17 @@ class MatMul(MatrixExpr, Mul):
     """
     is_MatMul = True
 
-    identity = GenericIdentity()
+    def __new__(cls, *args, **kwargs):
+        check = kwargs.get('check', True)
+        evaluate = kwargs.get('evaluate', False)
 
-    def __new__(cls, *args, evaluate=False, check=True, _sympify=True):
         if not args:
-            return cls.identity
+            return GenericIdentity()
 
         # This must be removed aggressively in the constructor to avoid
         # TypeErrors from GenericIdentity().shape
-        args = list(filter(lambda i: cls.identity != i, args))
-        if _sympify:
-            args = list(map(sympify, args))
+        args = filter(lambda i: GenericIdentity() != i, args)
+        args = list(map(sympify, args))
         obj = Basic.__new__(cls, *args)
         factor, matrices = obj.as_coeff_matrices()
 

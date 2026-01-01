@@ -31,15 +31,13 @@ class MatAdd(MatrixExpr, Add):
     """
     is_MatAdd = True
 
-    identity = GenericZeroMatrix()
-
     def __new__(cls, *args, evaluate=False, check=False, _sympify=True):
         if not args:
-            return cls.identity
+            return GenericZeroMatrix()
 
         # This must be removed aggressively in the constructor to avoid
         # TypeErrors from GenericZeroMatrix().shape
-        args = list(filter(lambda i: cls.identity != i, args))
+        args = list(filter(lambda i: GenericZeroMatrix() != i, args))
         if _sympify:
             args = list(map(sympify, args))
 
