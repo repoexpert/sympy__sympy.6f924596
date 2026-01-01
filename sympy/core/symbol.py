@@ -261,6 +261,8 @@ class Symbol(AtomicExpr, Boolean):
         False
 
         """
+        if assumptions.get('zero', False):
+            return S.Zero
         cls._sanitize(assumptions, cls)
         return Symbol.__xnew_cached_(cls, name, **assumptions)
 
