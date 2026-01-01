@@ -1327,7 +1327,7 @@ class Pow(Expr):
             return True
         elif self.exp.is_rational:
             if self.base.is_algebraic is False:
-                return self.exp.is_zero
+                return self.exp.is_nonzero
             if self.base.is_zero is False:
                 if self.exp.is_nonzero:
                     return self.base.is_algebraic
