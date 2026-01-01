@@ -790,7 +790,7 @@ class Wavefunction(Function):
             if (args[ct] < lower) == True or (args[ct] > upper) == True:
                 return 0
 
-            ct += 1
+            ct+=1
 
         expr = self.expr
 
@@ -800,7 +800,7 @@ class Wavefunction(Function):
                 val = options[str(symbol)]
                 expr = expr.subs(symbol, val)
 
-        return expr.subs(zip(var, args))
+        return expr.subs(tuple(zip(var, args)))
 
     def _eval_derivative(self, symbol):
         expr = self.expr

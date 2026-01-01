@@ -4,7 +4,7 @@ Todo:
 * Sometimes the final result needs to be expanded, we should do this by hand.
 """
 
-from sympy import Add, Mul, Pow, sympify, S
+from sympy import Add, Mul, Pow, sympify
 
 from sympy.physics.quantum.anticommutator import AntiCommutator
 from sympy.physics.quantum.commutator import Commutator
@@ -70,7 +70,7 @@ def qapply(e, **options):
     dagger = options.get('dagger', False)
 
     if e == 0:
-        return S.Zero
+        return 0
 
     # This may be a bit aggressive but ensures that everything gets expanded
     # to its simplest form before trying to apply operators. This includes
@@ -189,7 +189,7 @@ def qapply_Mul(e, **options):
 
     # TODO: I may need to expand before returning the final result.
     if result == 0:
-        return S.Zero
+        return 0
     elif result is None:
         if len(args) == 0:
             # We had two args to begin with so args=[].

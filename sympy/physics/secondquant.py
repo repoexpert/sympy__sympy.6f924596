@@ -826,12 +826,14 @@ class CreateFermion(FermionicOperator, Creator):
             return state.up(element)
 
         elif isinstance(state, Mul):
-            c_part, nc_part = state.args_cnc()
+            c_part, nc_part = split_commutative_parts(state)
             if isinstance(nc_part[0], FockStateFermionKet):
                 element = self.state
-                return Mul(*(c_part + [nc_part[0].up(element)] + nc_part[1:]))
-
-        return Mul(self, state)
+                return Mul(*(c_part+[nc_part[0].up(element)]+nc_part[1:]))
+            else:
+                return Mul(self,state)
+        else:
+            return Mul(self,state)
 
     @property
     def is_q_creator(self):
@@ -1340,6 +1342,12 @@ FBra = FockStateFermionBra
 FKet = FockStateFermionKet
 
 
+def split_commutative_parts(m):
+    c_part = [p for p in m.args if p.is_commutative]
+    nc_part = [p for p in m.args if not p.is_commutative]
+    return c_part, nc_part
+
+
 def _apply_Mul(m):
     """
     Take a Mul instance with operators and apply them to states.
@@ -1373,9 +1381,9 @@ def _apply_Mul(m):
                 else:
                     result = next_to_last.apply_operator(last)
                     if result == 0:
-                        return S.Zero
+                        return 0
                     else:
-                        return _apply_Mul(Mul(*(c_part + nc_part[:-2] + [result])))
+                        return _apply_Mul(Mul(*(c_part+nc_part[:-2]+[result])))
             elif isinstance(next_to_last, Pow):
                 if isinstance(next_to_last.base, SqOperator) and \
                         next_to_last.exp.is_Integer:
@@ -1388,17 +1396,17 @@ def _apply_Mul(m):
                             if result == 0:
                                 break
                         if result == 0:
-                            return S.Zero
+                            return 0
                         else:
-                            return _apply_Mul(Mul(*(c_part + nc_part[:-2] + [result])))
+                            return _apply_Mul(Mul(*(c_part+nc_part[:-2]+[result])))
                 else:
                     return m
             elif isinstance(next_to_last, FockStateBra):
                 result = InnerProduct(next_to_last, last)
                 if result == 0:
-                    return S.Zero
+                    return 0
                 else:
-                    return _apply_Mul(Mul(*(c_part + nc_part[:-2] + [result])))
+                    return _apply_Mul(Mul(*(c_part+nc_part[:-2]+[result])))
             else:
                 return m
         else:
@@ -1736,11 +1744,18 @@ class Commutator(Function):
         #
         # [xA,yB]  ->  xy*[A,B]
         #
-        ca, nca = a.args_cnc()
-        cb, ncb = b.args_cnc()
-        c_part = list(ca) + list(cb)
+        c_part = []
+        nc_part = []
+        nc_part2 = []
+        if isinstance(a,Mul):
+            c_part,nc_part = split_commutative_parts(a)
+        if isinstance(b,Mul):
+            c_part2,nc_part2 = split_commutative_parts(b)
+            c_part.extend(c_part2)
         if c_part:
-            return Mul(Mul(*c_part), cls(Mul._from_args(nca), Mul._from_args(ncb)))
+            a = nc_part or [a]
+            b = nc_part2 or [b]
+            return Mul(*c_part)*cls(Mul(*a),Mul(*b))
 
         #
         # single second quantization operators
@@ -1864,7 +1879,7 @@ class NO(Expr):
         if arg.is_Mul:
 
             # take coefficient outside of normal ordering brackets
-            c_part, seq = arg.args_cnc()
+            c_part, seq = split_commutative_parts(arg)
             if c_part:
                 coeff = Mul(*c_part)
                 if not seq:
@@ -1876,7 +1891,7 @@ class NO(Expr):
             newseq = []
             foundit = False
             for fac in seq:
-                if isinstance(fac, NO):
+                if isinstance(fac,NO):
                     newseq.extend(fac.args)
                     foundit = True
                 else:
