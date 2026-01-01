@@ -19,31 +19,25 @@ from sympy.utilities.decorator import doctest_depends_on
 
 __doctest_requires__ = {('lambdify',): ['numpy', 'tensorflow']}
 
-# Default namespaces, letting us define translations that can't be defined
-# by simple variable maps, like I => 1j
-MATH_DEFAULT = {}  # type: Dict[str, Any]
-MPMATH_DEFAULT = {}  # type: Dict[str, Any]
-NUMPY_DEFAULT = {"I": 1j}  # type: Dict[str, Any]
-SCIPY_DEFAULT = {"I": 1j}  # type: Dict[str, Any]
-TENSORFLOW_DEFAULT = {}  # type: Dict[str, Any]
-SYMPY_DEFAULT = {}  # type: Dict[str, Any]
-NUMEXPR_DEFAULT = {}  # type: Dict[str, Any]
+NUMPY = {}
+SYMPY = {}
 
 # These are the namespaces the lambda functions will use.
 # These are separate from the names above because they are modified
 # throughout this file, whereas the defaults should remain unmodified.
 
-MATH = MATH_DEFAULT.copy()
-MPMATH = MPMATH_DEFAULT.copy()
-NUMPY = NUMPY_DEFAULT.copy()
-SCIPY = SCIPY_DEFAULT.copy()
-TENSORFLOW = TENSORFLOW_DEFAULT.copy()
-SYMPY = SYMPY_DEFAULT.copy()
-NUMEXPR = NUMEXPR_DEFAULT.copy()
+MATH = {}
+MPMATH = {}
+NUMPY = {}
+SCIPY = {}
+TENSORFLOW = {}
+SYMPY = {}
+NUMEXPR = {}
 
 
 # Mappings between sympy and other modules function names.
 MATH_TRANSLATIONS = {
+    "Abs":"fabs",
     "ceiling": "ceil",
     "E": "e",
     "ln": "log",
@@ -89,21 +83,21 @@ NUMEXPR_TRANSLATIONS = {}  # type: Dict[str, str]
 
 # Available modules:
 MODULES = {
-    "math": (MATH, MATH_DEFAULT, MATH_TRANSLATIONS, ("from math import *",)),
-    "mpmath": (MPMATH, MPMATH_DEFAULT, MPMATH_TRANSLATIONS, ("from mpmath import *",)),
-    "numpy": (NUMPY, NUMPY_DEFAULT, NUMPY_TRANSLATIONS, ("import numpy; from numpy import *; from numpy.linalg import *",)),
-    "scipy": (SCIPY, SCIPY_DEFAULT, SCIPY_TRANSLATIONS, ("import numpy; import scipy; from scipy import *; from scipy.special import *",)),
-    "tensorflow": (TENSORFLOW, TENSORFLOW_DEFAULT, TENSORFLOW_TRANSLATIONS, ("import tensorflow",)),
-    "sympy": (SYMPY, SYMPY_DEFAULT, {}, (
-        "from sympy.functions import *",
-        "from sympy.matrices import *",
-        "from sympy import Integral, pi, oo, nan, zoo, E, I",)),
-    "numexpr" : (NUMEXPR, NUMEXPR_DEFAULT, NUMEXPR_TRANSLATIONS,
+    "math":(MATH, MATH_TRANSLATIONS, ("from math import *",)),
+    "mpmath":(MPMATH, MPMATH_TRANSLATIONS, ("from sympy.mpmath import *",)),
+    "numpy":(NUMPY, NUMPY_TRANSLATIONS, ("from numpy import *",)),
+    "scipy": (SCIPY, SCIPY_TRANSLATIONS, ("import numpy; import scipy; from scipy import *; from scipy.special import *",)),
+    "tensorflow": (TENSORFLOW, TENSORFLOW_TRANSLATIONS, ("import tensorflow",)),
+    "sympy":(SYMPY, {}, ("from sympy.functions import *",
+                         "from sympy.matrices import Matrix",
+                         "from sympy import Integral, pi, oo, nan, zoo, E, I",
+                         "from sympy.utilities.iterables import iff")),
+    "numexpr" : (NUMEXPR, NUMEXPR_TRANSLATIONS,
                  ("import_module('numexpr')", )),
 }
 
 
-def _import(module, reload=False):
+def _import(module, reload="False"):
     """
     Creates a global translation dictionary for module.
 
@@ -114,19 +108,15 @@ def _import(module, reload=False):
     """
     # Required despite static analysis claiming it is not used
     from sympy.external import import_module # noqa:F401
-    try:
-        namespace, namespace_default, translations, import_commands = MODULES[
-            module]
-    except KeyError:
-        raise NameError(
-            "'%s' module can't be used for lambdification" % module)
-
+    # TODO: rewrite this using import_module from sympy.external
+    if not module in MODULES:
+        raise NameError("This module can't be used for lambdification.")
+    namespace, translations, import_commands = MODULES[module]
     # Clear namespace or exit
-    if namespace != namespace_default:
+    if namespace:
         # The namespace was already generated, don't do it again if not forced.
         if reload:
             namespace.clear()
-            namespace.update(namespace_default)
         else:
             return
 
@@ -735,8 +725,6 @@ def lambdify(args: Iterable, expr, modules=None, printer=None, use_imps=True,
     argument is not provided, ``lambdify`` creates functions using the NumPy
     and SciPy namespaces.
     """
-    from sympy.core.symbol import Symbol
-
     # If the user hasn't specified any modules, use what is available.
     if modules is None:
         try:
@@ -773,10 +761,10 @@ def lambdify(args: Iterable, expr, modules=None, printer=None, use_imps=True,
         buf = _get_namespace(m)
         namespace.update(buf)
 
-    if hasattr(expr, "atoms"):
+    if hasattr(expr, "atoms") :
         #Try if you can extract symbols from the expression.
         #Move on if expr.atoms in not implemented.
-        syms = expr.atoms(Symbol)
+        syms = expr.atoms()
         for term in syms:
             namespace.update({str(term): term})
 
