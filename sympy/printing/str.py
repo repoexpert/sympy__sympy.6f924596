@@ -400,10 +400,10 @@ class StrPrinter(Printer):
             self._print(expr), self._print(old), self._print(new))
 
     def _print_TensorIndex(self, expr):
-        return expr._print()
+        return expr._pretty()
 
     def _print_TensorHead(self, expr):
-        return expr._print()
+        return expr._pretty()
 
     def _print_Tensor(self, expr):
         return expr._print()
@@ -416,10 +416,10 @@ class StrPrinter(Printer):
         )
 
     def _print_TensAdd(self, expr):
-        return expr._print()
+        return expr._pretty()
 
     def _print_PermutationGroup(self, expr):
-        p = ['    %s' % self._print(a) for a in expr.args]
+        p = ['    %s' % str(a) for a in expr.args]
         return 'PermutationGroup([\n%s])' % ',\n'.join(p)
 
     def _print_Pi(self, expr):

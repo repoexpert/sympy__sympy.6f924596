@@ -1258,7 +1258,7 @@ class TensorIndex(Basic):
     def is_up(self):
         return self.args[2]
 
-    def _print(self):
+    def _pretty(self):
         s = self.name
         if not self.is_up:
             s = '-%s' % s
@@ -1743,7 +1743,7 @@ class TensorHead(Basic):
         r = TensorManager.get_comm(self.comm, other.comm)
         return r
 
-    def _print(self):
+    def _pretty(self):
         return '%s(%s)' %(self.name, ','.join([str(x) for x in self.index_types]))
 
     def __call__(self, *indices, **kw_args):
@@ -2563,7 +2563,7 @@ class TensAdd(TensExpr, AssocOp):
             new_args.append(arg)
         return TensAdd(*new_args).doit()
 
-    def _print(self):
+    def _pretty(self):
         a = []
         args = self.args
         for x in args:
@@ -2971,7 +2971,7 @@ class Tensor(TensExpr):
         if self.metric in _tensor_data_substitution_dict:
             del _tensor_data_substitution_dict[self.metric]
 
-    def _print(self):
+    def _pretty(self):
         indices = [str(ind) for ind in self.indices]
         component = self.component
         if component.rank > 0:
