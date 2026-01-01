@@ -1361,26 +1361,6 @@ class Permutation(Atom):
             perm = [b[i] for i in a] + b[len(a):]
         return self._af_new(perm)
 
-    def commutes_with(self, other):
-        """
-        Checks if the elements are commuting.
-
-        Examples
-        ========
-
-        >>> from sympy.combinatorics.permutations import Permutation
-        >>> a = Permutation([1, 4, 3, 0, 2, 5])
-        >>> b = Permutation([0, 1, 2, 3, 4, 5])
-        >>> a.commutes_with(b)
-        True
-        >>> b = Permutation([2, 3, 5, 4, 1, 0])
-        >>> a.commutes_with(b)
-        False
-        """
-        a = self.array_form
-        b = other.array_form
-        return _af_commutes_with(a, b)
-
     def __pow__(self, n):
         """
         Routine for finding powers of a permutation.
@@ -1499,47 +1479,6 @@ class Permutation(Atom):
         for i in range(self.size):
             a[h[i]] = h[p[i]]
         return self._af_new(a)
-
-    def transpositions(self):
-        """
-        Return the permutation decomposed into a list of transpositions.
-
-        Explanation
-        ===========
-
-        It is always possible to express a permutation as the product of
-        transpositions, see [1]
-
-        Examples
-        ========
-
-        >>> from sympy.combinatorics.permutations import Permutation
-        >>> p = Permutation([[1, 2, 3], [0, 4, 5, 6, 7]])
-        >>> t = p.transpositions()
-        >>> t
-        [(0, 7), (0, 6), (0, 5), (0, 4), (1, 3), (1, 2)]
-        >>> print(''.join(str(c) for c in t))
-        (0, 7)(0, 6)(0, 5)(0, 4)(1, 3)(1, 2)
-        >>> Permutation.rmul(*[Permutation([ti], size=p.size) for ti in t]) == p
-        True
-
-        References
-        ==========
-
-        .. [1] https://en.wikipedia.org/wiki/Transposition_%28mathematics%29#Properties
-
-        """
-        a = self.cyclic_form
-        res = []
-        for x in a:
-            nx = len(x)
-            if nx == 2:
-                res.append(tuple(x))
-            elif nx > 2:
-                first = x[0]
-                for y in x[nx - 1:0:-1]:
-                    res.append((first, y))
-        return res
 
     @classmethod
     def from_sequence(self, i, key=None):
@@ -1708,49 +1647,6 @@ class Permutation(Atom):
             return Integer(self._array_form[i])
         return AppliedPermutation(self, i)
 
-    def next_lex(self):
-        """
-        Returns the next permutation in lexicographical order.
-        If self is the last permutation in lexicographical order
-        it returns None.
-        See [4] section 2.4.
-
-
-        Examples
-        ========
-
-        >>> from sympy.combinatorics.permutations import Permutation
-        >>> p = Permutation([2, 3, 1, 0])
-        >>> p = Permutation([2, 3, 1, 0]); p.rank()
-        17
-        >>> p = p.next_lex(); p.rank()
-        18
-
-        See Also
-        ========
-
-        rank, unrank_lex
-        """
-        perm = self.array_form[:]
-        n = len(perm)
-        i = n - 2
-        while perm[i + 1] < perm[i]:
-            i -= 1
-        if i == -1:
-            return None
-        else:
-            j = n - 1
-            while perm[j] < perm[i]:
-                j -= 1
-            perm[j], perm[i] = perm[i], perm[j]
-            i += 1
-            j = n - 1
-            while i < j:
-                perm[j], perm[i] = perm[i], perm[j]
-                i += 1
-                j -= 1
-        return self._af_new(perm)
-
     @classmethod
     def unrank_nonlex(self, n, r):
         """
@@ -1780,7 +1676,7 @@ class Permutation(Atom):
 
         id_perm = list(range(n))
         n = int(n)
-        r = r % ifac(n)
+        r = r % Integer(ifac(n))
         _unrank1(n, r, id_perm)
         return self._af_new(id_perm)
 
@@ -1820,34 +1716,6 @@ class Permutation(Atom):
         r = _rank1(len(perm), perm, inv_perm)
         return r
 
-    def next_nonlex(self):
-        """
-        Returns the next permutation in nonlex order [3].
-        If self is the last permutation in this order it returns None.
-
-        Examples
-        ========
-
-        >>> from sympy.combinatorics.permutations import Permutation
-        >>> from sympy.interactive import init_printing
-        >>> init_printing(perm_cyclic=False, pretty_print=False)
-        >>> p = Permutation([2, 0, 3, 1]); p.rank_nonlex()
-        5
-        >>> p = p.next_nonlex(); p
-        Permutation([3, 0, 1, 2])
-        >>> p.rank_nonlex()
-        6
-
-        See Also
-        ========
-
-        rank_nonlex, unrank_nonlex
-        """
-        r = self.rank_nonlex()
-        if r == ifac(self.size) - 1:
-            return None
-        return self.unrank_nonlex(self.size, r + 1)
-
     def rank(self):
         """
         Returns the lexicographic rank of the permutation.
@@ -1873,8 +1741,8 @@ class Permutation(Atom):
         rank = 0
         rho = self.array_form[:]
         n = self.size - 1
-        size = n + 1
-        psize = int(ifac(n))
+        size = self.size
+        psize = ifac(n)
         for j in range(size - 1):
             rank += rho[j]*psize
             for i in range(j + 1, size):
@@ -1903,7 +1771,7 @@ class Permutation(Atom):
 
         length, order, rank, size
         """
-        return int(ifac(self.size))
+        return Integer(ifac(self.size))
 
     def parity(self):
         """
@@ -2079,7 +1947,7 @@ class Permutation(Atom):
         descents, inversions, min, max
         """
         a = self.array_form
-        pos = [i for i in range(len(a) - 1) if a[i] < a[i + 1]]
+        pos = [i for i in range(self.size - 1) if a[i] < a[i + 1]]
         return pos
 
     def descents(self):
@@ -2101,7 +1969,7 @@ class Permutation(Atom):
         ascents, inversions, min, max
         """
         a = self.array_form
-        pos = [i for i in range(len(a) - 1) if a[i] > a[i + 1]]
+        pos = [i for i in range(self.size - 1) if a[i] > a[i + 1]]
         return pos
 
     def max(self):
@@ -2123,7 +1991,7 @@ class Permutation(Atom):
         """
         max = 0
         a = self.array_form
-        for i in range(len(a)):
+        for i in range(self.size):
             if a[i] != i and a[i] > max:
                 max = a[i]
         return max
@@ -2146,8 +2014,8 @@ class Permutation(Atom):
         max, descents, ascents, inversions
         """
         a = self.array_form
-        min = len(a)
-        for i in range(len(a)):
+        min = self.size
+        for i in range(self.size):
             if a[i] != i and a[i] < min:
                 min = a[i]
         return min
@@ -2189,7 +2057,7 @@ class Permutation(Atom):
         """
         inversions = 0
         a = self.array_form
-        n = len(a)
+        n = self.size
         if n < 130:
             for i in range(n - 1):
                 b = a[i]
@@ -2405,9 +2273,8 @@ class Permutation(Atom):
         >>> p.index()
         2
         """
-        a = self.array_form
-
-        return sum([j for j in range(len(a) - 1) if a[j] > a[j + 1]])
+        return sum([j for j in range(self.size - 1) if
+                    self.array_form[j] > self.array_form[j+1]])
 
     def runs(self):
         """
@@ -2469,9 +2336,9 @@ class Permutation(Atom):
 
         from_inversion_vector
         """
-        self_array_form = self.array_form
-        n = len(self_array_form)
+        n = self.size
         inversion_vector = [0] * (n - 1)
+        self_array_form = self.array_form
 
         for i in range(n - 1):
             val = 0
@@ -2484,7 +2351,7 @@ class Permutation(Atom):
     def rank_trotterjohnson(self):
         """
         Returns the Trotter Johnson rank, which we get from the minimal
-        change algorithm. See [4] section 2.4.
+        change algorithm. See [4].
 
         Examples
         ========
@@ -2526,7 +2393,7 @@ class Permutation(Atom):
     @classmethod
     def unrank_trotterjohnson(cls, size, rank):
         """
-        Trotter Johnson permutation unranking. See [4] section 2.4.
+        Trotter Johnson permutation unranking. See [4].
 
         Examples
         ========
@@ -2544,11 +2411,8 @@ class Permutation(Atom):
         """
         perm = [0]*size
         r2 = 0
-        n = ifac(size)
-        pj = 1
         for j in range(2, size + 1):
-            pj *= j
-            r1 = (rank * pj) // n
+            r1 = (rank * ifac(j))//ifac(size)
             k = r1 - j*r2
             if r2 % 2 == 0:
                 for i in range(j - 1, j - k - 1, -1):
@@ -2560,61 +2424,6 @@ class Permutation(Atom):
                 perm[k] = j - 1
             r2 = r1
         return cls._af_new(perm)
-
-    def next_trotterjohnson(self):
-        """
-        Returns the next permutation in Trotter-Johnson order.
-        If self is the last permutation it returns None.
-        See [4] section 2.4. If it is desired to generate all such
-        permutations, they can be generated in order more quickly
-        with the ``generate_bell`` function.
-
-        Examples
-        ========
-
-        >>> from sympy.combinatorics.permutations import Permutation
-        >>> from sympy.interactive import init_printing
-        >>> init_printing(perm_cyclic=False, pretty_print=False)
-        >>> p = Permutation([3, 0, 2, 1])
-        >>> p.rank_trotterjohnson()
-        4
-        >>> p = p.next_trotterjohnson(); p
-        Permutation([0, 3, 2, 1])
-        >>> p.rank_trotterjohnson()
-        5
-
-        See Also
-        ========
-
-        rank_trotterjohnson, unrank_trotterjohnson, sympy.utilities.iterables.generate_bell
-        """
-        pi = self.array_form[:]
-        n = len(pi)
-        st = 0
-        rho = pi[:]
-        done = False
-        m = n-1
-        while m > 0 and not done:
-            d = rho.index(m)
-            for i in range(d, m):
-                rho[i] = rho[i + 1]
-            par = _af_parity(rho[:m])
-            if par == 1:
-                if d == m:
-                    m -= 1
-                else:
-                    pi[st + d], pi[st + d + 1] = pi[st + d + 1], pi[st + d]
-                    done = True
-            else:
-                if d == 0:
-                    m -= 1
-                    st += 1
-                else:
-                    pi[st + d], pi[st + d - 1] = pi[st + d - 1], pi[st + d]
-                    done = True
-        if m == 0:
-            return None
-        return self._af_new(pi)
 
     def get_precedence_matrix(self):
         """
@@ -2802,11 +2611,11 @@ class Permutation(Atom):
 
         get_precedence_distance, get_adjacency_distance
         """
-        a = self.array_form
-        b = other.array_form
-        if len(a) != len(b):
+        if self.size != other.size:
             raise ValueError("The permutations must be of the same size.")
-        return sum([abs(a[i] - b[i]) for i in range(len(a))])
+        perm_array = self.array_form
+        other_array = other.array_form
+        return sum([abs(perm_array[i] - other_array[i]) for i in range(self.size)])
 
     @classmethod
     def josephus(cls, m, n, s=1):
@@ -2828,8 +2637,7 @@ class Permutation(Atom):
               01 34    25
               01  4    253
               0   4    2531
-              0        25314
-                       253140
+              0        253140
 
         Examples
         ========
