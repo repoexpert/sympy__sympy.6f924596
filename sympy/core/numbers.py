@@ -593,7 +593,7 @@ class Number(AtomicExpr):
 
         if isinstance(obj, Number):
             return obj
-        if isinstance(obj, SYMPY_INTS):
+        if isinstance(obj, (int, long)):
             return Integer(obj)
         if isinstance(obj, tuple) and len(obj) == 2:
             return Rational(*obj)
@@ -1377,6 +1377,8 @@ class Float(Number):
             return 0
         return int(mlib.to_int(self._mpf_))  # uses round_fast = round_down
 
+    __long__ = __int__
+
     def __eq__(self, other):
         from sympy.logic.boolalg import Boolean
         try:
@@ -1844,6 +1846,8 @@ class Rational(Number):
             return -int(-p//q)
         return int(p//q)
 
+    __long__ = __int__
+
     def floor(self):
         return Integer(self.p // self.q)
 
@@ -2107,6 +2111,8 @@ class Integer(Rational):
     # Arithmetic operations are here for efficiency
     def __int__(self):
         return self.p
+
+    __long__ = __int__
 
     def floor(self):
         return Integer(self.p)
@@ -3403,6 +3409,9 @@ class NumberSymbol(AtomicExpr):
     def __int__(self):
         # subclass with appropriate return value
         raise NotImplementedError
+
+    def __long__(self):
+        return self.__int__()
 
     def __hash__(self):
         return super().__hash__()
