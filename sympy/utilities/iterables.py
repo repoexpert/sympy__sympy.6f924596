@@ -2663,25 +2663,3 @@ def rotations(s, dir=1):
     for i in range(len(seq)):
         yield seq
         seq = rotate_left(seq, dir)
-
-
-def roundrobin(*iterables):
-    """roundrobin recipe taken from itertools documentation:
-    https://docs.python.org/2/library/itertools.html#recipes
-
-    roundrobin('ABC', 'D', 'EF') --> A D E B F C
-
-    Recipe credited to George Sakkis
-    """
-    import itertools
-
-    nexts = itertools.cycle(iter(it).__next__ for it in iterables)
-
-    pending = len(iterables)
-    while pending:
-        try:
-            for next in nexts:
-                yield next()
-        except StopIteration:
-            pending -= 1
-            nexts = itertools.cycle(itertools.islice(nexts, pending))

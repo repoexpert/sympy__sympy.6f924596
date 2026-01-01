@@ -527,7 +527,7 @@ class Range(Set):
         >>> next(iter(r))
         Traceback (most recent call last):
         ...
-        TypeError: Cannot iterate over Range with infinite start
+        ValueError: Cannot iterate over Range with infinite start
         >>> next(iter(r.reversed))
         0
 
@@ -694,7 +694,7 @@ class Range(Set):
         if self.has(Symbol):
             _ = self.size  # validate
         if self.start in [S.NegativeInfinity, S.Infinity]:
-            raise TypeError("Cannot iterate over Range with infinite start")
+            raise ValueError("Cannot iterate over Range with infinite start")
         elif self:
             i = self.start
             step = self.step
