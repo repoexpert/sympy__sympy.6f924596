@@ -829,10 +829,6 @@ class log(Function):
                         expr.append(self.func(x)._eval_expand_log(**hints))
                     else:
                         expr.append(a)
-                elif x.is_negative:
-                    a = self.func(-x)
-                    expr.append(a)
-                    nonpos.append(S.NegativeOne)
                 else:
                     nonpos.append(x)
             return Add(*expr) + log(Mul(*nonpos))
@@ -852,16 +848,11 @@ class log(Function):
 
         return self.func(arg)
 
-    def _eval_simplify(self, **kwargs):
-        from sympy.simplify.simplify import expand_log, simplify, inversecombine
-        if len(self.args) == 2:  # it's unevaluated
-            return simplify(self.func(*self.args), **kwargs)
-
-        expr = self.func(simplify(self.args[0], **kwargs))
-        if kwargs['inverse']:
-            expr = inversecombine(expr)
+    def _eval_simplify(self, ratio, measure):
+        from sympy.simplify.simplify import expand_log, logcombine, simplify
+        expr = self.func(simplify(self.args[0], ratio=ratio, measure=measure))
         expr = expand_log(expr, deep=True)
-        return min([expr, self], key=kwargs['measure'])
+        return min([expr, self], key=measure)
 
     def as_real_imag(self, deep=True, **hints):
         """

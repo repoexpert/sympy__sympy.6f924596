@@ -14,7 +14,6 @@ from sympy.core.sympify import _sympify
 from sympy.functions import gamma, exp, sqrt, log, exp_polar, re
 from sympy.functions.combinatorial.factorials import CombinatorialFunction
 from sympy.functions.elementary.complexes import unpolarify, Abs
-from sympy.functions.elementary.exponential import ExpBase
 from sympy.functions.elementary.hyperbolic import HyperbolicFunction
 from sympy.functions.elementary.integers import ceiling
 from sympy.functions.elementary.piecewise import Piecewise, piecewise_fold
@@ -1113,7 +1112,7 @@ def inversecombine(expr):
 
     No attention is paid to whether the inverse is a left inverse or a
     right inverse; thus, the result will in general not be equivalent
-    to the original expression.
+ to the original expression.
 
     Examples
     ========

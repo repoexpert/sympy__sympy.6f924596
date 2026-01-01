@@ -385,10 +385,9 @@ class Product(ExprWithIntLimits):
         if definite:
             return self._eval_product_direct(term, limits)
 
-    def _eval_simplify(self, **kwargs):
+    def _eval_simplify(self, ratio, measure):
         from sympy.simplify.simplify import product_simplify
-        rv = product_simplify(self)
-        return rv.doit() if kwargs['doit'] else rv
+        return product_simplify(self)
 
     def _eval_transpose(self):
         if self.is_commutative:

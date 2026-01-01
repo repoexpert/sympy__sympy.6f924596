@@ -438,8 +438,8 @@ class sign(Function):
     def _eval_rewrite_as_Abs(self, arg, **kwargs):
         return Piecewise((0, Eq(arg, 0)), (arg / Abs(arg), True))
 
-    def _eval_simplify(self, **kwargs):
-        return self.func(factor_terms(self.args[0]))  # XXX include doit?
+    def _eval_simplify(self, ratio, measure):
+        return self.func(self.args[0].factor())
 
 
 class Abs(Function):

@@ -341,10 +341,6 @@ class hyper(TupleParametersBase):
         c3 = And(re(e) >= 1, abs(z) < 1)
         return Or(c1, c2, c3)
 
-    def _eval_simplify(self, **kwargs):
-        from sympy.simplify.hyperexpand import hyperexpand
-        return hyperexpand(self)
-
     def _sage_(self):
         import sage.all as sage
         ap = [arg._sage_() for arg in self.args[0]]
