@@ -6,11 +6,11 @@ from typing import Sequence as tSequence, Union as tUnion, List as tList, Tuple 
 from sympy import (Matrix, MatrixSymbol, S, Indexed, Basic, Tuple, Range,
                    Set, And, Eq, FiniteSet, ImmutableMatrix, Integer, igcd,
                    Lambda, Mul, Dummy, IndexedBase, Add, Interval, oo,
-                   linsolve, eye, Or, Not, Intersection, factorial, Contains,
-                   Union, Expr, Function, exp, cacheit, sqrt, pi, gamma,
+                   linsolve, eye, factorial, Contains,
+                   Function, exp, cacheit, sqrt, pi, gamma,
                    Ge, Piecewise, Symbol, NonSquareMatrixError, EmptySet,
                    ceiling, MatrixBase, ConditionSet, ones, zeros, Identity,
-                   Rational, Lt, Gt, Le, Ne, BlockMatrix, Sum)
+                   Rational, Lt, Gt, Le, BlockMatrix, Sum, nsimplify)
 from sympy.core.relational import Relational
 from sympy.logic.boolalg import Boolean
 from sympy.utilities.exceptions import SymPyDeprecationWarning
@@ -392,14 +392,13 @@ class MarkovProcess(StochasticProcess):
             state_index = self._state_index
         if isinstance(given_condition, And):
             gcs = given_condition.args
-            given_condition = S.true
             for gc in gcs:
                 if isinstance(gc, TransitionMatrixOf):
                     trans_probs = gc.matrix
                 if isinstance(gc, StochasticStateSpaceOf):
                     state_index = gc.state_index
-                if isinstance(gc, Relational):
-                    given_condition = given_condition & gc
+                if isinstance(gc, Eq):
+                    given_condition = gc
         if isinstance(given_condition, TransitionMatrixOf):
             trans_probs = given_condition.matrix
             given_condition = S.true
@@ -439,8 +438,6 @@ class MarkovProcess(StochasticProcess):
         cond1 = not sym_cond and len(state_index) != trans_probs.shape[0]
         if cond1:
             raise ValueError("state space is not compatible with the transition probabilities.")
-        if not isinstance(trans_probs.shape[0], Symbol):
-            state_index = FiniteSet(*[i for i in range(trans_probs.shape[0])])
         return state_index
 
     @cacheit
@@ -751,26 +748,22 @@ class MarkovProcess(StochasticProcess):
         if check:
             return Expectation(expr, condition)
 
-        rvs = random_symbols(expr)
-        if isinstance(expr, Expr) and isinstance(condition, Eq) \
-            and len(rvs) == 1:
-            # handle queries similar to E(f(X[i]), Eq(X[i-m], <some-state>))
-            condition=self.replace_with_index(condition)
-            state_index=self.replace_with_index(state_index)
-            rv = list(rvs)[0]
-            lhsg, rhsg = condition.lhs, condition.rhs
-            if not isinstance(lhsg, RandomIndexedSymbol):
-                lhsg, rhsg = (rhsg, lhsg)
-            if rhsg not in state_index:
-                raise ValueError("%s state is not in the state space."%(rhsg))
-            if rv.key < lhsg.key:
-                raise ValueError("Incorrect given condition is given, expectation "
-                    "time %s < time %s"%(rv.key, rv.key))
-            mat_of = TransitionMatrixOf(self, mat) if isinstance(self, DiscreteMarkovChain) else GeneratorMatrixOf(self, mat)
-            cond = condition & mat_of & \
-                    StochasticStateSpaceOf(self, state_index)
-            func = lambda s: self.probability(Eq(rv, s), cond) * expr.subs(rv, self._state_index[s])
-            return sum([func(s) for s in state_index])
+        if isinstance(expr, RandomIndexedSymbol):
+            if isinstance(condition, Eq):
+                # handle queries similar to E(X[i], Eq(X[i-m], <some-state>))
+                lhsg, rhsg = condition.lhs, condition.rhs
+                if not isinstance(lhsg, RandomIndexedSymbol):
+                    lhsg, rhsg = (rhsg, lhsg)
+                if rhsg not in state_index:
+                    raise ValueError("%s state is not in the state space."%(rhsg))
+                if expr.key < lhsg.key:
+                    raise ValueError("Incorrect given condition is given, expectation "
+                      "time %s < time %s"%(expr.key, lhsg.key))
+                cond = condition & TransitionMatrixOf(self, mat) & \
+                        StochasticStateSpaceOf(self, state_index)
+                s = Dummy('s')
+                func = Lambda(s, self.probability(Eq(expr, s), cond)*s)
+                return Sum(func(s), (s, state_index.inf, state_index.sup)).doit()
 
         raise NotImplementedError("Mechanism for handling (%s, %s) queries hasn't been "
                                 "implemented yet."%(expr, condition))
