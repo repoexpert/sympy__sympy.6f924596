@@ -720,34 +720,15 @@ class Sum(AddWithLimits, ExprWithIntLimits):
             raise ValueError("More than 1 limit")
         i, a, b = self.limits[0]
         if (a > b) == True:
-            if a - b == 1:
-                return S.Zero, S.Zero
             a, b = b + 1, a - 1
             f = -f
         s = S.Zero
         if m:
-            if b.is_Integer and a.is_Integer:
-                m = min(m, b - a + 1)
-            if not eps or f.is_polynomial(i):
-                for k in range(m):
-                    s += f.subs(i, a + k)
-            else:
-                term = f.subs(i, a)
-                if term:
-                    test = abs(term.evalf(3)) < eps
-                    if test == True:
-                        return s, abs(term)
-                    elif not (test == False):
-                        # a symbolic Relational class, can't go further
-                        return term, S.Zero
+            for k in range(m):
+                term = f.subs(i, a + k)
+                if (eps and term and abs(term.evalf(3)) < eps):
+                    return s, abs(term)
                 s += term
-                for k in range(1, m):
-                    term = f.subs(i, a + k)
-                    if abs(term.evalf(3)) < eps and term != 0:
-                        return s, abs(term)
-                    s += term
-            if b - a + 1 == m:
-                return s, S.Zero
             a += m
         x = Dummy('x')
         I = Integral(f.subs(i, x), (x, a, b))
