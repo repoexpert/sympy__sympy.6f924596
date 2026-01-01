@@ -223,26 +223,16 @@ class Sum(AddWithLimits, ExprWithIntLimits):
                 return expanded.doit()
             return _eval_matrix_sum(self)
 
-        for n, limit in enumerate(self.limits):
+        for limit in self.limits:
             i, a, b = limit
             dif = b - a
-            if dif == -1:
-                # Any summation over an empty set is zero
-                return S.Zero
-            if dif.is_integer and dif.is_negative:
+            if dif.is_Integer and dif < 0:
                 a, b = b + 1, a - 1
                 f = -f
 
-            newf = eval_sum(f, (i, a, b))
-            if newf is None:
-                if f == self.function:
-                    zeta_function = self.eval_zeta_function(f, (i, a, b))
-                    if zeta_function is not None:
-                        return zeta_function
-                    return self
-                else:
-                    return self.func(f, *self.limits[n:])
-            f = newf
+            f = eval_sum(f, (i, a, b))
+            if f is None:
+                return self
 
         if hints.get('deep', True):
             # eval_sum could return partially unevaluated
@@ -987,18 +977,6 @@ def eval_sum(f, limits):
         return f*(b - a + 1)
     if a == b:
         return f.subs(i, a)
-    if isinstance(f, Piecewise):
-        if not any(i in arg.args[1].free_symbols for arg in f.args):
-            # Piecewise conditions do not depend on the dummy summation variable,
-            # therefore we can fold:     Sum(Piecewise((e, c), ...), limits)
-            #                        --> Piecewise((Sum(e, limits), c), ...)
-            newargs = []
-            for arg in f.args:
-                newexpr = eval_sum(arg.expr, limits)
-                if newexpr is None:
-                    return None
-                newargs.append((newexpr, arg.cond))
-            return f.func(*newargs)
 
     if f.has(KroneckerDelta):
         f = f.replace(
