@@ -39,7 +39,7 @@ from sympy.ntheory import totient
 from sympy.ntheory.factor_ import divisors
 from sympy.ntheory.residue_ntheory import discrete_log, nthroot_mod
 from sympy.polys import (roots, Poly, degree, together, PolynomialError,
-                         RootOf, factor, lcm, gcd)
+                         RootOf, factor)
 from sympy.polys.polyerrors import CoercionFailed
 from sympy.polys.polytools import invert
 from sympy.polys.solvers import (sympy_eqs_to_ring, solve_lin_sys,
@@ -534,122 +534,66 @@ def _solve_as_rational(f, symbol, domain):
         return valid_solns - invalid_solns
 
 
-class _SolveTrig1Error(Exception):
-    """Raised when _solve_trig1 heuristics do not apply"""
-
 def _solve_trig(f, symbol, domain):
     """Function to call other helpers to solve trigonometric equations """
-    sol = None
+    sol1 = sol = None
     try:
-        sol = _solve_trig1(f, symbol, domain)
-    except _SolveTrig1Error:
+        sol1 = _solve_trig1(f, symbol, domain)
+    except NotImplementedError:
+        pass
+    if sol1 is None or isinstance(sol1, ConditionSet):
         try:
             sol = _solve_trig2(f, symbol, domain)
         except ValueError:
-            raise NotImplementedError(filldedent('''
-                Solution to this kind of trigonometric equations
-                is yet to be implemented'''))
+            sol = sol1
+        if isinstance(sol1, ConditionSet) and isinstance(sol, ConditionSet):
+            if sol1.count_ops() < sol.count_ops():
+                sol = sol1
+    else:
+        sol = sol1
+    if sol is None:
+        raise NotImplementedError(filldedent('''
+            Solution to this kind of trigonometric equations
+            is yet to be implemented'''))
     return sol
 
 
 def _solve_trig1(f, symbol, domain):
-    """Primary solver for trigonometric and hyperbolic equations
-
-    Returns either the solution set as a ConditionSet (auto-evaluated to a
-    union of ImageSets if no variables besides 'symbol' are involved) or
-    raises _SolveTrig1Error if f == 0 can't be solved.
-
-    Notes
-    =====
-    Algorithm:
-    1. Do a change of variable x -> mu*x in arguments to trigonometric and
-    hyperbolic functions, in order to reduce them to small integers. (This
-    step is crucial to keep the degrees of the polynomials of step 4 low.)
-    2. Rewrite trigonometric/hyperbolic functions as exponentials.
-    3. Proceed to a 2nd change of variable, replacing exp(I*x) or exp(x) by y.
-    4. Solve the resulting rational equation.
-    5. Use invert_complex or invert_real to return to the original variable.
-    6. If the coefficients of 'symbol' were symbolic in nature, add the
-    necessary consistency conditions in a ConditionSet.
-
-    """
-    # Prepare change of variable
-    x = Dummy('x')
+    """Primary helper to solve trigonometric and hyperbolic equations"""
     if _is_function_class_equation(HyperbolicFunction, f, symbol):
-        cov = exp(x)
+        cov = exp(symbol)
         inverter = invert_real if domain.is_subset(S.Reals) else invert_complex
     else:
-        cov = exp(I*x)
+        cov = exp(I*symbol)
         inverter = invert_complex
-
     f = trigsimp(f)
     f_original = f
-    trig_functions = f.atoms(TrigonometricFunction, HyperbolicFunction)
-    trig_arguments = [e.args[0] for e in trig_functions]
-    # trigsimp may have reduced the equation to an expression
-    # that is independent of 'symbol' (e.g. cos**2+sin**2)
-    if not any(a.has(symbol) for a in trig_arguments):
-        return solveset(f_original, symbol, domain)
-
-    denominators = []
-    numerators = []
-    for ar in trig_arguments:
-        try:
-            poly_ar = Poly(ar, symbol)
-        except PolynomialError:
-            raise _SolveTrig1Error("trig argument is not a polynomial")
-        if poly_ar.degree() > 1:  # degree >1 still bad
-            raise _SolveTrig1Error("degree of variable must not exceed one")
-        if poly_ar.degree() == 0:  # degree 0, don't care
-            continue
-        c = poly_ar.all_coeffs()[0]   # got the coefficient of 'symbol'
-        numerators.append(fraction(c)[0])
-        denominators.append(fraction(c)[1])
-
-    mu = lcm(denominators)/gcd(numerators)
-    f = f.subs(symbol, mu*x)
     f = f.rewrite(exp)
     f = together(f)
     g, h = fraction(f)
     y = Dummy('y')
     g, h = g.expand(), h.expand()
     g, h = g.subs(cov, y), h.subs(cov, y)
-    if g.has(x) or h.has(x):
-        raise _SolveTrig1Error("change of variable not possible")
+    if g.has(symbol) or h.has(symbol):
+        return ConditionSet(symbol, Eq(f, 0), domain)
 
     solns = solveset_complex(g, y) - solveset_complex(h, y)
     if isinstance(solns, ConditionSet):
-        raise _SolveTrig1Error("polynomial has ConditionSet solution")
+        raise NotImplementedError
 
     if isinstance(solns, FiniteSet):
         if any(isinstance(s, RootOf) for s in solns):
-            raise _SolveTrig1Error("polynomial results in RootOf object")
-        # revert the change of variable
-        cov = cov.subs(x, symbol/mu)
+            raise NotImplementedError
         result = Union(*[inverter(cov, s, symbol)[1] for s in solns])
-        # In case of symbolic coefficients, the solution set is only valid
-        # if numerator and denominator of mu are non-zero.
-        if mu.has(Symbol):
-            syms = (mu).atoms(Symbol)
-            munum, muden = fraction(mu)
-            condnum = munum.as_independent(*syms, as_Add=False)[1]
-            condden = muden.as_independent(*syms, as_Add=False)[1]
-            cond = And(Ne(condnum, 0), Ne(condden, 0))
-        else:
-            cond = True
-        # Actual conditions are returned as part of the ConditionSet. Adding an
-        # intersection with C would only complicate some solution sets due to
-        # current limitations of intersection code. (e.g. #19154)
+        # avoid spurious intersections with C in solution set
         if domain is S.Complexes:
-            # This is a slight abuse of ConditionSet. Ideally this should
-            # be some kind of "PiecewiseSet". (See #19507 discussion)
-            return ConditionSet(symbol, cond, result)
+            return result
         else:
-            return ConditionSet(symbol, cond, Intersection(result, domain))
+            return Intersection(result, domain)
     elif solns is S.EmptySet:
         return S.EmptySet
     else:
-        raise _SolveTrig1Error("polynomial solutions must form FiniteSet")
+        return ConditionSet(symbol, Eq(f_original, 0), domain)
 
 
 def _solve_trig2(f, symbol, domain):
