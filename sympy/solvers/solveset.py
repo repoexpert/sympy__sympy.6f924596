@@ -24,9 +24,8 @@ from sympy.core.symbol import Symbol, _uniquely_named_symbol
 from sympy.core.sympify import _sympify
 from sympy.simplify.simplify import simplify, fraction, trigsimp
 from sympy.simplify import powdenest, logcombine
-from sympy.functions import (log, Abs, tan, cot, sin, cos, sec, csc, exp,
-                             acos, asin, acsc, asec, arg,
-                             piecewise_fold, Piecewise)
+from sympy.functions import (log, Abs, tan, cot, exp,
+                             arg, piecewise_fold, Piecewise)
 from sympy.functions.elementary.trigonometric import (TrigonometricFunction,
                                                       HyperbolicFunction)
 from sympy.functions.elementary.miscellaneous import real_root
@@ -201,10 +200,7 @@ def _invert_real(f, g_ys, symbol):
 
     n = Dummy('n', real=True)
 
-    if hasattr(f, 'inverse') and not isinstance(f, (
-            TrigonometricFunction,
-            HyperbolicFunction,
-            )):
+    if hasattr(f, 'inverse') and not isinstance(f, TrigonometricFunction):
         if len(f.args) > 1:
             raise ValueError("Only functions with one argument are supported.")
         return _invert_real(f.args[0],
@@ -278,25 +274,12 @@ def _invert_real(f, g_ys, symbol):
                     return _invert_real(expo, S.EmptySet, symbol)
 
 
-    if isinstance(f, TrigonometricFunction):
+    if isinstance(f, tan) or isinstance(f, cot):
+        n = Dummy('n')
         if isinstance(g_ys, FiniteSet):
-            def inv(trig):
-                if isinstance(f, (sin, csc)):
-                    F = asin if isinstance(f, sin) else acsc
-                    return (lambda a: n*pi + (-1)**n*F(a),)
-                if isinstance(f, (cos, sec)):
-                    F = acos if isinstance(f, cos) else asec
-                    return (
-                        lambda a: 2*n*pi + F(a),
-                        lambda a: 2*n*pi - F(a),)
-                if isinstance(f, (tan, cot)):
-                    return (lambda a: n*pi + f.inverse()(a),)
-
-            n = Dummy('n', integer=True)
-            invs = S.EmptySet
-            for L in inv(f):
-                invs += Union(*[imageset(Lambda(n, L(g)), S.Integers) for g in g_ys])
-            return _invert_real(f.args[0], invs, symbol)
+            tan_cot_invs = Union(*[imageset(Lambda(n, n*pi + f.inverse()(g_y)),
+                                            S.Integers) for g_y in g_ys])
+            return _invert_real(f.args[0], tan_cot_invs, symbol)
 
     return (f, g_ys)
 

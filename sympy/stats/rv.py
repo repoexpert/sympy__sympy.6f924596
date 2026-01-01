@@ -18,12 +18,11 @@ from functools import singledispatch
 from typing import Tuple as tTuple
 
 from sympy import (Basic, S, Expr, Symbol, Tuple, And, Add, Eq, lambdify, Or,
-                   Equality, Lambda, sympify, Dummy, Ne, KroneckerDelta,
+                   Equality, solve, Lambda, sympify, Dummy, Ne, KroneckerDelta,
                    DiracDelta, Mul, Indexed, MatrixSymbol, Function)
 from sympy.core.relational import Relational
 from sympy.core.sympify import _sympify
-from sympy.sets.sets import FiniteSet, ProductSet, Intersection
-from sympy.solvers.solveset import solveset
+from sympy.sets.sets import FiniteSet, ProductSet
 from sympy.external import import_module
 from sympy.utilities.misc import filldedent
 import warnings
@@ -694,29 +693,8 @@ def given(expr, condition=None, **kwargs):
     if (isinstance(condition, Equality) and len(condsymbols) == 1 and
         not isinstance(pspace(expr).domain, ConditionalDomain)):
         rv = tuple(condsymbols)[0]
-
-        results = solveset(condition, rv)
-        if isinstance(results, Intersection) and S.Reals in results.args:
-            results = list(results.args[1])
-
-        sums = 0
-        for res in results:
-            temp = expr.subs(rv, res)
-            if temp == True:
-                return True
-            if temp != False:
-                # XXX: This seems nonsensical but preserves existing behaviour
-                # after the change that Relational is no longer a subclass of
-                # Expr. Here expr is sometimes Relational and sometimes Expr
-                # but we are trying to add them with +=. This needs to be
-                # fixed somehow.
-                if sums == 0 and isinstance(expr, Relational):
-                    sums = expr.subs(rv, res)
-                else:
-                    sums += expr.subs(rv, res)
-        if sums == 0:
-            return False
-        return sums
+        results = solve(condition, rv)
+        return sum(expr.subs(rv, res) for res in results)
 
     # Get full probability space of both the expression and the condition
     fullspace = pspace(Tuple(expr, condition))
