@@ -365,7 +365,6 @@ class PrettyPrinter(Printer):
         pform = prettyForm(*pform.below(stringPict.LINE, x))
         pform.baseline = pform.baseline + 1
         pform = prettyForm(*stringPict.next(pform, f))
-        pform.binding = prettyForm.MUL
 
         return pform
 
@@ -495,7 +494,6 @@ class PrettyPrinter(Printer):
                 s = prettyForm(*s.left(pform))
 
         pform = prettyForm(*arg.left(s))
-        pform.binding = prettyForm.MUL
         return pform
 
     def _print_Product(self, expr):
@@ -549,7 +547,6 @@ class PrettyPrinter(Printer):
             pretty_func = prettyForm(*pretty_sign.right(pretty_func))
 
         pretty_func.baseline = max_upper + sign_height//2
-        pretty_func.binding = prettyForm.MUL
         return pretty_func
 
     def __print_SumProduct_Limits(self, lim):
@@ -658,7 +655,6 @@ class PrettyPrinter(Printer):
         ascii_adjustment = ascii_mode if not adjustment else 0
         prettyF.baseline = max_upper + sign_height//2 + ascii_adjustment
 
-        prettyF.binding = prettyForm.MUL
         return prettyF
 
     def _print_Limit(self, l):
@@ -1303,8 +1299,6 @@ class PrettyPrinter(Printer):
             D = prettyForm(*D.below(D_row))
 
         D = prettyForm(*D.parens('{', ''))
-        D.baseline = D.height()//2
-        D.binding = prettyForm.OPEN
         return D
 
     def _print_ITE(self, ite):
@@ -1768,15 +1762,8 @@ class PrettyPrinter(Printer):
             else:
                 pform_neg = ' - '
 
-            if (pform.binding > prettyForm.NEG
-                or pform.binding == prettyForm.ADD):
-                p = stringPict(*pform.parens())
-            else:
-                p = pform
-            p = stringPict.next(pform_neg, p)
-            # Lower the binding to NEG, even if it was higher. Otherwise, it
-            # will print as a + ( - (b)), instead of a - (b).
-            return prettyForm(binding=prettyForm.NEG, *p)
+            pform = stringPict.next(pform_neg, pform)
+            return prettyForm(binding=prettyForm.NEG, *pform)
 
         for i, term in enumerate(terms):
             if term.is_Mul and _coeff_isneg(term):
@@ -1948,6 +1935,7 @@ class PrettyPrinter(Printer):
         return s
 
     def _print_Pow(self, power):
+        from sympy.physics.quantum import Operator
         from sympy.simplify.simplify import fraction
         b, e = power.as_base_exp()
         if power.is_commutative:
@@ -1959,6 +1947,9 @@ class PrettyPrinter(Printer):
             if e.is_Rational and e < 0:
                 return prettyForm("1")/self._print(Pow(b, -e, evaluate=False))
 
+        # None of the above special forms, do a standard power
+        if not (b.is_Atom or b.is_Function or isinstance(b, Operator)):
+            return prettyForm(*self._print(b).parens())**self._print(e)
         if b.is_Relational:
             return prettyForm(*self._print(b).parens()).__pow__(self._print(e))
 

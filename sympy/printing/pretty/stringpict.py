@@ -353,9 +353,8 @@ class stringPict:
 
 
 class prettyForm(stringPict):
-    """
-    Extension of the stringPict class that knows about basic math applications,
-    optimizing double minus signs.
+    """Extension of the stringPict class that knows about
+    basic math applications, optimizing double minus signs.
 
     "Binding" is interpreted as follows::
 
@@ -365,23 +364,16 @@ class prettyForm(stringPict):
         POW  this is a power: only parenthesize if exponent
         MUL  this is a multiplication: parenthesize if powered
         ADD  this is an addition: parenthesize if multiplied or powered
-        NEG  this is a negative number: optimize if added, parenthesize if
-             multiplied or powered
-        OPEN this is an open object: parenthesize if added, multiplied, or
-             powered (example: Piecewise)
+        NEG  this is a negative number: optimize if added, parenthesize if multiplied or powered
+
     """
-    ATOM, FUNC, DIV, POW, MUL, ADD, NEG, OPEN = range(8)
+    ATOM, FUNC, DIV, POW, MUL, ADD, NEG = range(7)
 
     def __init__(self, s, baseline=0, binding=0, unicode=None):
         """Initialize from stringPict and binding power."""
         stringPict.__init__(self, s, baseline)
         self.binding = binding
-        if unicode is not None:
-            SymPyDeprecationWarning(
-                feature="``unicode`` argument to ``prettyForm``",
-                useinstead="the ``s`` argument",
-                deprecated_since_version="1.7").warn()
-        self._unicode = unicode or s
+        self.unicode = unicode or s
 
     @property
     def unicode(self):
@@ -390,8 +382,6 @@ class prettyForm(stringPict):
             useinstead="``stringPrict.s`` attribute",
             deprecated_since_version="1.7").warn()
         return self._unicode
-
-    # Note: code to handle subtraction is in _print_Add
 
     def __add__(self, *others):
         """Make a pretty addition.
