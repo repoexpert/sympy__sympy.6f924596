@@ -1089,7 +1089,6 @@ def eval_sum_direct(expr, limits):
 def eval_sum_symbolic(f, limits):
     from sympy.functions import harmonic, bernoulli
 
-    f_orig = f
     (i, a, b) = limits
     if not f.has(i):
         return f*(b - a + 1)
@@ -1143,9 +1142,7 @@ def eval_sum_symbolic(f, limits):
             rsum = eval_sum_symbolic(R, (i, a, b))
 
             if None not in (lsum, rsum):
-                r = lsum + rsum
-                if r is not S.NaN:
-                    return r
+                return lsum + rsum
 
 
     # Polynomial terms with Faulhaber's formula
@@ -1206,7 +1203,7 @@ def eval_sum_symbolic(f, limits):
                     s = solve(den, v)
                     m = Eq(v, s[0]) if s else S.false
                     if m != False:
-                        args.append((Sum(f_orig.subs(*m.args), limits).doit(), m))
+                        args.append((Sum(f.subs(*m.args), limits).doit(), m))
                     break
                 except NotImplementedError:
                     continue
@@ -1217,13 +1214,7 @@ def eval_sum_symbolic(f, limits):
         if not r in (None, S.NaN):
             return r
 
-    h = eval_sum_hyper(f_orig, (i, a, b))
-    if h is not None:
-        return h
-
-    factored = f_orig.factor()
-    if factored != f_orig:
-        return eval_sum_symbolic(factored, (i, a, b))
+    return eval_sum_hyper(f, (i, a, b))
 
 
 def _eval_sum_hyper(f, i, a):
