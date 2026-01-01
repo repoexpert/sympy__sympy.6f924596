@@ -698,7 +698,8 @@ class MathMLPresentationPrinter(MathMLPrinterBase):
                 mrow.appendChild(x)
                 mrow.appendChild(y)
             for term in terms:
-                mrow.appendChild(self.parenthesize(term, PRECEDENCE['Mul']))
+                x = self._print(term)
+                mrow.appendChild(x)
                 if not term == terms[-1]:
                     y = self.dom.createElement('mo')
                     y.appendChild(self.dom.createTextNode(self.mathml_tag(expr)))
