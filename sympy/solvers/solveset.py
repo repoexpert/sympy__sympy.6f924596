@@ -2064,7 +2064,7 @@ def solveset(f, symbol=None, domain=S.Complexes):
 
     free_symbols = f.free_symbols
 
-    if symbol is None and not free_symbols:
+    if not free_symbols:
         b = Eq(f, 0)
         if b is S.true:
             return domain
@@ -2077,14 +2077,15 @@ def solveset(f, symbol=None, domain=S.Complexes):
     if symbol is None:
         if len(free_symbols) == 1:
             symbol = free_symbols.pop()
-        elif free_symbols:
+        else:
             raise ValueError(filldedent('''
                 The independent variable must be specified for a
                 multivariate equation.'''))
     elif not isinstance(symbol, Symbol):
-        f, s, swap = recast_to_symbols([f], [symbol])
+        s = Dummy()
+        f = f.subs(symbol, s)
         # the xreplace will be needed if a ConditionSet is returned
-        return solveset(f[0], s[0], domain).xreplace(swap)
+        return solveset(f, s, domain).xreplace({s: symbol})
 
     # solveset should ignore assumptions on symbols
     if symbol not in _rc:
