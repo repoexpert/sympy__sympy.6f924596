@@ -600,7 +600,11 @@ class cos(TrigonometricFunction):
         pi_coeff = _pi_coeff(arg)
         if pi_coeff is not None:
             if pi_coeff.is_integer:
-                return (S.NegativeOne)**pi_coeff
+                even = pi_coeff.is_even
+                if even:
+                    return S.One
+                elif even is False:
+                    return S.NegativeOne
 
             if (2*pi_coeff).is_integer:
                 # is_even-case handled above as then pi_coeff.is_integer,
