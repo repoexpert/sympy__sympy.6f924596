@@ -183,7 +183,6 @@ class BooleanAtom(Boolean):
     """
     is_Boolean = True
     is_Atom = True
-    _op_priority = 11  # higher than Expr
 
     def simplify(self, *a, **kw):
         return self
@@ -194,23 +193,6 @@ class BooleanAtom(Boolean):
     @property
     def canonical(self):
         return self
-
-    def _noop(self, other=None):
-        raise TypeError('BooleanAtom not allowed in this context.')
-
-    __add__ = _noop
-    __radd__ = _noop
-    __sub__ = _noop
-    __rsub__ = _noop
-    __mul__ = _noop
-    __rmul__ = _noop
-    __pow__ = _noop
-    __rpow__ = _noop
-    __truediv__ = _noop
-    __rtruediv__ = _noop
-    __mod__ = _noop
-    __rmod__ = _noop
-    _eval_power = _noop
 
     # /// drop when Py2 is no longer supported
     def __lt__(self, other):
