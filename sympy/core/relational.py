@@ -7,7 +7,6 @@ from .basic import Basic
 from .evalf import EvalfMixin
 from .function import AppliedUndef
 from .sympify import _sympify, SympifyError
-from .parameters import global_parameters
 from sympy.core.logic import fuzzy_bool, fuzzy_xor, fuzzy_and, fuzzy_not
 from sympy.logic.boolalg import Boolean, BooleanAtom
 
@@ -486,27 +485,31 @@ class Equality(Relational):
 
     is_Equality = True
 
-    def __new__(cls, lhs, rhs=None, **options):
-
-        if rhs is None:
-            SymPyDeprecationWarning(
-                feature="Eq(expr) with rhs default to 0",
-                useinstead="Eq(expr, 0)",
-                issue=16587,
-                deprecated_since_version="1.5"
-            ).warn()
-            rhs = 0
-        evaluate = options.pop('evaluate', global_parameters.evaluate)
+    def __new__(cls, lhs, rhs=0, **assumptions):
         lhs = _sympify(lhs)
         rhs = _sympify(rhs)
-        if evaluate:
-            val = is_eq(lhs, rhs)
-            if val is None:
-                return cls(lhs, rhs, evaluate=False)
-            else:
-                return _sympify(val)
-
-        return Relational.__new__(cls, lhs, rhs)
+        # If one expression has an _eval_Eq, return its results.
+        if hasattr(lhs, '_eval_Eq'):
+            r = lhs._eval_Eq(rhs)
+            if r is not None:
+                return r
+        if hasattr(rhs, '_eval_Eq'):
+            r = rhs._eval_Eq(lhs)
+            if r is not None:
+                return r
+        # If expressions have the same structure, they must be equal.
+        if lhs == rhs:
+            return S.true
+        # If one side is real and the other complex, they must be unequal.
+        elif (lhs.is_real != rhs.is_real and
+                None not in (lhs.is_real, rhs.is_real)):
+            return S.false
+        # Otherwise, see if the difference can be evaluated.
+        r = cls._eval_sides(lhs, rhs)
+        if r is not None:
+            return r
+        # If not, pass arguments to Relational.
+        return Relational.__new__(cls, lhs, rhs, **assumptions)
 
     @classmethod
     def _eval_relation(cls, lhs, rhs):
@@ -638,18 +641,13 @@ class Unequality(Relational):
 
     __slots__ = ()
 
-    def __new__(cls, lhs, rhs, **options):
+    def __new__(cls, lhs, rhs, **assumptions):
         lhs = _sympify(lhs)
         rhs = _sympify(rhs)
-        evaluate = options.pop('evaluate', global_parameters.evaluate)
-        if evaluate:
-            val = is_neq(lhs, rhs)
-            if val is None:
-                return cls(lhs, rhs, evaluate=False)
-            else:
-                return _sympify(val)
-
-        return Relational.__new__(cls, lhs, rhs, **options)
+        is_equal = Equality(lhs, rhs)
+        if is_equal == True or is_equal == False:
+            return ~is_equal
+        return Relational.__new__(cls, lhs, rhs, **assumptions)
 
     @classmethod
     def _eval_relation(cls, lhs, rhs):
@@ -685,33 +683,13 @@ class _Inequality(Relational):
     """
     __slots__ = ()
 
-    def __new__(cls, lhs, rhs, **options):
-
-        try:
-            lhs = _sympify(lhs)
-            rhs = _sympify(rhs)
-        except SympifyError:
-            return NotImplemented
-
-        evaluate = options.pop('evaluate', global_parameters.evaluate)
-        if evaluate:
-            for me in (lhs, rhs):
-                if me.is_extended_real is False:
-                    raise TypeError("Invalid comparison of non-real %s" % me)
-                if me is S.NaN:
-                    raise TypeError("Invalid NaN comparison")
-            # First we invoke the appropriate inequality method of `lhs`
-            # (e.g., `lhs.__lt__`).  That method will try to reduce to
-            # boolean or raise an exception.  It may keep calling
-            # superclasses until it reaches `Expr` (e.g., `Expr.__lt__`).
-            # In some cases, `Expr` will just invoke us again (if neither it
-            # nor a subclass was able to reduce to boolean or raise an
-            # exception).  In that case, it must call us with
-            # `evaluate=False` to prevent infinite recursion.
-            return cls._eval_relation(lhs, rhs, **options)
-
-        # make a "non-evaluated" Expr for the inequality
-        return Relational.__new__(cls, lhs, rhs, **options)
+    def __new__(cls, lhs, rhs, **assumptions):
+        # Try to evaluate the difference between sides.
+        r = cls._eval_sides(lhs, rhs)
+        if r is not None:
+            return r
+        # If that fails, pass arguments to Relational.
+        return Relational.__new__(cls, lhs, rhs, **assumptions)
 
     @classmethod
     def _eval_relation(cls, lhs, rhs, **options):
