@@ -516,8 +516,7 @@ def _minpoly_compose(ex, x, dom):
     if ex.is_Rational:
         return ex.q*x - ex.p
     if ex is I:
-        _, factors = factor_list(x**2 + 1, x, domain=dom)
-        return x**2 + 1 if len(factors) == 1 else x - I
+        return x**2 + 1
 
     if ex is GoldenRatio:
         _, factors = factor_list(x**2 - x - 1, x, domain=dom)
