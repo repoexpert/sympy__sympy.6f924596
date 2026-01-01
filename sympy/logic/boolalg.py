@@ -1954,7 +1954,18 @@ def eliminate_implications(expr):
     (A | ~C) & (B | ~A) & (C | ~B)
 
     """
-    return to_nnf(expr, simplify=False)
+    expr = sympify(expr)
+    if expr.is_Atom:
+        return expr  # (Atoms are unchanged.)
+    args = list(map(eliminate_implications, expr.args))
+    if expr.func is Implies:
+        a, b = args[0], args[-1]
+        return (~a) | b
+    elif expr.func is Equivalent:
+        a, b = args[0], args[-1]
+        return (a | Not(b)) & (b | Not(a))
+    else:
+        return expr.func(*args)
 
 
 def is_literal(expr):
