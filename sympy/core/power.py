@@ -823,7 +823,7 @@ class Pow(Expr):
             if l.is_Number:
                 return Pow(new, l)
 
-        if isinstance(old, self.func) and self.base == old.base:
+        if isinstance(old, self.func) and self.base is old.base:
             if self.exp.is_Add is False:
                 ct1 = self.exp.as_independent(Symbol, as_Add=False)
                 ct2 = old.exp.as_independent(Symbol, as_Add=False)
