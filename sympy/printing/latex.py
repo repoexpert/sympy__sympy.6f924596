@@ -1234,17 +1234,9 @@ class LatexPrinter(Printer):
         else:
             return tex
 
-    def _print_factorial2(self, expr, exp=None):
-        tex = r"%s!!" % self.parenthesize(expr.args[0], PRECEDENCE["Func"])
-
-        if exp is not None:
-            return r"%s^{%s}" % (tex, exp)
-        else:
-            return tex
-
     def _print_binomial(self, expr, exp=None):
-        tex = r"{\binom{%s}{%s}}" % (self._print(expr.args[0]),
-                                     self._print(expr.args[1]))
+        tex = r"{{%s}\choose{%s}}" % (self._print(expr[0]),
+                                      self._print(expr[1]))
 
         if exp is not None:
             return r"%s^{%s}" % (tex, exp)
