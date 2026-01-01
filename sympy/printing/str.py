@@ -843,24 +843,24 @@ class StrPrinter(Printer):
         return 'Category("%s")' % category.name
 
     def _print_Manifold(self, manifold):
-        return manifold.name.name
+        return manifold.name
 
     def _print_Patch(self, patch):
-        return patch.name.name
+        return patch.name
 
     def _print_CoordSystem(self, coords):
-        return coords.name.name
+        return coords.name
 
     def _print_BaseScalarField(self, field):
-        return field._coord_sys.symbols[field._index].name
+        return field._coord_sys._names[field._index]
 
     def _print_BaseVectorField(self, field):
-        return 'e_%s' % field._coord_sys.symbols[field._index].name
+        return 'e_%s' % field._coord_sys._names[field._index]
 
     def _print_Differential(self, diff):
         field = diff._form_field
         if hasattr(field, '_coord_sys'):
-            return 'd%s' % field._coord_sys.symbols[field._index].name
+            return 'd%s' % field._coord_sys._names[field._index]
         else:
             return 'd(%s)' % self._print(field)
 

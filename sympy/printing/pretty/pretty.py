@@ -1334,7 +1334,7 @@ class PrettyPrinter(Printer):
     def _print_hyper(self, e):
         # FIXME refactor Matrix, Piecewise, and this into a tabular environment
         ap = [self._print(a) for a in e.ap]
-        bq = [self._print(b) for b in e.bq]
+        bq = [self._print(b) for a in e.bq]
 
         P = self._print(e.argument)
         P.baseline = P.height()//2
@@ -2653,17 +2653,17 @@ class PrettyPrinter(Printer):
         return self._print(coords.name)
 
     def _print_BaseScalarField(self, field):
-        string = field._coord_sys.symbols[field._index].name
+        string = field._coord_sys._names[field._index]
         return self._print(pretty_symbol(string))
 
     def _print_BaseVectorField(self, field):
-        s = U('PARTIAL DIFFERENTIAL') + '_' + field._coord_sys.symbols[field._index].name
+        s = U('PARTIAL DIFFERENTIAL') + '_' + field._coord_sys._names[field._index]
         return self._print(pretty_symbol(s))
 
     def _print_Differential(self, diff):
         field = diff._form_field
         if hasattr(field, '_coord_sys'):
-            string = field._coord_sys.symbols[field._index].name
+            string = field._coord_sys._names[field._index]
             return self._print('\N{DOUBLE-STRUCK ITALIC SMALL D} ' + pretty_symbol(string))
         else:
             pform = self._print(field)
