@@ -1222,7 +1222,7 @@ class LatexPrinter(Printer):
         tex = r"!%s" % self.parenthesize(expr.args[0], PRECEDENCE["Func"])
 
         if exp is not None:
-            return r"\left(%s\right)^{%s}" % (tex, exp)
+            return r"%s^{%s}" % (tex, exp)
         else:
             return tex
 
@@ -1966,7 +1966,7 @@ class LatexPrinter(Printer):
             tex = r'\delta_{%s %s}' % (i, j)
         else:
             tex = r'\delta_{%s, %s}' % (i, j)
-        if exp is not None:
+        if exp:
             tex = r'\left(%s\right)^{%s}' % (tex, exp)
         return tex
 
