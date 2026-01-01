@@ -22,12 +22,11 @@ import warnings
 from sympy.core import S, sympify, Expr
 from sympy.core.compatibility import is_sequence
 from sympy.core.containers import Tuple
-from sympy.simplify import nsimplify, simplify
+from sympy.simplify import simplify
 from sympy.geometry.exceptions import GeometryError
 from sympy.functions.elementary.miscellaneous import sqrt
 from sympy.functions.elementary.complexes import im
 from sympy.matrices import Matrix
-from sympy.core.numbers import Float
 from sympy.core.parameters import global_parameters
 from sympy.core.add import Add
 from sympy.utilities.iterables import uniq
@@ -91,14 +90,6 @@ class Point(GeometryEntity):
     >>> Point(dim=4)
     Point(0, 0, 0, 0)
 
-    Floats are automatically converted to Rational unless the
-    evaluate flag is False:
-
-    >>> Point(0.5, 0.25)
-    Point2D(1/2, 1/4)
-    >>> Point(0.5, 0.25, evaluate=False)
-    Point2D(0.5, 0.25)
-
     """
 
     is_Point = True
@@ -156,13 +147,6 @@ class Point(GeometryEntity):
 
         # pad with zeros appropriately
         coords = coords[:dim] + (S.Zero,)*(dim - len(coords))
-
-        # Turn any Floats into rationals and simplify
-        # any expressions before we instantiate
-        if evaluate:
-            coords = coords.xreplace({
-                f: simplify(nsimplify(f, rational=True))
-                 for f in coords.atoms(Float)})
 
         # return 2D or 3D instances
         if len(coords) == 2:
@@ -474,8 +458,10 @@ class Point(GeometryEntity):
         Point2D(0.5, 1.5)
 
         """
-        coords = [x.evalf(prec, **options) for x in self.args]
-        return Point(*coords, evaluate=False)
+        if prec is None:
+            return Point(*[x.evalf(**options) for x in self.args])
+        else:
+            return Point(*[x.evalf(prec, **options) for x in self.args])
 
     def intersection(self, other):
         """The intersection between this point and another GeometryEntity.
