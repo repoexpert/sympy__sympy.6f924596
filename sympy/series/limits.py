@@ -1,8 +1,6 @@
 from sympy.core import S, Symbol, Add, sympify, Expr, PoleError, Mul
 from sympy.core.exprtools import factor_terms
 from sympy.core.symbol import Dummy
-from sympy.functions.combinatorial.factorials import factorial
-from sympy.functions.special.gamma_functions import gamma
 from sympy.polys import PolynomialError, factor
 from sympy.series.order import Order
 from sympy.simplify.ratsimp import ratsimp
@@ -251,13 +249,6 @@ class Limit(Expr):
                     return S.NegativeInfinity*sign(coeff)
                 else:
                     return S.ComplexInfinity
-
-        # gruntz fails on factorials but works with the gamma function
-        # If no factorial term is present, e should remain unchanged.
-        # factorial is defined to be zero for negative inputs (which
-        # differs from gamma) so only rewrite for positive z0.
-        if z0.is_extended_positive:
-            e = e.rewrite(factorial, gamma)
 
         if e.is_Mul and abs(z0) is S.Infinity:
             e = factor_terms(e)
