@@ -826,16 +826,8 @@ class harmonic(Function):
         if m.is_zero:
             return n
 
-        if n is S.Infinity and m.is_Number:
-            # TODO: Fix for symbolic values of m
-            if m.is_negative:
-                return S.NaN
-            elif LessThan(m, S.One):
-                return S.Infinity
-            elif StrictGreaterThan(m, S.One):
-                return zeta(m)
-            else:
-                return cls
+        if n is S.Infinity:
+            return zeta(m)
 
         if n == 0:
             return S.Zero
