@@ -305,7 +305,8 @@ class AskRealHandler(CommonHandler):
 
     @staticmethod
     def log(expr, assumptions):
-        return ask(Q.positive(expr.args[0]), assumptions)
+        if ask(Q.positive(expr.args[0]), assumptions):
+            return True
 
     @staticmethod
     def MatrixElement(expr, assumptions):
