@@ -1,7 +1,7 @@
 from sympy.core.add import Add
 from sympy.core.assumptions import check_assumptions
 from sympy.core.containers import Tuple
-from sympy.core.compatibility import as_int, is_sequence, ordered
+from sympy.core.compatibility import as_int, is_sequence
 from sympy.core.exprtools import factor_terms
 from sympy.core.function import _mexpand
 from sympy.core.mul import Mul
@@ -119,6 +119,7 @@ class DiophantineSolutionSet(set):
             self.add(solution)
 
     def dict_iterator(self):
+        from sympy.core.compatibility import ordered
         for solution in ordered(self):
             yield dict(zip(self.symbols, solution))
 
@@ -529,12 +530,12 @@ def diophantine(eq, param=symbols("t", integer=True), syms=None,
         if permute:
             len_var = len(v)
             permute_signs_for = [
-                GeneralSumOfSquares.name,
-                GeneralSumOfEvenPowers.name]
+                "general_sum_of_squares",
+                "general_sum_of_even_powers"]
             permute_signs_check = [
-                HomogeneousTernaryQuadratic.name,
-                HomogeneousTernaryQuadraticNormal.name,
-                BinaryQuadratic.name]
+                "homogeneous_ternary_quadratic",
+                "homogeneous_ternary_quadratic_normal",
+                "binary_quadratic"]
             if t in permute_signs_for:
                 do_permute_signs_var = True
             elif t in permute_signs_check:
@@ -620,17 +621,17 @@ def diophantine(eq, param=symbols("t", integer=True), syms=None,
         solution = diop_solve(base, param)
 
         if eq_type in [
-                Linear.name,
-                HomogeneousTernaryQuadratic.name,
-                HomogeneousTernaryQuadraticNormal.name,
-                GeneralPythagorean.name]:
+                "linear",
+                "homogeneous_ternary_quadratic",
+                "homogeneous_ternary_quadratic_normal",
+                "general_pythagorean"]:
             sols.add(merge_solution(var, var_t, solution))
 
         elif eq_type in [
-                BinaryQuadratic.name,
-                GeneralSumOfSquares.name,
-                GeneralSumOfEvenPowers.name,
-                Univariate.name]:
+                "binary_quadratic",
+                "general_sum_of_squares",
+                "general_sum_of_even_powers",
+                "univariate"]:
             for sol in solution:
                 sols.add(merge_solution(var, var_t, sol))
 
@@ -749,29 +750,37 @@ def diop_solve(eq, param=symbols("t", integer=True)):
     """
     var, coeff, eq_type = classify_diop(eq, _dict=False)
 
-    if eq_type == Linear.name:
-        return diop_linear(eq, param)
+    if eq_type == "linear":
+        return _diop_linear(var, coeff, param)
 
-    elif eq_type == BinaryQuadratic.name:
-        return diop_quadratic(eq, param)
+    elif eq_type == "binary_quadratic":
+        return _diop_quadratic(var, coeff, param)
 
-    elif eq_type == HomogeneousTernaryQuadratic.name:
-        return diop_ternary_quadratic(eq, parameterize=True)
+    elif eq_type == "homogeneous_ternary_quadratic":
+        x_0, y_0, z_0 = _diop_ternary_quadratic(var, coeff)
+        return _parametrize_ternary_quadratic(
+            (x_0, y_0, z_0), var, coeff)
 
-    elif eq_type == HomogeneousTernaryQuadraticNormal.name:
-        return diop_ternary_quadratic_normal(eq, parameterize=True)
+    elif eq_type == "homogeneous_ternary_quadratic_normal":
+        x_0, y_0, z_0 = _diop_ternary_quadratic_normal(var, coeff)
+        return _parametrize_ternary_quadratic(
+            (x_0, y_0, z_0), var, coeff)
 
-    elif eq_type == GeneralPythagorean.name:
-        return diop_general_pythagorean(eq, param)
+    elif eq_type == "general_pythagorean":
+        return _diop_general_pythagorean(var, coeff, param)
 
-    elif eq_type == Univariate.name:
-        return diop_univariate(eq)
+    elif eq_type == "univariate":
+        return set([(int(i),) for i in solveset_real(
+            eq, var[0]).intersect(S.Integers)])
 
-    elif eq_type == GeneralSumOfSquares.name:
-        return diop_general_sum_of_squares(eq, limit=S.Infinity)
+    elif eq_type == "general_sum_of_squares":
+        return _diop_general_sum_of_squares(var, -int(coeff[1]), limit=S.Infinity)
 
-    elif eq_type == GeneralSumOfEvenPowers.name:
-        return diop_general_sum_of_even_powers(eq, limit=S.Infinity)
+    elif eq_type == "general_sum_of_even_powers":
+        for k in coeff.keys():
+            if k.is_Pow and coeff[k]:
+                p = k.exp
+        return _diop_general_sum_of_even_powers(var, p, -int(coeff[1]), limit=S.Infinity)
 
     if eq_type is not None and eq_type not in diop_known:
             raise ValueError(filldedent('''
@@ -897,16 +906,8 @@ def diop_linear(eq, param=symbols("t", integer=True)):
     """
     var, coeff, diop_type = classify_diop(eq, _dict=False)
 
-    if diop_type == Linear.name:
-        result = _diop_linear(var, coeff, param)
-
-        if param is None:
-            result = result(*[0]*len(result.parameters))
-
-        if len(result) > 0:
-            return list(result)[0]
-        else:
-            return tuple([None] * len(result.parameters))
+    if diop_type == "linear":
+        return _diop_linear(var, coeff, param)
 
 
 def _diop_linear(var, coeff, param):
@@ -932,15 +933,12 @@ def _diop_linear(var, coeff, param):
         temp = str(param) + "_%i"
         params = [symbols(temp % i, integer=True) for i in range(len(var))]
 
-    result = DiophantineSolutionSet(var, params)
-
     if len(var) == 1:
         q, r = divmod(c, coeff[var[0]])
         if not r:
-            result.add((q,))
-            return result
+            return (q,)
         else:
-            return result
+            return (None,)
 
     '''
     base_solution_linear() can solve diophantine equations of the form:
@@ -1066,10 +1064,9 @@ def _diop_linear(var, coeff, param):
 
             sol = sol_x, sol_y = base_solution_linear(k, A[i], B[i], pnew)
 
-            if p is S.One:
-                if None in sol:
-                    return result
-            else:
+            if None in sol:
+                return tuple([None]*len(var))
+            if p is not S.One:
                 # convert a + b*pnew -> a*p + b*pnew
                 if isinstance(sol_x, Add):
                     sol_x = sol_x.args[0]*p + sol_x.args[1]
@@ -1086,9 +1083,7 @@ def _diop_linear(var, coeff, param):
     if param is None:
         # just keep the additive constant (i.e. replace t with 0)
         solutions = [i.as_coeff_Add()[0] for i in solutions]
-
-    result.add(solutions)
-    return result
+    return tuple(solutions)
 
 
 def base_solution_linear(c, a, b, t=None):
@@ -1238,13 +1233,11 @@ def diop_quadratic(eq, param=symbols("t", integer=True)):
     """
     var, coeff, diop_type = classify_diop(eq, _dict=False)
 
-    if diop_type == BinaryQuadratic.name:
-        return set(_diop_quadratic(var, coeff, param))
+    if diop_type == "binary_quadratic":
+        return _diop_quadratic(var, coeff, param)
 
 
 def _diop_quadratic(var, coeff, t):
-
-    u = Symbol('u', integer=True)
 
     x, y = var
 
@@ -1262,18 +1255,17 @@ def _diop_quadratic(var, coeff, t):
     # We consider two cases; DE - BF = 0 and DE - BF != 0
     # More details, http://www.alpertron.com.ar/METHODS.HTM#SHyperb
 
-    result = DiophantineSolutionSet(var, [t, u])
-
+    sol = set([])
     discr = B**2 - 4*A*C
     if A == 0 and C == 0 and B != 0:
 
         if D*E - B*F == 0:
             q, r = divmod(E, B)
             if not r:
-                result.add((-q, t))
+                sol.add((-q, t))
             q, r = divmod(D, B)
             if not r:
-                result.add((t, -q))
+                sol.add((t, -q))
         else:
             div = divisors(D*E - B*F)
             div = div + [-term for term in div]
@@ -1284,7 +1276,7 @@ def _diop_quadratic(var, coeff, t):
                     if not r:
                         y0, r = divmod(q - D, B)
                         if not r:
-                            result.add((x0, y0))
+                            sol.add((x0, y0))
 
     # (2) Parabolic case: B**2 - 4*A*C = 0
     # There are two subcases to be considered in this case.
@@ -1296,7 +1288,7 @@ def _diop_quadratic(var, coeff, t):
         if A == 0:
             s = _diop_quadratic([y, x], coeff, t)
             for soln in s:
-                result.add((soln[1], soln[0]))
+                sol.add((soln[1], soln[0]))
 
         else:
             g = sign(A)*igcd(A, C)
@@ -1313,7 +1305,7 @@ def _diop_quadratic(var, coeff, t):
                 roots = solveset_real(eq, z).intersect(S.Integers)
                 for root in roots:
                     ans = diop_solve(sqa*x + e*sqc*y - root)
-                    result.add((ans[0], ans[1]))
+                    sol.add((ans[0], ans[1]))
 
             elif _is_int(c):
                 solve_x = lambda u: -e*sqc*g*_c*t**2 - (E + 2*e*sqc*g*u)*t\
@@ -1326,7 +1318,7 @@ def _diop_quadratic(var, coeff, t):
                     # Check if the coefficients of y and x obtained are integers or not
                     if (divisible(sqa*g*z0**2 + D*z0 + sqa*F, _c) and
                             divisible(e*sqc*g*z0**2 + E*z0 + e*sqc*F, _c)):
-                        result.add((solve_x(z0), solve_y(z0)))
+                        sol.add((solve_x(z0), solve_y(z0)))
 
     # (3) Method used when B**2 - 4*A*C is a square, is described in p. 6 of the below paper
     # by John P. Robertson.
@@ -1350,15 +1342,15 @@ def _diop_quadratic(var, coeff, t):
                 if isinstance(s0, Symbol) or isinstance(t0, Symbol):
                     if check_param(x_0, y_0, 4*A*r, t) != (None, None):
                         ans = check_param(x_0, y_0, 4*A*r, t)
-                        result.add((ans[0], ans[1]))
+                        sol.add((ans[0], ans[1]))
                 elif x_0.is_Integer and y_0.is_Integer:
                     if is_solution_quad(var, coeff, x_0, y_0):
-                        result.add((x_0, y_0))
+                        sol.add((x_0, y_0))
 
         else:
             s = _diop_quadratic(var[::-1], coeff, t)  # Interchange x and y
-            while s:
-                result.add(s.pop()[::-1]) # and solution <--------+
+            while s:                                  #         |
+                sol.add(s.pop()[::-1])  # and solution <--------+
 
 
     # (4) B**2 - 4*A*C > 0 and B**2 - 4*A*C not a square or B**2 - 4*A*C < 0
@@ -1375,7 +1367,7 @@ def _diop_quadratic(var, coeff, t):
                     for y in [-y0, y0]:
                         s = P*Matrix([x, y]) + Q
                         try:
-                            result.add([as_int(_) for _ in s])
+                            sol.add(tuple([as_int(_) for _ in s]))
                         except ValueError:
                             pass
         else:
@@ -1396,7 +1388,7 @@ def _diop_quadratic(var, coeff, t):
                     x_n = _mexpand(S(_a + _b)/2)
                     y_n = _mexpand(S(_a - _b)/(2*sqrt(D)))
                     s = P*Matrix([x_n, y_n]) + Q
-                    result.add(s)
+                    sol.add(tuple(s))
 
             else:
                 L = ilcm(*[_.q for _ in P[:4] + Q[:2]])
@@ -1419,11 +1411,11 @@ def _diop_quadratic(var, coeff, t):
                             Xt = S(_a + _b)/2
                             Yt = S(_a - _b)/(2*sqrt(D))
                             s = P*Matrix([Xt, Yt]) + Q
-                            result.add(s)
+                            sol.add(tuple(s))
 
                         X, Y = X*T + D*U*Y, X*U + Y*T
 
-    return result
+    return sol
 
 
 def is_solution_quad(var, coeff, u, v):
@@ -2116,7 +2108,7 @@ def transformation_to_DN(eq):
     """
 
     var, coeff, diop_type = classify_diop(eq, _dict=False)
-    if diop_type == BinaryQuadratic.name:
+    if diop_type == "binary_quadratic":
         return _transformation_to_DN(var, coeff)
 
 
@@ -2211,7 +2203,7 @@ def find_DN(eq):
            http://www.jpr2718.org/ax2p.pdf
     """
     var, coeff, diop_type = classify_diop(eq, _dict=False)
-    if diop_type == BinaryQuadratic.name:
+    if diop_type == "binary_quadratic":
         return _find_DN(var, coeff)
 
 
@@ -2260,7 +2252,7 @@ def check_param(x, y, a, t):
     return diop_solve(eq, t)
 
 
-def diop_ternary_quadratic(eq, parameterize=False):
+def diop_ternary_quadratic(eq):
     """
     Solves the general quadratic ternary form,
     `ax^2 + by^2 + cz^2 + fxy + gyz + hxz = 0`.
@@ -2299,16 +2291,7 @@ def diop_ternary_quadratic(eq, parameterize=False):
     if diop_type in (
             "homogeneous_ternary_quadratic",
             "homogeneous_ternary_quadratic_normal"):
-        sol = _diop_ternary_quadratic(var, coeff)
-        if len(sol) > 0:
-            x_0, y_0, z_0 = list(sol)[0]
-        else:
-            x_0, y_0, z_0 = None, None, None
-
-        if parameterize:
-            return _parametrize_ternary_quadratic(
-                (x_0, y_0, z_0), var, coeff)
-        return x_0, y_0, z_0
+        return _diop_ternary_quadratic(var, coeff)
 
 def _diop_ternary_quadratic(_var, coeff):
 
@@ -2324,13 +2307,6 @@ def _diop_ternary_quadratic(_var, coeff):
     # using methods for binary quadratic diophantine equations. Let's select the
     # solution which minimizes |x| + |z|
 
-    result = DiophantineSolutionSet(var)
-
-    def unpack_sol(sol):
-        if len(sol) > 0:
-            return list(sol)[0]
-        return None, None, None
-
     if not any(coeff[i**2] for i in var):
         if coeff[x*z]:
             sols = diophantine(coeff[x*y]*x + coeff[y*z]*z - x*z)
@@ -2343,25 +2319,23 @@ def _diop_ternary_quadratic(_var, coeff):
                     s = r
                     min_sum = m
 
-            result.add(_remove_gcd(s[0], -coeff[x*z], s[1]))
-            return result
+            x_0, y_0, z_0 = _remove_gcd(s[0], -coeff[x*z], s[1])
 
         else:
             var[0], var[1] = _var[1], _var[0]
-            y_0, x_0, z_0 = unpack_sol(_diop_ternary_quadratic(var, coeff))
-            if x_0 is not None:
-                result.add((x_0, y_0, z_0))
-            return result
+            y_0, x_0, z_0 = _diop_ternary_quadratic(var, coeff)
+
+        return x_0, y_0, z_0
 
     if coeff[x**2] == 0:
         # If the coefficient of x is zero change the variables
         if coeff[y**2] == 0:
             var[0], var[2] = _var[2], _var[0]
-            z_0, y_0, x_0 = unpack_sol(_diop_ternary_quadratic(var, coeff))
+            z_0, y_0, x_0 = _diop_ternary_quadratic(var, coeff)
 
         else:
             var[0], var[1] = _var[1], _var[0]
-            y_0, x_0, z_0 = unpack_sol(_diop_ternary_quadratic(var, coeff))
+            y_0, x_0, z_0 = _diop_ternary_quadratic(var, coeff)
 
     else:
         if coeff[x*y] or coeff[x*z]:
@@ -2382,10 +2356,10 @@ def _diop_ternary_quadratic(_var, coeff):
             _coeff[x*y] = 0
             _coeff[x*z] = 0
 
-            x_0, y_0, z_0 = unpack_sol(_diop_ternary_quadratic(var, _coeff))
+            x_0, y_0, z_0 = _diop_ternary_quadratic(var, _coeff)
 
             if x_0 is None:
-                return result
+                return (None, None, None)
 
             p, q = _rational_pq(B*y_0 + C*z_0, 2*A)
             x_0, y_0, z_0 = x_0*q - p, y_0*q, z_0*q
@@ -2404,22 +2378,18 @@ def _diop_ternary_quadratic(_var, coeff):
                 else:
                     # Ax**2 + E*y*z + F*z**2  = 0
                     var[0], var[2] = _var[2], _var[0]
-                    z_0, y_0, x_0 = unpack_sol(_diop_ternary_quadratic(var, coeff))
+                    z_0, y_0, x_0 = _diop_ternary_quadratic(var, coeff)
 
             else:
                 # A*x**2 + D*y**2 + E*y*z + F*z**2 = 0, C may be zero
                 var[0], var[1] = _var[1], _var[0]
-                y_0, x_0, z_0 = unpack_sol(_diop_ternary_quadratic(var, coeff))
+                y_0, x_0, z_0 = _diop_ternary_quadratic(var, coeff)
 
         else:
             # Ax**2 + D*y**2 + F*z**2 = 0, C may be zero
-            x_0, y_0, z_0 = unpack_sol(_diop_ternary_quadratic_normal(var, coeff))
+            x_0, y_0, z_0 = _diop_ternary_quadratic_normal(var, coeff)
 
-    if x_0 is None:
-        return result
-
-    result.add(_remove_gcd(x_0, y_0, z_0))
-    return result
+    return _remove_gcd(x_0, y_0, z_0)
 
 
 def transformation_to_normal(eq):
@@ -2582,7 +2552,7 @@ def parametrize_ternary_quadratic(eq):
     if diop_type in (
             "homogeneous_ternary_quadratic",
             "homogeneous_ternary_quadratic_normal"):
-        x_0, y_0, z_0 = list(_diop_ternary_quadratic(var, coeff))[0]
+        x_0, y_0, z_0 = _diop_ternary_quadratic(var, coeff)
         return _parametrize_ternary_quadratic(
             (x_0, y_0, z_0), var, coeff)
 
@@ -2627,7 +2597,7 @@ def _parametrize_ternary_quadratic(solution, _var, coeff):
     return _remove_gcd(x, y, z)
 
 
-def diop_ternary_quadratic_normal(eq, parameterize=False):
+def diop_ternary_quadratic_normal(eq):
     """
     Solves the quadratic ternary diophantine equation,
     `ax^2 + by^2 + cz^2 = 0`.
@@ -2659,16 +2629,8 @@ def diop_ternary_quadratic_normal(eq, parameterize=False):
     (4, 9, 1)
     """
     var, coeff, diop_type = classify_diop(eq, _dict=False)
-    if diop_type == HomogeneousTernaryQuadraticNormal.name:
-        sol = _diop_ternary_quadratic_normal(var, coeff)
-        if len(sol) > 0:
-            x_0, y_0, z_0 = list(sol)[0]
-        else:
-            x_0, y_0, z_0 = None, None, None
-        if parameterize:
-            return _parametrize_ternary_quadratic(
-                (x_0, y_0, z_0), var, coeff)
-        return x_0, y_0, z_0
+    if diop_type == "homogeneous_ternary_quadratic_normal":
+        return _diop_ternary_quadratic_normal(var, coeff)
 
 def _diop_ternary_quadratic_normal(var, coeff):
 
@@ -2692,17 +2654,15 @@ def _diop_ternary_quadratic_normal(var, coeff):
     A = -a_2*c_2
     B = -b_2*c_2
 
-    result = DiophantineSolutionSet(var)
-
     # If following two conditions are satisfied then there are no solutions
     if A < 0 and B < 0:
-        return result
+        return (None, None, None)
 
     if (
             sqrt_mod(-b_2*c_2, a_2) is None or
             sqrt_mod(-c_2*a_2, b_2) is None or
             sqrt_mod(-a_2*b_2, c_2) is None):
-        return result
+        return (None, None, None)
 
     z_0, x_0, y_0 = descent(A, B)
 
@@ -2730,8 +2690,7 @@ def _diop_ternary_quadratic_normal(var, coeff):
     y_0 = abs(y_0*sq_lcm//sqf_of_b)
     z_0 = abs(z_0*sq_lcm//sqf_of_c)
 
-    result.add(_remove_gcd(x_0, y_0, z_0))
-    return result
+    return _remove_gcd(x_0, y_0, z_0)
 
 
 def sqf_normal(a, b, c, steps=False):
@@ -3107,8 +3066,8 @@ def diop_general_pythagorean(eq, param=symbols("m", integer=True)):
     """
     var, coeff, diop_type  = classify_diop(eq, _dict=False)
 
-    if diop_type == GeneralPythagorean.name:
-        return list(_diop_general_pythagorean(var, coeff, param))[0]
+    if diop_type == "general_pythagorean":
+        return _diop_general_pythagorean(var, coeff, param)
 
 
 def _diop_general_pythagorean(var, coeff, t):
@@ -3141,9 +3100,7 @@ def _diop_general_pythagorean(var, coeff, t):
     for i, v in enumerate(var):
         sol[i] = (lcm*sol[i]) / sqrt(abs(coeff[v**2]))
 
-    result = DiophantineSolutionSet(var)
-    result.add(sol)
-    return result
+    return tuple(sol)
 
 
 def diop_general_sum_of_squares(eq, limit=1):
@@ -3182,8 +3139,8 @@ def diop_general_sum_of_squares(eq, limit=1):
     """
     var, coeff, diop_type = classify_diop(eq, _dict=False)
 
-    if diop_type == GeneralSumOfSquares.name:
-        return set(_diop_general_sum_of_squares(var, -int(coeff[1]), limit))
+    if diop_type == "general_sum_of_squares":
+        return _diop_general_sum_of_squares(var, -coeff[1], limit)
 
 
 def _diop_general_sum_of_squares(var, k, limit=1):
@@ -3192,10 +3149,10 @@ def _diop_general_sum_of_squares(var, k, limit=1):
     if n < 3:
         raise ValueError('n must be greater than 2')
 
-    result = DiophantineSolutionSet(var)
+    s = set()
 
     if k < 0 or limit < 1:
-        return result
+        return s
 
     sign = [-1 if x.is_nonpositive else 1 for x in var]
     negs = sign.count(-1) != 0
@@ -3203,13 +3160,13 @@ def _diop_general_sum_of_squares(var, k, limit=1):
     took = 0
     for t in sum_of_squares(k, n, zeros=True):
         if negs:
-            result.add([sign[i]*j for i, j in enumerate(t)])
+            s.add(tuple([sign[i]*j for i, j in enumerate(t)]))
         else:
-            result.add(t)
+            s.add(t)
         took += 1
         if took == limit:
             break
-    return result
+    return s
 
 
 def diop_general_sum_of_even_powers(eq, limit=1):
@@ -3241,21 +3198,21 @@ def diop_general_sum_of_even_powers(eq, limit=1):
     """
     var, coeff, diop_type = classify_diop(eq, _dict=False)
 
-    if diop_type == GeneralSumOfEvenPowers.name:
+    if diop_type == "general_sum_of_even_powers":
         for k in coeff.keys():
             if k.is_Pow and coeff[k]:
                 p = k.exp
-        return set(_diop_general_sum_of_even_powers(var, p, -coeff[1], limit))
+        return _diop_general_sum_of_even_powers(var, p, -coeff[1], limit)
 
 
 def _diop_general_sum_of_even_powers(var, p, n, limit=1):
     # solves Eq(sum(i**2 for i in var), n)
     k = len(var)
 
-    result = DiophantineSolutionSet(var)
+    s = set()
 
     if n < 0 or limit < 1:
-        return result
+        return s
 
     sign = [-1 if x.is_nonpositive else 1 for x in var]
     negs = sign.count(-1) != 0
@@ -3263,13 +3220,13 @@ def _diop_general_sum_of_even_powers(var, p, n, limit=1):
     took = 0
     for t in power_representation(n, p, k):
         if negs:
-            result.add([sign[i]*j for i, j in enumerate(t)])
+            s.add(tuple([sign[i]*j for i, j in enumerate(t)]))
         else:
-            result.add(t)
+            s.add(t)
         took += 1
         if took == limit:
             break
-    return result
+    return s
 
 
 ## Functions below this comment can be more suitably grouped under
