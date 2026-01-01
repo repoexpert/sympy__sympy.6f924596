@@ -918,6 +918,48 @@ class DiscreteMarkovChain(DiscreteTimeStochasticProcess, MarkovProcess):
         """
         return self.args[2]
 
+    def _transient2transient(self):
+        """
+        Computes the one step probabilities of transient
+        states to transient states. Used in finding
+        fundamental matrix, absorbing probabilities.
+        """
+        trans_probs = self.transition_probabilities
+        if not isinstance(trans_probs, ImmutableMatrix):
+            return None
+
+        m = trans_probs.shape[0]
+        trans_states = [i for i in range(m) if trans_probs[i, i] != 1]
+        t2t = [[trans_probs[si, sj] for sj in trans_states] for si in trans_states]
+
+        return ImmutableMatrix(t2t)
+
+    def _transient2absorbing(self):
+        """
+        Computes the one step probabilities of transient
+        states to absorbing states. Used in finding
+        fundamental matrix, absorbing probabilities.
+        """
+        trans_probs = self.transition_probabilities
+        if not isinstance(trans_probs, ImmutableMatrix):
+            return None
+
+        m, trans_states, absorb_states = \
+            trans_probs.shape[0], [], []
+        for i in range(m):
+            if trans_probs[i, i] == 1:
+                absorb_states.append(i)
+            else:
+                trans_states.append(i)
+
+        if not absorb_states or not trans_states:
+            return None
+
+        t2a = [[trans_probs[si, sj] for sj in absorb_states]
+                for si in trans_states]
+
+        return ImmutableMatrix(t2a)
+
     def communication_classes(self) -> tList[tTuple[tList[Basic], Boolean, Integer]]:
         """
         Returns the list of communication classes that partition
@@ -1066,21 +1108,13 @@ class DiscreteMarkovChain(DiscreteTimeStochasticProcess, MarkovProcess):
         .. [1] https://lips.cs.princeton.edu/the-fundamental-matrix-of-a-finite-markov-chain/
 
         """
-        _, _, _, Q = self.decompose()
-
-        if Q.shape[0] > 0:  # if non-ergodic
-            I = eye(Q.shape[0])
-            if (I - Q).det() == 0:
-                raise ValueError("The fundamental matrix doesn't exist.")
-            return (I - Q).inv().as_immutable()
-        else:  # if ergodic
-            P = self.transition_probabilities
-            I = eye(P.shape[0])
-            w = self.fixed_row_vector()
-            W = Matrix([list(w) for i in range(0, P.shape[0])])
-            if (I - P + W).det() == 0:
-                raise ValueError("The fundamental matrix doesn't exist.")
-            return (I - P + W).inv().as_immutable()
+        Q = self._transient2transient()
+        if Q == None:
+            return None
+        I = eye(Q.shape[0])
+        if (I - Q).det() == 0:
+            raise ValueError("Fundamental matrix doesn't exists.")
+        return ImmutableMatrix((I - Q).inv().tolist())
 
     def absorbing_probabilities(self):
         """
@@ -1089,9 +1123,9 @@ class DiscreteMarkovChain(DiscreteTimeStochasticProcess, MarkovProcess):
         probability of Markov chain being absorbed
         in state j starting from state i.
         """
-        _, _, R, _ = self.decompose()
+        R = self._transient2absorbing()
         N = self.fundamental_matrix()
-        if R is None or N is None:
+        if R == None or N == None:
             return None
         return N*R
 
