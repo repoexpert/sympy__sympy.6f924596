@@ -35,7 +35,7 @@ class MatPow(MatrixExpr):
     def shape(self):
         return self.base.shape
 
-    def _entry(self, i, j, **kwargs):
+    def _entry(self, i, j):
         from sympy.matrices.expressions import MatMul
         A = self.doit()
         if isinstance(A, MatPow):
