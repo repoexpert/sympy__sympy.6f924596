@@ -1618,23 +1618,7 @@ class asech(InverseHyperbolicFunction):
         if arg.is_zero:
             return S.Infinity
 
-    @staticmethod
-    @cacheit
-    def expansion_term(n, x, *previous_terms):
-        if n == 0:
-            return log(2 / x)
-        elif n < 0 or n % 2 == 1:
-            return S.Zero
-        else:
-            x = sympify(x)
-            if len(previous_terms) > 2 and n > 2:
-                p = previous_terms[-2]
-                return p * (n - 1)**2 // (n // 2)**2 * x**2 / 4
-            else:
-                k = n // 2
-                R = RisingFactorial(S.Half , k) *  n
-                F = factorial(k) * n // 2 * n // 2
-                return -1 * R / F * x**n / 4
+    # TODO def taylor_term(n, x, *previous_terms)
 
     def inverse(self, argindex=1):
         """
@@ -1642,8 +1626,8 @@ class asech(InverseHyperbolicFunction):
         """
         return sech
 
-    def _eval_rewrite_as_log(self, arg, **kwargs):
-        return log(1/arg + sqrt(1/arg - 1) * sqrt(1/arg + 1))
+    def _eval_rewrite_as_log(self, arg):
+        return log(1/arg + sqrt(1/arg**2 - 1))
 
 
 class acsch(InverseHyperbolicFunction):
