@@ -486,27 +486,27 @@ class Equality(Relational):
 
     is_Equality = True
 
-    def __new__(cls, lhs, rhs=None, **options):
-
-        if rhs is None:
-            SymPyDeprecationWarning(
-                feature="Eq(expr) with rhs default to 0",
-                useinstead="Eq(expr, 0)",
-                issue=16587,
-                deprecated_since_version="1.5"
-            ).warn()
-            rhs = 0
+    def __new__(cls, lhs, rhs=0, **options):
         evaluate = options.pop('evaluate', global_parameters.evaluate)
         lhs = _sympify(lhs)
         rhs = _sympify(rhs)
         if evaluate:
-            val = is_eq(lhs, rhs)
-            if val is None:
-                return cls(lhs, rhs, evaluate=False)
-            else:
-                return _sympify(val)
+            # If expressions have the same structure, they must be equal.
+            if lhs == rhs:
+                return S.true
 
-        return Relational.__new__(cls, lhs, rhs)
+            # If appropriate, check if the difference evaluates.  Detect
+            # incompatibility such as lhs real and rhs not real.
+            if lhs.is_complex and rhs.is_complex:
+                r = (lhs - rhs).is_zero
+                if r is not None:
+                    return _sympify(r)
+
+            # If expression have both Boolean terms
+            if all(isinstance(i, BooleanAtom) for i in (rhs, lhs)):
+                return S.false  # equal args already evaluated
+
+        return Relational.__new__(cls, lhs, rhs, **options)
 
     @classmethod
     def _eval_relation(cls, lhs, rhs):
@@ -643,11 +643,9 @@ class Unequality(Relational):
         rhs = _sympify(rhs)
         evaluate = options.pop('evaluate', global_parameters.evaluate)
         if evaluate:
-            val = is_neq(lhs, rhs)
-            if val is None:
-                return cls(lhs, rhs, evaluate=False)
-            else:
-                return _sympify(val)
+            is_equal = Equality(lhs, rhs)
+            if is_equal == True or is_equal == False:
+                return ~is_equal
 
         return Relational.__new__(cls, lhs, rhs, **options)
 
