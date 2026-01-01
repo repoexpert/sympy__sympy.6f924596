@@ -23,7 +23,6 @@ from sympy.core.compatibility import ordered
 from sympy.core.containers import Tuple
 from sympy.core.decorators import deprecated
 from sympy.core.numbers import Rational, oo
-from sympy.core.relational import Eq
 from sympy.core.symbol import _symbol, Dummy
 from sympy.functions.elementary.piecewise import Piecewise
 from sympy.functions.elementary.trigonometric import (_pi_coeff as pi_coeff, acos, tan, atan2)
@@ -2207,8 +2206,8 @@ class Ray2D(LinearEntity2D, Ray):
             if not p2:
                 m = 2*c/S.Pi
                 left = And(1 < m, m < 3)  # is it in quadrant 2 or 3?
-                x = Piecewise((-1, left), (Piecewise((0, Eq(m % 1, 0)), (1, True)), True))
-                y = Piecewise((-tan(c), left), (Piecewise((1, Eq(m, 1)), (-1, Eq(m, 3)), (tan(c), True)), True))
+                x = Piecewise((-1, left), (1, True))
+                y = Piecewise((-tan(c), left), (tan(c), True))
                 p2 = p1 + Point(x, y)
         else:
             raise ValueError('A 2nd point or keyword "angle" must be used.')
