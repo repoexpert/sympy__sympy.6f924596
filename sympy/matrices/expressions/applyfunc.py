@@ -87,17 +87,8 @@ class ElementwiseApplyFunction(MatrixExpr):
         expr = self.expr
         if deep:
             expr = expr.doit(**kwargs)
-        function = self.function
-        if isinstance(function, Lambda) and function.is_identity:
-            # This is a Lambda containing the identity function.
-            return expr
         if isinstance(expr, MatrixBase):
             return expr.applyfunc(self.function)
-        elif isinstance(expr, ElementwiseApplyFunction):
-            return ElementwiseApplyFunction(
-                lambda x: self.function(expr.function(x)),
-                expr.expr
-            ).doit()
         else:
             return self
 
