@@ -1005,26 +1005,6 @@ class SciPyPrinter(NumPyPrinter):
                 self._module_format("scipy.special.fresnel"),
                 self._print(expr.args[0]))
 
-    def _print_airyai(self, expr):
-        return "{}({})[0]".format(
-                self._module_format("scipy.special.airy"),
-                self._print(expr.args[0]))
-
-    def _print_airyaiprime(self, expr):
-        return "{}({})[1]".format(
-                self._module_format("scipy.special.airy"),
-                self._print(expr.args[0]))
-
-    def _print_airybi(self, expr):
-        return "{}({})[2]".format(
-                self._module_format("scipy.special.airy"),
-                self._print(expr.args[0]))
-
-    def _print_airybiprime(self, expr):
-        return "{}({})[3]".format(
-                self._module_format("scipy.special.airy"),
-                self._print(expr.args[0]))
-
     def _print_Integral(self, e):
         integration_vars, limits = _unpack_integral_limits(e)
 
