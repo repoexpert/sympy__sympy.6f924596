@@ -53,7 +53,7 @@ class Beam:
     {'deflection': [(0, 0), (4, 0)], 'slope': []}
     >>> b.load
     R1*SingularityFunction(x, 0, -1) + R2*SingularityFunction(x, 4, -1) + 6*SingularityFunction(x, 2, 0)
-    >>> b.solve_for_reaction_loads(R1, R2)
+    >>> b.evaluate_reaction_forces(R1, R2)
     >>> b.load
     -3*SingularityFunction(x, 0, -1) + 6*SingularityFunction(x, 2, 0) - 9*SingularityFunction(x, 4, -1)
     >>> b.shear_force()
@@ -124,7 +124,7 @@ class Beam:
         self._applied_supports = []
         self._support_as_loads = []
         self._applied_loads = []
-        self._reaction_loads = {}
+        self._reaction_forces = {}
         self._composite_type = None
         self._hinge_position = None
 
@@ -134,9 +134,9 @@ class Beam:
         return str_sol
 
     @property
-    def reaction_loads(self):
+    def reaction_forces(self):
         """ Returns the reaction forces in a dictionary."""
-        return self._reaction_loads
+        return self._reaction_forces
 
     @property
     def length(self):
@@ -735,7 +735,7 @@ class Beam:
         self._hinge_beam_slope = slope_1*SingularityFunction(x, 0, 0) - slope_1*SingularityFunction(x, l, 0) + slope_2*SingularityFunction(x, l, 0)
         self._hinge_beam_deflection = def_1*SingularityFunction(x, 0, 0) - def_1*SingularityFunction(x, l, 0) + def_2*SingularityFunction(x, l, 0)
 
-    def solve_for_reaction_loads(self, *reactions):
+    def evaluate_reaction_forces(self, *reactions):
         """
         Solves for the reaction forces.
 
@@ -764,43 +764,20 @@ class Beam:
         >>> b.load
         R1*SingularityFunction(x, 10, -1) + R2*SingularityFunction(x, 30, -1)
             - 8*SingularityFunction(x, 0, -1) + 120*SingularityFunction(x, 30, -2)
-        >>> b.solve_for_reaction_loads(R1, R2)
-        >>> b.reaction_loads
+        >>> b.evaluate_reaction_forces(R1, R2)
+        >>> b.reaction_forces
         {R1: 6, R2: 2}
         >>> b.load
         -8*SingularityFunction(x, 0, -1) + 6*SingularityFunction(x, 10, -1)
             + 120*SingularityFunction(x, 30, -2) + 2*SingularityFunction(x, 30, -1)
         """
-        if self._composite_type == "hinge":
-            return self._solve_hinge_beams(*reactions)
-
         x = self.variable
         l = self.length
-        C3 = Symbol('C3')
-        C4 = Symbol('C4')
-
         shear_curve = limit(self.shear_force(), x, l)
         moment_curve = limit(self.bending_moment(), x, l)
-
-        slope_eqs = []
-        deflection_eqs = []
-
-        slope_curve = integrate(self.bending_moment(), x) + C3
-        for position, value in self._boundary_conditions['slope']:
-            eqs = slope_curve.subs(x, position) - value
-            slope_eqs.append(eqs)
-
-        deflection_curve = integrate(slope_curve, x) + C4
-        for position, value in self._boundary_conditions['deflection']:
-            eqs = deflection_curve.subs(x, position) - value
-            deflection_eqs.append(eqs)
-
-        solution = list((linsolve([shear_curve, moment_curve] + slope_eqs
-                            + deflection_eqs, (C3, C4) + reactions).args)[0])
-        solution = solution[2:]
-
-        self._reaction_loads = dict(zip(reactions, solution))
-        self._load = self._load.subs(self._reaction_loads)
+        reaction_values = linsolve([shear_curve, moment_curve], reactions).args
+        self._reaction_forces = dict(zip(reactions, reaction_values[0]))
+        self._load = self._load.subs(self._reaction_forces)
 
     def shear_force(self):
         """
@@ -820,7 +797,7 @@ class Beam:
         being positive.
 
         >>> from sympy.physics.continuum_mechanics.beam import Beam
-        >>> from sympy import symbols
+        >>> from sympy import symbols, linsolve, limit
         >>> E, I = symbols('E, I')
         >>> R1, R2 = symbols('R1, R2')
         >>> b = Beam(30, E, I)
@@ -829,7 +806,7 @@ class Beam:
         >>> b.apply_load(R2, 30, -1)
         >>> b.apply_load(120, 30, -2)
         >>> b.bc_deflection = [(10, 0), (30, 0)]
-        >>> b.solve_for_reaction_loads(R1, R2)
+        >>> b.evaluate_reaction_forces(R1, R2)
         >>> b.shear_force()
         -8*SingularityFunction(x, 0, 0) + 6*SingularityFunction(x, 10, 0) + 120*SingularityFunction(x, 30, -1) + 2*SingularityFunction(x, 30, 0)
         """
@@ -906,7 +883,7 @@ class Beam:
         being positive.
 
         >>> from sympy.physics.continuum_mechanics.beam import Beam
-        >>> from sympy import symbols
+        >>> from sympy import symbols, linsolve, limit
         >>> E, I = symbols('E, I')
         >>> R1, R2 = symbols('R1, R2')
         >>> b = Beam(30, E, I)
@@ -915,7 +892,7 @@ class Beam:
         >>> b.apply_load(R2, 30, -1)
         >>> b.apply_load(120, 30, -2)
         >>> b.bc_deflection = [(10, 0), (30, 0)]
-        >>> b.solve_for_reaction_loads(R1, R2)
+        >>> b.evaluate_reaction_forces(R1, R2)
         >>> b.bending_moment()
         -8*SingularityFunction(x, 0, 1) + 6*SingularityFunction(x, 10, 1) + 120*SingularityFunction(x, 30, 0) + 2*SingularityFunction(x, 30, 1)
         """
@@ -1034,7 +1011,7 @@ class Beam:
         being positive.
 
         >>> from sympy.physics.continuum_mechanics.beam import Beam
-        >>> from sympy import symbols
+        >>> from sympy import symbols, linsolve, limit
         >>> E, I = symbols('E, I')
         >>> R1, R2 = symbols('R1, R2')
         >>> b = Beam(30, E, I)
@@ -1043,7 +1020,7 @@ class Beam:
         >>> b.apply_load(R2, 30, -1)
         >>> b.apply_load(120, 30, -2)
         >>> b.bc_deflection = [(10, 0), (30, 0)]
-        >>> b.solve_for_reaction_loads(R1, R2)
+        >>> b.evaluate_reaction_forces(R1, R2)
         >>> b.slope()
         (-4*SingularityFunction(x, 0, 2) + 3*SingularityFunction(x, 10, 2)
             + 120*SingularityFunction(x, 30, 1) + SingularityFunction(x, 30, 2) + 4000/3)/(E*I)
@@ -1102,7 +1079,7 @@ class Beam:
         being positive.
 
         >>> from sympy.physics.continuum_mechanics.beam import Beam
-        >>> from sympy import symbols
+        >>> from sympy import symbols, linsolve, limit, Symbol
         >>> E, I = symbols('E, I')
         >>> R1, R2 = symbols('R1, R2')
         >>> b = Beam(30, E, I)
@@ -1111,7 +1088,7 @@ class Beam:
         >>> b.apply_load(R2, 30, -1)
         >>> b.apply_load(120, 30, -2)
         >>> b.bc_deflection = [(10, 0), (30, 0)]
-        >>> b.solve_for_reaction_loads(R1, R2)
+        >>> b.evaluate_reaction_forces(R1, R2)
         >>> b.deflection()
         (4000*x/3 - 4*SingularityFunction(x, 0, 3)/3 + SingularityFunction(x, 10, 3)
             + 60*SingularityFunction(x, 30, 2) + SingularityFunction(x, 30, 3)/3 - 12000)/(E*I)
