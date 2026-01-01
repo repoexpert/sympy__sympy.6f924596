@@ -123,7 +123,7 @@ from sympy.core import Basic, S, oo, I, Dummy, Wild, Mul
 
 from sympy.functions import log, exp
 from sympy.series.order import Order
-from sympy.simplify.powsimp import powsimp, powdenest
+from sympy.simplify.powsimp import powsimp
 
 from sympy.utilities.misc import debug_decorator as debug
 from sympy.utilities.timeutils import timethis
@@ -481,9 +481,6 @@ def calculate_series(e, x, logx=None):
 
     for t in e.lseries(x, logx=logx):
         t = cancel(t)
-
-        if t.has(exp) and t.has(log):
-            t = powdenest(t)
 
         if t.simplify():
             break
