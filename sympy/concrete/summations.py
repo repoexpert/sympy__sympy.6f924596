@@ -8,7 +8,7 @@ from sympy.core.function import Derivative
 from sympy.core.mul import Mul
 from sympy.core.relational import Eq
 from sympy.core.singleton import S
-from sympy.core.symbol import Dummy, Wild, Symbol
+from sympy.core.symbol import Dummy, Wild
 from sympy.functions.special.zeta_functions import zeta
 from sympy.functions.elementary.piecewise import Piecewise
 from sympy.logic.boolalg import And
@@ -285,7 +285,11 @@ class Sum(AddWithLimits, ExprWithIntLimits):
         # don't want to differentiate wrt any free symbol in the upper or lower
         # limits
         # XXX remove this test for free_symbols when the default _eval_derivative is in
-        if isinstance(x, Symbol) and x not in self.free_symbols:
+        if x.is_Indexed:
+            from sympy import IndexedBase
+            if x.base not in self.atoms(IndexedBase):
+                return S.Zero
+        elif x not in self.free_symbols:
             return S.Zero
 
         # get limits and the function

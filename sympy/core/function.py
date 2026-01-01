@@ -1445,7 +1445,7 @@ class Derivative(Expr):
             old_expr = expr
             old_v = None
 
-            is_symbol = v.is_symbol or isinstance(v,
+            is_symbol = v.is_Symbol or isinstance(v,
                 (Iterable, Tuple, MatrixCommon, NDimArray))
 
             if not is_symbol:

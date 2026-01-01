@@ -274,7 +274,7 @@ class RandomSymbol(Expr):
         return Basic.__new__(cls, symbol, pspace)
 
     is_finite = True
-    is_symbol = True
+    is_Symbol = True
     is_Atom = True
 
     _diff_wrt = True

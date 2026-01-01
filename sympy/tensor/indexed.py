@@ -140,7 +140,7 @@ class Indexed(Expr):
     """
     is_commutative = True
     is_Indexed = True
-    is_symbol = True
+    is_Symbol = True
     is_Atom = True
 
     def __new__(cls, base, *args, **kw_args):
@@ -420,7 +420,7 @@ class IndexedBase(Expr, NotIterable):
     True
     """
     is_commutative = True
-    is_symbol = True
+    is_Symbol = True
     is_Atom = True
 
     @staticmethod
@@ -631,7 +631,7 @@ class Idx(Expr):
     is_integer = True
     is_finite = True
     is_real = True
-    is_symbol = True
+    is_Symbol = True
     is_Atom = True
     _diff_wrt = True
 
