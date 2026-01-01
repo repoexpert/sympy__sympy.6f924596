@@ -185,7 +185,8 @@ class FreeGroup(DefaultPrinting):
     def __contains__(self, i):
         """Return True if ``i`` is contained in FreeGroup."""
         if not isinstance(i, FreeGroupElement):
-            return False
+            raise TypeError("FreeGroup contains only FreeGroupElement as elements "
+                        ", not elements of type %s" % type(i))
         group = i.group
         return self == group
 

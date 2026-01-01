@@ -62,49 +62,39 @@ class GroupHomomorphism:
 
     def invert(self, g):
         '''
-        Return an element of the preimage of ``g`` or of each element
-        of ``g`` if ``g`` is a list.
-
-        Explanation
-        ===========
-
-        If the codomain is an FpGroup, the inverse for equal
+        Return an element of the preimage of `g`.
+        NOTE: If the codomain is an FpGroup, the inverse for equal
         elements might not always be the same unless the FpGroup's
         rewriting system is confluent. However, making a system
         confluent can be time-consuming. If it's important, try
         `self.codomain.make_confluent()` first.
 
         '''
-        from sympy.combinatorics import Permutation
-        from sympy.combinatorics.free_groups import FreeGroupElement
-        if isinstance(g, (Permutation, FreeGroupElement)):
-            if isinstance(self.codomain, FpGroup):
-                g = self.codomain.reduce(g)
-            if self._inverses is None:
-                self._inverses = self._invs()
-            image = self.image()
-            w = self.domain.identity
-            if isinstance(self.codomain, PermutationGroup):
-                gens = image.generator_product(g)[::-1]
+        if isinstance(self.codomain, FpGroup):
+            g = self.codomain.reduce(g)
+        if self._inverses is None:
+            self._inverses = self._invs()
+        image = self.image()
+        w = self.domain.identity
+        if isinstance(self.codomain, PermutationGroup):
+            gens = image.generator_product(g)[::-1]
+        else:
+            gens = g
+        # the following can't be "for s in gens:"
+        # because that would be equivalent to
+        # "for s in gens.array_form:" when g is
+        # a FreeGroupElement. On the other hand,
+        # when you call gens by index, the generator
+        # (or inverse) at position i is returned.
+        for i in range(len(gens)):
+            s = gens[i]
+            if s.is_identity:
+                continue
+            if s in self._inverses:
+                w = w*self._inverses[s]
             else:
-                gens = g
-            # the following can't be "for s in gens:"
-            # because that would be equivalent to
-            # "for s in gens.array_form:" when g is
-            # a FreeGroupElement. On the other hand,
-            # when you call gens by index, the generator
-            # (or inverse) at position i is returned.
-            for i in range(len(gens)):
-                s = gens[i]
-                if s.is_identity:
-                    continue
-                if s in self._inverses:
-                    w = w*self._inverses[s]
-                else:
-                    w = w*self._inverses[s**-1]**-1
-            return w
-        elif isinstance(g, list):
-            return [self.invert(e) for e in g]
+                w = w*self._inverses[s**-1]**-1
+        return w
 
     def kernel(self):
         '''
@@ -158,8 +148,6 @@ class GroupHomomorphism:
 
         '''
         if not elem in self.domain:
-            if isinstance(elem, (list, tuple)):
-                return [self._apply(e) for e in elem]
             raise ValueError("The supplied element doesn't belong to the domain")
         if elem.is_identity:
             return self.codomain.identity
