@@ -1551,6 +1551,7 @@ _handlers = [
     ("extended_real",     "sets.AskExtendedRealHandler"),
     ("hermitian",         "sets.AskHermitianHandler"),
     ("imaginary",         "sets.AskImaginaryHandler"),
+    ("infinitesimal",     "calculus.AskInfinitesimalHandler"),
     ("integer",           "sets.AskIntegerHandler"),
     ("irrational",        "sets.AskIrrationalHandler"),
     ("rational",          "sets.AskRationalHandler"),
