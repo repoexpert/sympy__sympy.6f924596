@@ -9,7 +9,7 @@ from .function import AppliedUndef
 from .sympify import _sympify, SympifyError
 from .parameters import global_parameters
 from sympy.core.logic import fuzzy_bool, fuzzy_xor, fuzzy_and, fuzzy_not
-from sympy.logic.boolalg import Boolean, BooleanAtom
+from sympy.logic.boolalg import Boolean
 
 __all__ = (
     'Rel', 'Eq', 'Ne', 'Lt', 'Le', 'Gt', 'Ge',
@@ -488,17 +488,10 @@ class Equality(Relational):
 
     def __new__(cls, lhs, rhs=None, **options):
 
-        if rhs is None:
-            SymPyDeprecationWarning(
-                feature="Eq(expr) with rhs default to 0",
-                useinstead="Eq(expr, 0)",
-                issue=16587,
-                deprecated_since_version="1.5"
-            ).warn()
-            rhs = 0
         evaluate = options.pop('evaluate', global_parameters.evaluate)
         lhs = _sympify(lhs)
         rhs = _sympify(rhs)
+
         if evaluate:
             val = is_eq(lhs, rhs)
             if val is None:
@@ -506,7 +499,7 @@ class Equality(Relational):
             else:
                 return _sympify(val)
 
-        return Relational.__new__(cls, lhs, rhs)
+        return Relational.__new__(cls, lhs, rhs, **options)
 
     @classmethod
     def _eval_relation(cls, lhs, rhs):
@@ -1327,85 +1320,11 @@ def is_eq(lhs, rhs):
 
     """
     from sympy.core.add import Add
-    from sympy.functions.elementary.complexes import arg
-    from sympy.simplify.simplify import clear_coefficients
-    from sympy.utilities.iterables import sift
-
-    # here, _eval_Eq is only called for backwards compatibility
-    # new code should use is_eq with multiple dispatch as
-    # outlined in the docstring
-    for side1, side2 in (lhs, rhs), (rhs, lhs):
-        eval_func = getattr(side1, '_eval_Eq', None)
-        if eval_func is not None:
-            retval = eval_func(side2)
-            if retval is not None:
-                return retval
-
-    retval = _eval_is_eq(lhs, rhs)
-    if retval is not None:
-        return retval
-
-    if dispatch(type(lhs), type(rhs)) != dispatch(type(rhs), type(lhs)):
-        retval = _eval_is_eq(rhs, lhs)
-        if retval is not None:
-            return retval
-
-    # retval is still None, so go through the equality logic
-    # If expressions have the same structure, they must be equal.
-    if lhs == rhs:
-        return True  # e.g. True == True
-    elif all(isinstance(i, BooleanAtom) for i in (rhs, lhs)):
-        return False  # True != False
-    elif not (lhs.is_Symbol or rhs.is_Symbol) and (
-        isinstance(lhs, Boolean) !=
-        isinstance(rhs, Boolean)):
-        return False  # only Booleans can equal Booleans
-
-    if lhs.is_infinite or rhs.is_infinite:
-        if fuzzy_xor([lhs.is_infinite, rhs.is_infinite]):
-            return False
-        if fuzzy_xor([lhs.is_extended_real, rhs.is_extended_real]):
-            return False
-        if fuzzy_and([lhs.is_extended_real, rhs.is_extended_real]):
-            return fuzzy_xor([lhs.is_extended_positive, fuzzy_not(rhs.is_extended_positive)])
-
-        # Try to split real/imaginary parts and equate them
-        I = S.ImaginaryUnit
-
-        def split_real_imag(expr):
-            real_imag = lambda t: (
-                'real' if t.is_extended_real else
-                'imag' if (I * t).is_extended_real else None)
-            return sift(Add.make_args(expr), real_imag)
-
-        lhs_ri = split_real_imag(lhs)
-        if not lhs_ri[None]:
-            rhs_ri = split_real_imag(rhs)
-            if not rhs_ri[None]:
-                eq_real = Eq(Add(*lhs_ri['real']), Add(*rhs_ri['real']))
-                eq_imag = Eq(I * Add(*lhs_ri['imag']), I * Add(*rhs_ri['imag']))
-                return fuzzy_and(map(fuzzy_bool, [eq_real, eq_imag]))
-
-        # Compare e.g. zoo with 1+I*oo by comparing args
-        arglhs = arg(lhs)
-        argrhs = arg(rhs)
-        # Guard against Eq(nan, nan) -> Falsesymp
-        if not (arglhs == S.NaN and argrhs == S.NaN):
-            return fuzzy_bool(Eq(arglhs, argrhs))
+    from sympy.core.logic import fuzzy_bool, fuzzy_xor, fuzzy_and, fuzzy_not
 
     if all(isinstance(i, Expr) for i in (lhs, rhs)):
         # see if the difference evaluates
         dif = lhs - rhs
-        z = dif.is_zero
-        if z is not None:
-            if z is False and dif.is_commutative:  # issue 10728
-                return False
-            if z:
-                return True
-
-        n2 = _n2(lhs, rhs)
-        if n2 is not None:
-            return _sympify(n2 == 0)
 
         # see if the ratio evaluates
         n, d = dif.as_numer_denom()
@@ -1413,22 +1332,10 @@ def is_eq(lhs, rhs):
         if n.is_zero:
             rv = d.is_nonzero
         elif n.is_finite:
-            if d.is_infinite:
-                rv = True
-            elif n.is_zero is False:
-                rv = d.is_infinite
-                if rv is None:
-                    # if the condition that makes the denominator
-                    # infinite does not make the original expression
-                    # True then False can be returned
-                    l, r = clear_coefficients(d, S.Infinity)
-                    args = [_.subs(l, r) for _ in (lhs, rhs)]
-                    if args != [lhs, rhs]:
-                        rv = fuzzy_bool(Eq(*args))
-                        if rv is True:
-                            rv = None
-        elif any(a.is_infinite for a in Add.make_args(n)):
-            # (inf or nan)/x != 0
-            rv = False
+            rv = d.is_infinite
         if rv is not None:
             return rv
+
+        z = dif.is_zero
+        if z is not None:
+            return z
