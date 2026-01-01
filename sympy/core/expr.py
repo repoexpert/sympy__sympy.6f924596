@@ -2182,8 +2182,6 @@ class Expr(Basic, EvalfMixin):
         """
         from .add import _unevaluated_Add
         c = sympify(c)
-        if self is S.NaN:
-            return None
         if c is S.One:
             return self
         elif c == self:
@@ -2215,6 +2213,8 @@ class Expr(Basic, EvalfMixin):
             elif self is S.ComplexInfinity:
                 if not c.is_zero:
                     return S.ComplexInfinity
+            elif self is S.NaN:
+                return S.NaN
             elif self.is_Integer:
                 if not quotient.is_Integer:
                     return None
@@ -2322,8 +2322,6 @@ class Expr(Basic, EvalfMixin):
         """
 
         c = sympify(c)
-        if self is S.NaN:
-            return None
         if c.is_zero:
             return self
         elif c == self:
