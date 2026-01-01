@@ -1521,20 +1521,8 @@ class LatexPrinter(Printer):
             return self._print(expr.p)
 
     def _print_Order(self, expr):
-        s = self._print(expr.expr)
-        if expr.point and any(p != S.Zero for p in expr.point) or \
-           len(expr.variables) > 1:
-            s += '; '
-            if len(expr.variables) > 1:
-                s += self._print(expr.variables)
-            elif expr.variables:
-                s += self._print(expr.variables[0])
-            s += r'\rightarrow '
-            if len(expr.point) > 1:
-                s += self._print(expr.point)
-            else:
-                s += self._print(expr.point[0])
-        return r"O\left(%s\right)" % s
+        return r"\mathcal{O}\left(%s\right)" % \
+            self._print(expr.args[0])
 
     def _print_Symbol(self, expr, style='plain'):
         if expr in self._settings['symbol_names']:

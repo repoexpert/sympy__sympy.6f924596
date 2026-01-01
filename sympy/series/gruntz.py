@@ -426,8 +426,6 @@ def limitinf(e, x, leadsimp=False):
 
     if not e.has(x):
         return e  # e is a constant
-    if e.has(Order):
-        e = e.expand().removeO()
     if not x.is_positive or x.is_integer:
         # We make sure that x.is_positive is True and x.is_integer is None
         # so we get all the correct mathematical behavior from the expression.

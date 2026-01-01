@@ -1,14 +1,12 @@
-from sympy.core import S, sympify, Expr, Rational, Dummy
+from sympy.core import S, sympify, Expr, Rational
 from sympy.core import Add, Mul, expand_power_base, expand_log
 from sympy.core.cache import cacheit
-from sympy.core.compatibility import default_sort_key, is_sequence
-from sympy.core.containers import Tuple
-from sympy.sets.sets import Complement
+from sympy.core.compatibility import default_sort_key
 from sympy.utilities.iterables import uniq
 
 
 class Order(Expr):
-    r""" Represents the limiting behavior of some function
+    """ Represents the limiting behavior of some function
 
     The order of a function characterizes the function based on the limiting
     behavior of the function as it goes to some limit. Only taking the limit
@@ -16,13 +14,13 @@ class Order(Expr):
     big O notation [1]_.
 
     The formal definition for the order of a function `g(x)` about a point `a`
-    is such that `g(x) = O(f(x))` as `x \rightarrow a` if and only if for any
-    `\delta > 0` there exists a `M > 0` such that `|g(x)| \leq M|f(x)|` for
-    `|x-a| < \delta`.  This is equivalent to `\lim_{x \rightarrow a}
-    \sup |g(x)/f(x)| < \infty`.
+    is such that `g(x) = O(f(x))` as `x -> a` if and only if for any
+    `\delta > 0` there exists a `M > 0` such that `|g(x)| <= M|f(x)|` for
+    `|x-a| < \delta`. This is equivalent to `\lim_{x -> a}
+    |g(x)/f(x)| < \infty`.
 
     Let's illustrate it on the following example by taking the expansion of
-    `\sin(x)` about 0:
+    `sin(x)` about 0:
 
     .. math ::
         \sin(x) = x - x^3/3! + O(x^5)
@@ -36,12 +34,12 @@ class Order(Expr):
     or by the alternate definition:
 
     .. math ::
-        \lim_{x \rightarrow 0} | (x^5/5! - x^7/7! + ....) / x^5| < \infty
+        \lim_{x \to 0} | (x^5/5! - x^7/7! + ....) / x^5| < \infty
 
     which surely is true, because
 
     .. math ::
-        \lim_{x \rightarrow 0} | (x^5/5! - x^7/7! + ....) / x^5| = 1/5!
+        \lim_{x \to 0} | (x^5/5! - x^7/7! + ....) / x^5| = 1/5!
 
 
     As it is usually used, the order of a function can be intuitively thought
@@ -119,6 +117,7 @@ class Order(Expr):
 
     """
 
+    is_comparable = False
     is_Order = True
 
     __slots__ = ()
@@ -129,56 +128,37 @@ class Order(Expr):
 
         if not args:
             if expr.is_Order:
-                variables = expr.variables
-                point = expr.point
-            else:
-                variables = list(expr.free_symbols)
-                point = [S.Zero]*len(variables)
+                return expr
+            variables = tuple(expr.free_symbols)
+            point = (S.Zero,)*len(variables)
         else:
-            args = list(args if is_sequence(args) else [args])
-            variables, point = [], []
-            if is_sequence(args[0]):
-                for a in args:
-                    v, p = list(map(sympify, a))
-                    variables.append(v)
-                    point.append(p)
+            args = list(map(sympify, args))
+            if len(args) > 1 and args[-1] in (S.Infinity, S.NegativeInfinity, S.Zero):
+                point = (args.pop(),)
             else:
-                variables = list(map(sympify, args))
-                point = [S.Zero]*len(variables)
+                point = (S.Zero,)
+            variables = tuple(args)
+            point *= len(variables)
 
-        if not all(v.is_symbol for v in variables):
-            raise TypeError('Variables are not symbols, got %s' % variables)
+        if not all(v.is_Symbol for v in variables):
+            raise TypeError('Variables are not symbols, got %s' % list(variables))
 
-        if len(list(uniq(variables))) != len(variables):
-            raise ValueError('Variables are supposed to be unique symbols, got %s' % variables)
+        if len(set(variables)) != len(variables):
+            raise ValueError('Variables are not unique, got %s' % list(variables))
 
         if expr.is_Order:
-            expr_vp = dict(expr.args[1:])
-            new_vp = dict(expr_vp)
-            vp = dict(zip(variables, point))
-            for v, p in vp.items():
-                if v in new_vp.keys():
-                    if p != new_vp[v]:
-                        raise NotImplementedError(
-                            "Mixing Order at different points is not supported.")
-                else:
-                    new_vp[v] = p
-            if set(expr_vp.keys()) == set(new_vp.keys()):
-                return expr
-            else:
-                variables = list(new_vp.keys())
-                point = [new_vp[v] for v in variables]
+            # O(O(f(x))) -> O(f(x))
+            expr = expr.expr
 
         if expr is S.NaN:
             return S.NaN
 
         if any(x in p.free_symbols for x in variables for p in point):
-            raise ValueError('Got %s as a point.' % point)
+            raise ValueError('Got %s as a point.' % point[0])
 
         if variables:
             if any(p != point[0] for p in point):
-                raise NotImplementedError(
-                    "Multivariable orders at different points are not supported.")
+                raise NotImplementedError
             if point[0] is S.Infinity:
                 s = {k: 1/Dummy() for k in variables}
                 rs = {1/v: 1/k for k, v in s.items()}
@@ -187,7 +167,7 @@ class Order(Expr):
                 rs = {-1/v: -1/k for k, v in s.items()}
             elif point[0] is not S.Zero:
                 s = {k: Dummy() + point[0] for k in variables}
-                rs = {v - point[0]: k - point[0] for k, v in s.items()}
+                rs = {v - point[0]: k for k, v in s.items()}
             else:
                 s = ()
                 rs = ()
@@ -198,9 +178,9 @@ class Order(Expr):
                 expr = expr.factor()
 
             if s:
-                args = tuple([r[0] for r in rs.items()])
+                args = tuple(rs.values())
             else:
-                args = tuple(variables)
+                args = variables
 
             if len(variables) > 1:
                 # XXX: better way?  We need this expand() to
@@ -255,17 +235,19 @@ class Order(Expr):
             expr = expr.subs(rs)
 
         if expr.is_Order:
+            # O(O(f(x))) -> O(f(x))
             expr = expr.expr
 
-        if not expr.has(*variables) and not expr.is_zero:
+        if not expr.has(*variables):
             expr = S.One
 
         # create Order instance:
         vp = dict(zip(variables, point))
+        variables = list(variables)
         variables.sort(key=default_sort_key)
         point = [vp[v] for v in variables]
-        args = (expr,) + Tuple(*zip(variables, point))
-        obj = Expr.__new__(cls, *args)
+        args = (expr,) + tuple(zip(variables, point))
+        obj = Expr.__new__(cls, *args, **kwargs)
         return obj
 
     def _eval_nseries(self, x, n, logx, cdir=0):
@@ -277,17 +259,11 @@ class Order(Expr):
 
     @property
     def variables(self):
-        if self.args[1:]:
-            return tuple(x[0] for x in self.args[1:])
-        else:
-            return ()
+        return tuple(x[0] for x in self.args[1:])
 
     @property
     def point(self):
-        if self.args[1:]:
-            return tuple(x[1] for x in self.args[1:])
-        else:
-            return ()
+        return tuple(x[1] for x in self.args[1:])
 
     @property
     def free_symbols(self):
@@ -295,7 +271,7 @@ class Order(Expr):
 
     def _eval_power(b, e):
         if e.is_Number and e.is_nonnegative:
-            return b.func(b.expr ** e, *b.args[1:])
+            return b.func(b.expr**e, *b.args[1:])
         if e == O(1):
             return b
         return
@@ -332,19 +308,17 @@ class Order(Expr):
         Return None if the inclusion relation cannot be determined
         (e.g. when self and expr have different symbols).
         """
-        from sympy import powsimp
+        from sympy import powsimp, limit
         if expr.is_zero:
             return True
         if expr is S.NaN:
             return False
         point = self.point[0] if self.point else S.Zero
         if expr.is_Order:
-            if (any(p != point for p in expr.point) or
-                   any(p != point for p in self.point)):
-                return None
+            if any(p != point for p in expr.point):
+                return
             if expr.expr == self.expr:
-                # O(1) + O(1), O(1) + O(1, x), etc.
-                return all([x in self.args[1:] for x in expr.args[1:]])
+                return all(x in self.args[1:] for x in expr.args[1:])
             if expr.expr.is_Add:
                 return all([self.contains(x) for x in expr.expr.args])
             if self.expr.is_Add and point.is_zero:
@@ -376,17 +350,13 @@ class Order(Expr):
             ratio = self.expr/expr.expr
             ratio = powsimp(ratio, deep=True, combine='exp')
             for s in common_symbols:
-                from sympy.series.limits import Limit
-                l = Limit(ratio, s, point).doit(heuristics=False)
-                if not isinstance(l, Limit):
-                    l = l != 0
-                else:
-                    l = None
-                if r is None:
-                    r = l
-                else:
-                    if r != l:
-                        return
+                l = limit(ratio, s, point)
+                if l.is_finite is False:
+                    return False
+                if l is S.Zero:
+                    r = True
+                elif r is not True:
+                    r = l.is_finite
             return r
 
         if self.expr.is_Pow and len(self.variables) == 1:
@@ -416,38 +386,17 @@ class Order(Expr):
             i = self.variables.index(old)
             newvars = list(self.variables)
             newpt = list(self.point)
-            if new.is_symbol:
+            if new.is_Symbol:
                 newvars[i] = new
             else:
-                syms = new.free_symbols
-                if len(syms) == 1 or old in syms:
-                    if old in syms:
-                        var = self.variables[i]
-                    else:
-                        var = syms.pop()
-                    # First, try to substitute self.point in the "new"
-                    # expr to see if this is a fixed point.
-                    # E.g.  O(y).subs(y, sin(x))
-                    point = new.subs(var, self.point[i])
-                    if point != self.point[i]:
-                        from sympy.solvers.solveset import solveset
-                        d = Dummy()
-                        sol = solveset(old - new.subs(var, d), d)
-                        if isinstance(sol, Complement):
-                            e1 = sol.args[0]
-                            e2 = sol.args[1]
-                            sol = set(e1) - set(e2)
-                        res = [dict(zip((d, ), sol))]
-                        point = d.subs(res[0]).limit(old, self.point[i])
-                    newvars[i] = var
-                    newpt[i] = point
-                elif old not in syms:
-                    del newvars[i], newpt[i]
-                    if not syms and new == self.point[i]:
-                        newvars.extend(syms)
-                        newpt.extend([S.Zero]*len(syms))
-                else:
+                # TODO: this is not robust.
+                if new.is_Add:
                     return
+                newvars.pop(i)
+                newpt.pop(i)
+                if new.free_symbols:
+                    newvars.extend(new.free_symbols)
+                    newpt.extend([S.Zero]*len(new.free_symbols))
             return Order(newexpr, *zip(newvars, newpt))
 
     def _eval_conjugate(self):

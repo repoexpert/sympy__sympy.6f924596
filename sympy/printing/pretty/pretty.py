@@ -1602,25 +1602,10 @@ class PrettyPrinter(Printer):
 
         return prettyForm(*stringPict.next(var_form, arrow, self._print(expr)), binding=8)
 
-    def _print_Order(self, expr):
-        pform = self._print(expr.expr)
-        if (expr.point and any(p != S.Zero for p in expr.point)) or \
-           len(expr.variables) > 1:
-            pform = prettyForm(*pform.right("; "))
-            if len(expr.variables) > 1:
-                pform = prettyForm(*pform.right(self._print(expr.variables)))
-            elif len(expr.variables):
-                pform = prettyForm(*pform.right(self._print(expr.variables[0])))
-            if self._use_unicode:
-                pform = prettyForm(*pform.right(" \N{RIGHTWARDS ARROW} "))
-            else:
-                pform = prettyForm(*pform.right(" -> "))
-            if len(expr.point) > 1:
-                pform = prettyForm(*pform.right(self._print(expr.point)))
-            else:
-                pform = prettyForm(*pform.right(self._print(expr.point[0])))
+    def _print_Order(self, e):
+        pform = self._print(e.expr)
         pform = prettyForm(*pform.parens())
-        pform = prettyForm(*pform.left("O"))
+        pform = prettyForm(*pform.left('O'))
         return pform
 
     def _print_SingularityFunction(self, e):
