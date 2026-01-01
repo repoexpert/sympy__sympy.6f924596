@@ -249,14 +249,8 @@ class Dimension(Expr):
     def __rtruediv__(self, other):
         return other * pow(self, -1)
 
-    @classmethod
-    def _from_dimensional_dependencies(cls, dependencies):
-        return reduce(lambda x, y: x * y, (
-            Dimension(d)**e for d, e in dependencies.items()
-        ))
-
-    @classmethod
-    def _get_dimensional_dependencies_for_name(cls, name):
+    @staticmethod
+    def _get_dimensional_dependencies_for_name(name):
         from sympy.physics.units.systems.si import dimsys_default
         SymPyDeprecationWarning(
             deprecated_since_version="1.2",
@@ -439,18 +433,6 @@ class DimensionSystem(Basic, _QuantityMapper):
         if name.is_Pow:
             dim = get_for_name(name.base)
             return {k: v*name.exp for (k, v) in dim.items()}
-
-        if name.is_Function:
-            args = (Dimension._from_dimensional_dependencies(
-                get_for_name(arg)) for arg in name.args)
-            result = name.func(*args)
-
-            if isinstance(result, Dimension):
-                return self.get_dimensional_dependencies(result)
-            elif result.func == name.func:
-                return {}
-            else:
-                return get_for_name(result)
 
         raise TypeError("Type {} not implemented for get_dimensional_dependencies".format(type(name)))
 

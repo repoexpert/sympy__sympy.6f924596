@@ -145,9 +145,6 @@ class Quantity(AtomicExpr):
     def _eval_is_constant(self):
         return True
 
-    def _eval_Abs(self):
-        return self
-
     def _eval_subs(self, old, new):
         if isinstance(new, Quantity) and self != old:
             return self
