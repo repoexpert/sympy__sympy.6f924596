@@ -163,24 +163,24 @@ class Routine:
         symbols = set()
         for arg in arguments:
             if isinstance(arg, OutputArgument):
-                symbols.update(arg.expr.free_symbols - arg.expr.atoms(Indexed))
+                symbols.update(arg.expr.free_symbols)
             elif isinstance(arg, InputArgument):
                 input_symbols.add(arg.name)
             elif isinstance(arg, InOutArgument):
                 input_symbols.add(arg.name)
-                symbols.update(arg.expr.free_symbols - arg.expr.atoms(Indexed))
+                symbols.update(arg.expr.free_symbols)
             else:
                 raise ValueError("Unknown Routine argument: %s" % arg)
 
         for r in results:
             if not isinstance(r, Result):
                 raise ValueError("Unknown Routine result: %s" % r)
-            symbols.update(r.expr.free_symbols - r.expr.atoms(Indexed))
+            symbols.update(r.expr.free_symbols)
 
         local_symbols = set()
         for r in local_vars:
             if isinstance(r, Result):
-                symbols.update(r.expr.free_symbols - r.expr.atoms(Indexed))
+                symbols.update(r.expr.free_symbols)
                 local_symbols.add(r.name)
             else:
                 local_symbols.add(r)
@@ -647,8 +647,6 @@ class CodeGen:
             if isinstance(symbol, Idx):
                 new_symbols.remove(symbol)
                 new_symbols.update(symbol.args[1].free_symbols)
-            if isinstance(symbol, Indexed):
-                new_symbols.remove(symbol)
         symbols = new_symbols
 
         # Decide whether to use output argument or return value
@@ -1343,7 +1341,7 @@ class JuliaCodeGen(CodeGen):
         for s in old_symbols:
             if isinstance(s, Idx):
                 symbols.update(s.args[1].free_symbols)
-            elif not isinstance(s, Indexed):
+            else:
                 symbols.add(s)
 
         # Julia supports multiple return values
@@ -1555,7 +1553,7 @@ class OctaveCodeGen(CodeGen):
         for s in old_symbols:
             if isinstance(s, Idx):
                 symbols.update(s.args[1].free_symbols)
-            elif not isinstance(s, Indexed):
+            else:
                 symbols.add(s)
 
         # Octave supports multiple return values
@@ -1783,7 +1781,7 @@ class RustCodeGen(CodeGen):
         global_vars = set() if global_vars is None else set(global_vars)
 
         # symbols that should be arguments
-        symbols = expressions.free_symbols - local_vars - global_vars - expressions.atoms(Indexed)
+        symbols = expressions.free_symbols - local_vars - global_vars
 
         # Rust supports multiple return values
         return_vals = []
