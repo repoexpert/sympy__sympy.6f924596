@@ -1,7 +1,6 @@
 from sympy import Symbol, Number, sympify
-from sympy import MutableDenseNDimArray, S
-from sympy.tensor.tensor import (Tensor, TensExpr, TensAdd, TensMul,
-                                 TensorIndex)
+from sympy import S
+from sympy.tensor.tensor import (Tensor, TensExpr, TensAdd, TensMul)
 
 
 class PartialDerivative(TensExpr):
@@ -25,15 +24,12 @@ class PartialDerivative(TensExpr):
     The ``PartialDerivative`` object behaves like a tensorial expression:
 
     >>> expr.get_indices()
-    [i, -j]
+    [i, j]
 
     Indices can be contracted:
 
-    >>> expr = PartialDerivative(A(i), A(i))
-    >>> expr
-    PartialDerivative(A(L_0), A(L_0))
-    >>> expr.get_indices()
-    [L_0, -L_0]
+    >>> PartialDerivative(A(i), A(-i))
+    PartialDerivative(A(L_0), A(-L_0))
     """
 
     def __new__(cls, expr, *variables):
@@ -43,8 +39,8 @@ class PartialDerivative(TensExpr):
             variables = expr.variables + variables
             expr = expr.expr
 
-        args, indices, free, dum = cls._contract_indices_for_derivative(
-            S(expr), variables)
+        args, indices, free, dum = TensMul._tensMul_contract_indices([expr] +
+            list(variables), replace_indices=True)
 
         obj = TensExpr.__new__(cls, *args)
 
@@ -61,31 +57,8 @@ class PartialDerivative(TensExpr):
     def nocoeff(self):
         return self
 
-    @classmethod
-    def _contract_indices_for_derivative(cls, expr, variables):
-        variables_opposite_valence = []
-
-        for i in variables:
-            if isinstance(i, Tensor):
-                i_free_indices = i.get_free_indices()
-                variables_opposite_valence.append(
-                        i.xreplace({k: -k for k in i_free_indices}))
-            elif isinstance(i, Symbol):
-                variables_opposite_valence.append(i)
-
-        args, indices, free, dum = TensMul._tensMul_contract_indices(
-            [expr] + variables_opposite_valence, replace_indices=True)
-
-        for i in range(1, len(args)):
-            args_i = args[i]
-            if isinstance(args_i, Tensor):
-                i_indices = args[i].get_free_indices()
-                args[i] = args[i].xreplace({k: -k for k in i_indices})
-
-        return args, indices, free, dum
-
     def doit(self):
-        args, indices, free, dum = self._contract_indices_for_derivative(self.expr, self.variables)
+        args, indices, free, dum = TensMul._tensMul_contract_indices(self.args)
 
         obj = self.func(*args)
         obj._indices = indices
@@ -153,10 +126,6 @@ class PartialDerivative(TensExpr):
     def get_indices(self):
         return self._indices
 
-    def get_free_indices(self):
-        free = sorted(self._free, key=lambda x: x[1])
-        return [i[0] for i in free]
-
     def _replace_indices(self, repl):
         expr = self.expr.xreplace(repl)
         mirrored = {-k: -v for k, v in repl.items()}
@@ -176,11 +145,10 @@ class PartialDerivative(TensExpr):
         indices, array = self.expr._extract_data(replacement_dict)
         for variable in self.variables:
             var_indices, var_array = variable._extract_data(replacement_dict)
-            var_indices = [-i for i in var_indices]
             coeff_array, var_array = zip(*[i.as_coeff_Mul() for i in var_array])
             array = derive_by_array(array, var_array)
-            array = array.as_mutable()  # type: MutableDenseNDimArray
-            varindex = var_indices[0]  # type: TensorIndex
+            array = array.as_mutable()
+            varindex = var_indices[0]
             # Remove coefficients of base vector:
             coeff_index = [0] + [slice(None) for i in range(len(indices))]
             for i, coeff in enumerate(coeff_array):

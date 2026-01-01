@@ -2144,19 +2144,13 @@ class TensExpr(Expr, metaclass=_TensorMetaclass):
 
         # Raise indices:
         for pos in pos2up:
-            index_type_pos = index_types1[pos]  # type: TensorIndexType
-            if index_type_pos not in replacement_dict:
-                raise ValueError("No metric provided to lower index")
-            metric = replacement_dict[index_type_pos]
+            metric = replacement_dict[index_types1[pos]]
             metric_inverse = _TensorDataLazyEvaluator.inverse_matrix(metric)
-            array = TensExpr._contract_and_permute_with_metric(metric_inverse, array, pos, len(free_ind1))
+            array = contract_and_permute(metric_inverse, array, pos)
         # Lower indices:
         for pos in pos2down:
-            index_type_pos = index_types1[pos]  # type: TensorIndexType
-            if index_type_pos not in replacement_dict:
-                raise ValueError("No metric provided to lower index")
-            metric = replacement_dict[index_type_pos]
-            array = TensExpr._contract_and_permute_with_metric(metric, array, pos, len(free_ind1))
+            metric = replacement_dict[index_types1[pos]]
+            array = contract_and_permute(metric, array, pos)
 
         if free_ind1:
             permutation = TensExpr._get_indices_permutation(free_ind2, free_ind1)
