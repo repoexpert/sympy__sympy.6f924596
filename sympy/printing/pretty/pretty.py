@@ -2287,28 +2287,13 @@ class PrettyPrinter(Printer):
         return self._print_dict(d)
 
     def _print_set(self, s):
-        if not s:
-            return prettyForm('set()')
         items = sorted(s, key=default_sort_key)
-        pretty = self._print_seq(items)
-        pretty = prettyForm(*pretty.parens('{', '}', ifascii_nougly=True))
-        return pretty
-
-    def _print_frozenset(self, s):
-        if not s:
-            return prettyForm('frozenset()')
-        items = sorted(s, key=default_sort_key)
-        pretty = self._print_seq(items)
-        pretty = prettyForm(*pretty.parens('{', '}', ifascii_nougly=True))
+        pretty = self._print_seq(items, '[', ']')
         pretty = prettyForm(*pretty.parens('(', ')', ifascii_nougly=True))
         pretty = prettyForm(*stringPict.next(type(s).__name__, pretty))
         return pretty
 
-    def _print_UniversalSet(self, s):
-        if self._use_unicode:
-            return prettyForm("\N{MATHEMATICAL DOUBLE-STRUCK CAPITAL U}")
-        else:
-            return prettyForm('UniversalSet')
+    _print_frozenset = _print_set
 
     def _print_PolyRing(self, ring):
         return prettyForm(sstr(ring))
