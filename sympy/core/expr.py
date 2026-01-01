@@ -2906,7 +2906,7 @@ class Expr(Basic, EvalfMixin):
             If "x0" is an infinity object
 
         """
-        from sympy import collect, Dummy, Order, Rational, Symbol, ceiling
+        from sympy import Dummy, Order, Rational, Symbol, ceiling
         if x is None:
             syms = self.free_symbols
             if not syms:
@@ -3003,10 +3003,7 @@ class Expr(Basic, EvalfMixin):
                 if (s1done + o).removeO() == s1done:
                     o = S.Zero
 
-            try:
-                return collect(s1, x) + o
-            except NotImplementedError:
-                return s1 + o
+            return s1 + o
 
         else:  # lseries handling
             def yield_lseries(s):
