@@ -71,7 +71,7 @@ class RandomDomain(Basic):
     def __contains__(self, other):
         raise NotImplementedError()
 
-    def compute_expectation(self, expr):
+    def integrate(self, expr):
         raise NotImplementedError()
 
 
@@ -205,7 +205,7 @@ class PSpace(Basic):
     def probability(self, condition):
         raise NotImplementedError()
 
-    def compute_expectation(self, expr):
+    def integrate(self, expr):
         raise NotImplementedError()
 
 
@@ -410,11 +410,11 @@ class IndependentProductPSpace(ProductPSpace):
     def values(self):
         return sumsets(space.values for space in self.spaces)
 
-    def compute_expectation(self, expr, rvs=None, evaluate=False, **kwargs):
+    def integrate(self, expr, rvs=None, evaluate=False, **kwargs):
         rvs = rvs or self.values
         rvs = frozenset(rvs)
         for space in self.spaces:
-            expr = space.compute_expectation(expr, rvs & space.values, evaluate=False, **kwargs)
+            expr = space.integrate(expr, rvs & space.values, evaluate=False, **kwargs)
         if evaluate and hasattr(expr, 'doit'):
             return expr.doit(**kwargs)
         return expr
@@ -470,11 +470,11 @@ class IndependentProductPSpace(ProductPSpace):
         rvs = random_symbols(expr)
         if any(pspace(rv).is_Continuous for rv in rvs):
             z = Dummy('z', real=True)
-            expr = self.compute_expectation(DiracDelta(expr - z),
+            expr = self.integrate(DiracDelta(expr - z),
              **kwargs)
         else:
             z = Dummy('z', integer=True)
-            expr = self.compute_expectation(KroneckerDelta(expr, z),
+            expr = self.integrate(KroneckerDelta(expr, z),
              **kwargs)
         return Lambda(z, expr)
 
@@ -499,7 +499,7 @@ class IndependentProductPSpace(ProductPSpace):
             return FinitePSpace.conditional_space(self, condition)
         if normalize:
             replacement  = {rv: Dummy(str(rv)) for rv in self.symbols}
-            norm = domain.compute_expectation(self.pdf, **kwargs)
+            norm = domain.integrate(self.pdf, **kwargs)
             pdf = self.pdf / norm.xreplace(replacement)
             # XXX: Converting symbols from set to tuple. The order matters to
             # Lambda though so we shouldn't be starting with a set here...

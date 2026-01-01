@@ -42,7 +42,7 @@ class SingleContinuousDomain(ContinuousDomain, SingleDomain):
 
     Represented using a single symbol and interval.
     """
-    def compute_expectation(self, expr, variables=None, **kwargs):
+    def integrate(self, expr, variables=None, **kwargs):
         if variables is None:
             variables = self.symbols
         if not variables:
@@ -61,13 +61,13 @@ class ProductContinuousDomain(ProductDomain, ContinuousDomain):
     A collection of independent domains with continuous support
     """
 
-    def compute_expectation(self, expr, variables=None, **kwargs):
+    def integrate(self, expr, variables=None, **kwargs):
         if variables is None:
             variables = self.symbols
         for domain in self.domains:
             domain_vars = frozenset(variables) & frozenset(domain.symbols)
             if domain_vars:
-                expr = domain.compute_expectation(expr, domain_vars, **kwargs)
+                expr = domain.integrate(expr, domain_vars, **kwargs)
         return expr
 
     def as_boolean(self):
@@ -80,13 +80,13 @@ class ConditionalContinuousDomain(ContinuousDomain, ConditionalDomain):
     condition such as x > 3
     """
 
-    def compute_expectation(self, expr, variables=None, **kwargs):
+    def integrate(self, expr, variables=None, **kwargs):
         if variables is None:
             variables = self.symbols
         if not variables:
             return expr
         # Extract the full integral
-        fullintgrl = self.fulldomain.compute_expectation(expr, variables)
+        fullintgrl = self.fulldomain.integrate(expr, variables)
         # separate into integrand and limits
         integrand, limits = fullintgrl.function, list(fullintgrl.limits)
 
@@ -472,7 +472,7 @@ class ContinuousPSpace(PSpace):
     def pdf(self):
         return self.density(*self.domain.symbols)
 
-    def compute_expectation(self, expr, rvs=None, evaluate=False, **kwargs):
+    def integrate(self, expr, rvs=None, evaluate=False, **kwargs):
         if rvs is None:
             rvs = self.values
         else:
@@ -482,7 +482,7 @@ class ContinuousPSpace(PSpace):
 
         domain_symbols = frozenset(rv.symbol for rv in rvs)
 
-        return self.domain.compute_expectation(self.pdf * expr,
+        return self.domain.integrate(self.pdf * expr,
                 domain_symbols, **kwargs)
 
     def compute_density(self, expr, **kwargs):
@@ -491,11 +491,11 @@ class ContinuousPSpace(PSpace):
             # Marginalize all other random symbols out of the density
             randomsymbols = tuple(set(self.values) - frozenset([expr]))
             symbols = tuple(rs.symbol for rs in randomsymbols)
-            pdf = self.domain.compute_expectation(self.pdf, symbols, **kwargs)
+            pdf = self.domain.integrate(self.pdf, symbols, **kwargs)
             return Lambda(expr.symbol, pdf)
 
-        z = Dummy('z', real=True)
-        return Lambda(z, self.compute_expectation(DiracDelta(expr - z), **kwargs))
+        z = Dummy('z', real=True, finite=True)
+        return Lambda(z, self.integrate(DiracDelta(expr - z), **kwargs))
 
     @cacheit
     def compute_cdf(self, expr, **kwargs):
@@ -608,7 +608,7 @@ class ContinuousPSpace(PSpace):
             # this makes sure that they are evaluated separately
             # and in the correct order
             replacement  = {rv: Dummy(str(rv)) for rv in self.symbols}
-            norm = domain.compute_expectation(self.pdf, **kwargs)
+            norm = domain.integrate(self.pdf, **kwargs)
             pdf = self.pdf / norm.xreplace(replacement)
             # XXX: Converting set to tuple. The order matters to Lambda though
             # so we shouldn't be starting with a set here...
@@ -643,7 +643,7 @@ class SingleContinuousPSpace(ContinuousPSpace, SinglePSpace):
         """
         return {self.value: self.distribution.sample(size, library=library)}
 
-    def compute_expectation(self, expr, rvs=None, evaluate=False, **kwargs):
+    def integrate(self, expr, rvs=None, evaluate=False, **kwargs):
         rvs = rvs or (self.value,)
         if self.value not in rvs:
             return expr
