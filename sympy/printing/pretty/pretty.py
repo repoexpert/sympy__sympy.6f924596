@@ -1214,10 +1214,7 @@ class PrettyPrinter(Printer):
         return prettyForm.__add__(*args)
 
     def _print_TensorIndex(self, expr):
-        sym = expr.args[0]
-        if not expr.is_up:
-            sym = -sym
-        return self._print(sym)
+        return self._print(expr.args[0])
 
     def _print_PartialDerivative(self, deriv):
         if self._use_unicode:
