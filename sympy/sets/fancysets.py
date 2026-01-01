@@ -148,7 +148,7 @@ class Naturals0(Naturals):
         elif other.is_integer is False or other.is_nonnegative is False:
             return S.false
 
-    def _eval_is_subset(self, other):
+    def _eval_is_subset(self_):
         return Range(oo).is_subset(other)
 
     def _eval_is_superset(self, other):
@@ -636,8 +636,8 @@ class Range(Set):
             else:
                 end = start + n*step
         if null:
-            start = end = S.Zero
-            step = S.One
+            start = end = 0
+            step = 1
         return Basic.__new__(cls, start, end, step)
 
     start = property(lambda self: self.args[0])
