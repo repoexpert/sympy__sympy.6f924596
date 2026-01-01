@@ -257,11 +257,6 @@ class factorial(CombinatorialFunction):
         if x.is_integer and x.is_nonnegative:
             return (x - 2).is_nonnegative
 
-    def _eval_is_composite(self):
-        x = self.args[0]
-        if x.is_integer and x.is_nonnegative:
-            return (x - 3).is_nonnegative
-
     def _eval_is_real(self):
         x = self.args[0]
         if x.is_nonnegative or x.is_noninteger:
