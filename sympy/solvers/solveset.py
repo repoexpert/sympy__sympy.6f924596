@@ -1288,7 +1288,7 @@ def _invert_modular(modterm, rhs, n, symbol):
         elif base.has(symbol) and not expo.has(symbol):
             try:
                 remainder_list = nthroot_mod(rhs, expo, m, all_roots=True)
-                if remainder_list == []:
+                if remainder_list is None:
                     return symbol, EmptySet
             except (ValueError, NotImplementedError):
                 return modterm, rhs
