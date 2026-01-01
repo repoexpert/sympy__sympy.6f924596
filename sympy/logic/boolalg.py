@@ -1954,7 +1954,17 @@ def eliminate_implications(expr):
     (A | ~C) & (B | ~A) & (C | ~B)
 
     """
-    return to_nnf(expr, simplify=False)
+    expr = sympify(expr)
+    if expr.is_Atom:
+        return expr
+    args = [eliminate_implications(arg) for arg in expr.args]
+    if isinstance(expr, Implies):
+        a, b = args
+        return Or(Not(a), b)
+    elif isinstance(expr, Equivalent):
+        return And(*[Or(Not(a), b) for a, b in zip(args, args[1:] + args[:1])])
+    else:
+        return expr.func(*args)
 
 
 def is_literal(expr):
@@ -2156,12 +2166,12 @@ def _convert_to_varsSOP(minterm, variables):
     temp = []
     for i, m in enumerate(minterm):
         if m == 0:
-            temp.append(Not(variables[i]))
+            temp.append("~" + variables[i])
         elif m == 1:
             temp.append(variables[i])
         else:
             pass  # ignore the 3s
-    return And(*temp)
+    return '&'.join(temp)
 
 
 def _convert_to_varsPOS(maxterm, variables):
@@ -2172,12 +2182,12 @@ def _convert_to_varsPOS(maxterm, variables):
     temp = []
     for i, m in enumerate(maxterm):
         if m == 1:
-            temp.append(Not(variables[i]))
+            temp.append('~' + variables[i])
         elif m == 0:
             temp.append(variables[i])
         else:
             pass  # ignore the 3s
-    return Or(*temp)
+    return '(' + '|'.join(temp) + ')'
 
 
 def _convert_to_varsANF(term, variables):
@@ -2254,74 +2264,58 @@ def _simplified_pairs(terms):
 
 def _compare_term(minterm, term):
     """
-    Return True if a binary term is satisfied by the given term. Used
+    Compares if a binary term is satisfied by the given term. Used
     for recognizing prime implicants.
     """
+    flag = True
     for i, x in enumerate(term):
         if x != 3 and x != minterm[i]:
-            return False
-    return True
+            flag = False
+            break
+    return flag
 
 
-def _rem_redundancy(l1, terms):
+def _rem_redundancy(l1, terms, variables, mode):
     """
     After the truth table has been sufficiently simplified, use the prime
     implicant table method to recognize and eliminate redundant pairs,
-    and return the essential arguments.
+    and return the relevant function in string form.
     """
-
-    if len(terms):
-        # Create dominating matrix
-        dommatrix = [[0]*len(l1) for n in range(len(terms))]
-        for primei, prime in enumerate(l1):
-            for termi, term in enumerate(terms):
-                if _compare_term(term, prime):
-                    dommatrix[termi][primei] = 1
-
-        # Non-dominated prime implicants, dominated set to None
-        ndprimeimplicants = list(range(len(l1)))
-        # Non-dominated terms, dominated set to None
-        ndterms = list(range(len(terms)))
-
-        # Mark dominated rows and columns
-        oldndterms = None
-        oldndprimeimplicants = None
-        while ndterms != oldndterms or \
-                ndprimeimplicants != oldndprimeimplicants:
-            oldndterms = ndterms[:]
-            oldndprimeimplicants = ndprimeimplicants[:]
-            for rowi, row in enumerate(dommatrix):
-                if ndterms[rowi] is not None:
-                    row = [row[i] for i in
-                           [_ for _ in ndprimeimplicants if _ is not None]]
-                    for row2i, row2 in enumerate(dommatrix):
-                        if rowi != row2i and ndterms[row2i] is not None:
-                            row2 = [row2[i] for i in
-                                    [_ for _ in ndprimeimplicants
-                                     if _ is not None]]
-                            if all(a >= b for (a, b) in zip(row2, row)):
-                                # row2 dominating row, keep row
-                                ndterms[row2i] = None
-            for coli in range(len(l1)):
-                if ndprimeimplicants[coli] is not None:
-                    col = [dommatrix[a][coli] for a in range(len(terms))]
-                    col = [col[i] for i in
-                           [_ for _ in oldndterms if _ is not None]]
-                    for col2i in range(len(l1)):
-                        if coli != col2i and \
-                                ndprimeimplicants[col2i] is not None:
-                            col2 = [dommatrix[a][col2i]
-                                    for a in range(len(terms))]
-                            col2 = [col2[i] for i in
-                                    [_ for _ in oldndterms if _ is not None]]
-                            if all(a >= b for (a, b) in zip(col, col2)):
-                                # col dominating col2, keep col
-                                ndprimeimplicants[col2i] = None
-        l1 = [l1[i] for i in [_ for _ in ndprimeimplicants if _ is not None]]
-
-        return l1
+    essential = []
+    for x in terms:
+        count = 0
+        for y in l1:
+            if _compare_term(x, y):
+                count += 1
+                z = y
+        if count == 1:
+            if z not in essential:
+                essential.append(z)
+    for x in essential:
+        for y in terms:
+            if _compare_term(y, x):
+                for z in l1:
+                    if _compare_term(y, z):
+                        if z not in essential:
+                            l1.remove(z)
+    for x in l1:
+        for y in terms:
+            if _compare_term(y, x):
+                if y not in terms:
+                    break
+        else:
+            if x not in essential:
+                essential.append(x)
+    string = []
+    if mode == 1:
+        for x in essential:
+            string.append(_convert_to_varsSOP(x, variables))
+        op = '|'
     else:
-        return []
+        for x in essential:
+            string.append(_convert_to_varsPOS(x, variables))
+        op = "&"
+    return op.join(string)
 
 
 def _input_to_binlist(inputlist, variables):
@@ -2350,11 +2344,11 @@ def _input_to_binlist(inputlist, variables):
     return binlist
 
 
-def SOPform(variables, minterms, dontcares=None):
+def SOPform(variables, minterms, dontcares=[]):
     """
     The SOPform function uses simplified_pairs and a redundant group-
     eliminating algorithm to convert the list of all input combos that
-    generate '1' (the minterms) into the smallest Sum of Products form.
+    generate '1'(the minterms) into the smallest Sum of Products form.
 
     The variables must be given as the first argument.
 
@@ -2374,8 +2368,8 @@ def SOPform(variables, minterms, dontcares=None):
     >>> minterms = [[0, 0, 0, 1], [0, 0, 1, 1],
     ...             [0, 1, 1, 1], [1, 0, 1, 1], [1, 1, 1, 1]]
     >>> dontcares = [[0, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, 1]]
-    >>> SOPform([w, x, y, z], minterms, dontcares)
-    (y & z) | (z & ~w)
+    >>> SOPform(['w','x','y','z'], minterms, dontcares)
+        Or(And(Not(w), z), And(y, z))
 
     The terms can also be represented as integers:
 
@@ -2404,26 +2398,21 @@ def SOPform(variables, minterms, dontcares=None):
     .. [1] https://en.wikipedia.org/wiki/Quine-McCluskey_algorithm
 
     """
-    variables = [sympify(v) for v in variables]
+    variables = [str(v) for v in variables]
     if minterms == []:
-        return false
-
-    minterms = _input_to_binlist(minterms, variables)
-    dontcares = _input_to_binlist((dontcares or []), variables)
-    for d in dontcares:
-        if d in minterms:
-            raise ValueError('%s in minterms is also in dontcares' % d)
-
-    old = None
-    new = minterms + dontcares
-    while new != old:
-        old = new
-        new = _simplified_pairs(old)
-    essential = _rem_redundancy(new, minterms)
-    return Or(*[_convert_to_varsSOP(x, variables) for x in essential])
+        return False
+    l2 = [1]
+    l1 = minterms + dontcares
+    while (l1 != l2):
+        l1 = _simplified_pairs(l1)
+        l2 = _simplified_pairs(l1)
+    string = _rem_redundancy(l1, minterms, variables, 1)
+    if string == '':
+        return True
+    return sympify(string)
 
 
-def POSform(variables, minterms, dontcares=None):
+def POSform(variables, minterms, dontcares=[]):
     """
     The POSform function uses simplified_pairs and a redundant-group
     eliminating algorithm to convert the list of all input combinations
@@ -2478,28 +2467,25 @@ def POSform(variables, minterms, dontcares=None):
     .. [1] https://en.wikipedia.org/wiki/Quine-McCluskey_algorithm
 
     """
-    variables = [sympify(v) for v in variables]
+    variables = [str(v) for v in variables]
     if minterms == []:
-        return false
-
-    minterms = _input_to_binlist(minterms, variables)
-    dontcares = _input_to_binlist((dontcares or []), variables)
-    for d in dontcares:
-        if d in minterms:
-            raise ValueError('%s in minterms is also in dontcares' % d)
-
+        return False
+    t = [0] * len(variables)
     maxterms = []
-    for t in product([0, 1], repeat=len(variables)):
-        t = list(t)
+    for x in range(2 ** len(variables)):
+        b = bin(x)[2:].zfill(len(variables))
+        t[-len(b):] = [int(bit) for bit in b]
         if (t not in minterms) and (t not in dontcares):
-            maxterms.append(t)
-    old = None
-    new = maxterms + dontcares
-    while new != old:
-        old = new
-        new = _simplified_pairs(old)
-    essential = _rem_redundancy(new, maxterms)
-    return And(*[_convert_to_varsPOS(x, variables) for x in essential])
+            maxterms.append(t[:])
+    l2 = [1]
+    l1 = maxterms + dontcares
+    while (l1 != l2):
+        l1 = _simplified_pairs(l1)
+        l2 = _simplified_pairs(l1)
+    string = _rem_redundancy(l1, maxterms, variables, 2)
+    if string == '':
+        return True
+    return sympify(string)
 
 
 def ANFform(variables, truthvalues):
