@@ -2127,8 +2127,7 @@ class PrettyPrinter(Printer):
         else:
             cond = self._print(ts.condition)
             if self._use_unicode:
-                cond = self._print(cond)
-                cond = prettyForm(*cond.parens())
+                cond = self._print_seq(cond, "(", ")")
 
         bar = self._print("|")
 
