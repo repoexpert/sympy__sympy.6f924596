@@ -105,10 +105,10 @@ modifier_dict = {
     'scr': lambda s: r'\mathscr{'+s+r'}',
     'frak': lambda s: r'\mathfrak{'+s+r'}',
     # Brackets
-    'norm': lambda s: r'\left\|{'+s+r'}\right\|',
+    'norm': lambda s: r'\left\lVert{'+s+r'}\right\rVert',
     'avg': lambda s: r'\left\langle{'+s+r'}\right\rangle',
     'abs': lambda s: r'\left|{'+s+r'}\right|',
-    'mag': lambda s: r'\left|{'+s+r'}\right|',
+    'mag': lambda s: r'\left\lvert{'+s+r'}\right\rvert',
 }
 
 greek_letters_set = frozenset(greeks)
