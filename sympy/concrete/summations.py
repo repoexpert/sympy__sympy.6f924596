@@ -1185,13 +1185,11 @@ def eval_sum_symbolic(f, limits):
                 e.update(e_exp)
 
         if e is not None:
-            p = (c1**c3).subs(e)
-            q = (c1**c2).subs(e)
+            c1 = c1.subs(e)
+            c2 = c2.subs(e)
+            c3 = c3.subs(e)
 
-            r = p*(q**a - q**(b + 1))/(1 - q)
-            l = p*(b - a + 1)
-
-            return Piecewise((l, Eq(q, S.One)), (r, True))
+            return c1**c3 * (c1**(a*c2) - c1**(c2 + b*c2)) / (1 - c1**c2)
 
         r = gosper_sum(f, (i, a, b))
 
@@ -1281,6 +1279,7 @@ def _eval_sum_hyper(f, i, a):
 
 
 def eval_sum_hyper(f, i_a_b):
+    from sympy.functions.elementary.piecewise import Piecewise
     from sympy.logic.boolalg import And
 
     i, a, b = i_a_b
