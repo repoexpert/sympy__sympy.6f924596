@@ -2130,25 +2130,7 @@ class Integer(Rational):
             return Integer(-self.p)
 
     def __divmod__(self, other):
-        from .containers import Tuple
-        if isinstance(other, Integer) and global_parameters.evaluate:
-            return Tuple(*(divmod(self.p, other.p)))
-        else:
-            return Number.__divmod__(self, other)
-
-    def __rdivmod__(self, other):
-        from .containers import Tuple
-        if isinstance(other, int) and global_parameters.evaluate:
-            return Tuple(*(divmod(other, self.p)))
-        else:
-            try:
-                other = Number(other)
-            except TypeError:
-                msg = "unsupported operand type(s) for divmod(): '%s' and '%s'"
-                oname = type(other).__name__
-                sname = type(self).__name__
-                raise TypeError(msg % (oname, sname))
-            return Number.__divmod__(other, self)
+        return divmod(self.p, other.p)
 
     # TODO make it decorator + bytecodehacks?
     def __add__(self, other):
