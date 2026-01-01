@@ -34,7 +34,6 @@ known_fcns_src1 = ["sin", "cos", "tan", "cot", "sec", "csc",
 # generally a mapping to (argument_conditions, octave_function).
 known_fcns_src2 = {
     "Abs": "abs",
-    "arg": "angle",  # arg/angle ok in Octave but only angle in Matlab
     "binomial": "bincoeff",
     "ceiling": "ceil",
     "chebyshevu": "chebyshevU",
@@ -44,7 +43,6 @@ known_fcns_src2 = {
     "conjugate": "conj",
     "DiracDelta": "dirac",
     "Heaviside": "heaviside",
-    "im": "imag",
     "laguerre": "laguerreL",
     "LambertW": "lambertw",
     "li": "logint",
@@ -53,7 +51,6 @@ known_fcns_src2 = {
     "Min": "min",
     "Mod": "mod",
     "polygamma": "psi",
-    "re": "real",
     "RisingFactorial": "pochhammer",
     "Shi": "sinhint",
     "Si": "sinint",
