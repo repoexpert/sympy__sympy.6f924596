@@ -1524,7 +1524,7 @@ class Pow(Expr):
         if e.has(log):
             e = logcombine(e).cancel()
 
-        if not (m.is_zero or e.is_number and e.is_real):
+        if not (m.is_zero or e.is_number and e.is_extended_real and e.is_positive):
             return exp(e*log(b))._eval_nseries(x, n=n, logx=logx, cdir=cdir)
 
         f = b.as_leading_term(x)
