@@ -615,7 +615,7 @@ def rsolve_hyper(coeffs, f, n, **hints):
                 poly += coeff * Z**i
 
         for z in roots(poly, Z).keys():
-            if z.is_zero:
+            if z.is_real == False or z.is_zero:
                 continue
 
             recurr_coeffs = [polys[i].as_expr()*z**i for i in range(r + 1)]
