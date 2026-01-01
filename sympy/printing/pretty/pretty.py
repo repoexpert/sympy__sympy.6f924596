@@ -4,6 +4,7 @@ from sympy.core import S
 from sympy.core.containers import Tuple
 from sympy.core.function import _coeff_isneg
 from sympy.core.mul import Mul
+from sympy.core.add import Add
 from sympy.core.numbers import Number, Rational
 from sympy.core.power import Pow
 from sympy.core.symbol import Symbol
@@ -665,7 +666,7 @@ class PrettyPrinter(Printer):
         e, z, z0, dir = l.args
 
         E = self._print(e)
-        if precedence(e) <= PRECEDENCE["Mul"]:
+        if isinstance(e, Add):
             E = prettyForm(*E.parens('(', ')'))
         Lim = prettyForm('lim')
 
@@ -685,7 +686,7 @@ class PrettyPrinter(Printer):
         LimArg = prettyForm(*LimArg.right(self._print(dir)))
 
         Lim = prettyForm(*Lim.below(LimArg))
-        Lim = prettyForm(*Lim.right(E), binding=prettyForm.MUL)
+        Lim = prettyForm(*Lim.right(E))
 
         return Lim
 
