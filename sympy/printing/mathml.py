@@ -836,11 +836,6 @@ class MathMLPresentationPrinter(MathMLPrinterBase):
         mrow.appendChild(x)
         return mrow
 
-    def _print_HBar(self, e):
-        x = self.dom.createElement('mi')
-        x.appendChild(self.dom.createTextNode('&#x210F;'))
-        return x
-
     def _print_EulerGamma(self, e):
         x = self.dom.createElement('mi')
         x.appendChild(self.dom.createTextNode('&#x3B3;'))
