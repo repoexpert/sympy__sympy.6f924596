@@ -28,8 +28,7 @@ from sympy.simplify.powsimp import powsimp
 from sympy.simplify.radsimp import radsimp, fraction, collect_abs
 from sympy.simplify.sqrtdenest import sqrtdenest
 from sympy.simplify.trigsimp import trigsimp, exptrigsimp
-from sympy.utilities.iterables import has_variety, sift
-
+from sympy.utilities.iterables import has_variety
 
 import mpmath
 
@@ -408,7 +407,7 @@ def signsimp(expr, evaluate=None):
     return e
 
 
-def simplify(expr, ratio=1.7, measure=count_ops, rational=False, inverse=False, doit=True, **kwargs):
+def simplify(expr, ratio=1.7, measure=count_ops, rational=False, inverse=False):
     """Simplifies the given expression.
 
     Explanation
@@ -543,41 +542,18 @@ def simplify(expr, ratio=1.7, measure=count_ops, rational=False, inverse=False, 
     For example, ``asin(sin(x))`` will yield ``x`` without checking whether
     x belongs to the set where this relation is true. The default is
     False.
-
-    Note that ``simplify()`` automatically calls ``doit()`` on the final
-    expression. You can avoid this behavior by passing ``doit=False`` as
-    an argument.
     """
-
-    def shorter(*choices):
-        """
-        Return the choice that has the fewest ops. In case of a tie,
-        the expression listed first is selected.
-        """
-        if not has_variety(choices):
-            return choices[0]
-        return min(choices, key=measure)
-
-    def done(e):
-        rv = e.doit() if doit else e
-        return shorter(rv, collect_abs(rv))
-
     expr = sympify(expr)
-    kwargs = dict(
-        ratio=kwargs.get('ratio', ratio),
-        measure=kwargs.get('measure', measure),
-        rational=kwargs.get('rational', rational),
-        inverse=kwargs.get('inverse', inverse),
-        doit=kwargs.get('doit', doit))
-    # no routine for Expr needs to check for is_zero
-    if isinstance(expr, Expr) and expr.is_zero:
-        return S.Zero
 
     _eval_simplify = getattr(expr, '_eval_simplify', None)
     if _eval_simplify is not None:
-        return _eval_simplify(**kwargs)
+        return _eval_simplify(ratio=ratio, measure=measure)
 
-    original_expr = expr = collect_abs(signsimp(expr))
+    original_expr = expr = signsimp(expr)
+
+    from sympy.simplify.hyperexpand import hyperexpand
+    from sympy.functions.special.bessel import BesselBase
+    from sympy import Sum, Product
 
     if not isinstance(expr, Basic) or not expr.args:  # XXX: temporary hack
         return expr
@@ -587,20 +563,9 @@ def simplify(expr, ratio=1.7, measure=count_ops, rational=False, inverse=False, 
         if not expr.args:  # simplified to atomic
             return expr
 
-    # do deep simplification
-    handled = Add, Mul, Pow, ExpBase
-    expr = expr.replace(
-        # here, checking for x.args is not enough because Basic has
-        # args but Basic does not always play well with replace, e.g.
-        # when simultaneous is True found expressions will be masked
-        # off with a Dummy but not all Basic objects in an expression
-        # can be replaced with a Dummy
-        lambda x: isinstance(x, Expr) and x.args and not isinstance(
-            x, handled),
-        lambda x: x.func(*[simplify(i, **kwargs) for i in x.args]),
-        simultaneous=False)
-    if not isinstance(expr, handled):
-        return done(expr)
+    if not isinstance(expr, (Add, Mul, Pow, ExpBase)):
+        return expr.func(*[simplify(x, ratio=ratio, measure=measure, rational=rational, inverse=inverse)
+                         for x in expr.args])
 
     if not expr.is_commutative:
         expr = nc_simplify(expr)
@@ -609,6 +574,14 @@ def simplify(expr, ratio=1.7, measure=count_ops, rational=False, inverse=False, 
     # is it a purely rational function? Is there any trigonometric function?...
     # See also https://github.com/sympy/sympy/pull/185.
 
+    def shorter(*choices):
+        """
+        Return the choice that has the fewest ops. In case of a tie,
+        the expression listed first is selected.
+        """
+        if not has_variety(choices):
+            return choices[0]
+        return min(choices, key=measure)
 
     # rationalize Floats
     floats = False
@@ -631,9 +604,6 @@ def simplify(expr, ratio=1.7, measure=count_ops, rational=False, inverse=False, 
 
     expr = factor_terms(expr, sign=False)
 
-    from sympy.simplify.hyperexpand import hyperexpand
-    from sympy.functions.special.bessel import BesselBase
-    from sympy import Sum, Product, Integral
     from sympy.functions.elementary.complexes import sign
 
     # must come before `Piecewise` since this introduces more `Piecewise` terms
@@ -642,34 +612,18 @@ def simplify(expr, ratio=1.7, measure=count_ops, rational=False, inverse=False, 
 
     # Deal with Piecewise separately to avoid recursive growth of expressions
     if expr.has(Piecewise):
-        # Fold into a single Piecewise
         expr = piecewise_fold(expr)
-        # Apply doit, if doit=True
-        expr = done(expr)
-        # Still a Piecewise?
         if expr.has(Piecewise):
-            # Fold into a single Piecewise, in case doit lead to some
-            # expressions being Piecewise
-            expr = piecewise_fold(expr)
-            # kroneckersimp also affects Piecewise
-            if expr.has(KroneckerDelta):
-                expr = kroneckersimp(expr)
-            # Still a Piecewise?
-            if expr.has(Piecewise):
-                from sympy.functions.elementary.piecewise import piecewise_simplify
-                # Do not apply doit on the segments as it has already
-                # been done above, but simplify
-                expr = piecewise_simplify(expr, deep=True, doit=False)
-                # Still a Piecewise?
-                if expr.has(Piecewise):
-                    # Try factor common terms
-                    expr = shorter(expr, factor_terms(expr))
-                    # As all expressions have been simplified above with the
-                    # complete simplify, nothing more needs to be done here
-                    return expr
+            from sympy.functions.elementary.piecewise import piecewise_simplify
+            expr = piecewise_simplify(expr, deep=True)
+        if expr.has(Piecewise):
+            expr = shorter(expr, factor_terms(expr))
+        if not expr.has(Piecewise):
+            return shorter(expr, original_expr)
+        else:
+            return expr
 
     # hyperexpand automatically only works on hypergeometric terms
-    # Do this after the Piecewise part to avoid recursive expansion
     expr = hyperexpand(expr)
 
     if expr.has(KroneckerDelta):
@@ -690,11 +644,7 @@ def simplify(expr, ratio=1.7, measure=count_ops, rational=False, inverse=False, 
         expr = combsimp(expr)
 
     if expr.has(Sum):
-        expr = sum_simplify(expr, **kwargs)
-
-    if expr.has(Integral):
-        expr = expr.xreplace({
-            i: factor_terms(i) for i in expr.atoms(Integral)})
+        expr = sum_simplify(expr)
 
     if expr.has(Product):
         expr = product_simplify(expr)
@@ -740,33 +690,46 @@ def simplify(expr, ratio=1.7, measure=count_ops, rational=False, inverse=False, 
     if floats and rational is None:
         expr = nfloat(expr, exponent=False)
 
-    return done(expr)
+    return expr
 
 
-def sum_simplify(s, **kwargs):
+def sum_simplify(s):
     """Main function for Sum simplification"""
     from sympy.concrete.summations import Sum
     from sympy.core.function import expand
 
-    if not isinstance(s, Add):
-        s = s.xreplace({a: sum_simplify(a, **kwargs)
-            for a in s.atoms(Add) if a.has(Sum)})
-    s = expand(s)
-    if not isinstance(s, Add):
-        return s
-
-    terms = s.args
+    terms = Add.make_args(expand(s))
     s_t = [] # Sum Terms
     o_t = [] # Other Terms
 
     for term in terms:
-        sum_terms, other = sift(Mul.make_args(term),
-            lambda i: isinstance(i, Sum), binary=True)
-        if not sum_terms:
+        if isinstance(term, Mul):
+            other = 1
+            sum_terms = []
+
+            if not term.has(Sum):
+                o_t.append(term)
+                continue
+
+            mul_terms = Mul.make_args(term)
+            for mul_term in mul_terms:
+                if isinstance(mul_term, Sum):
+                    r = mul_term._eval_simplify()
+                    sum_terms.extend(Add.make_args(r))
+                else:
+                    other = other * mul_term
+            if len(sum_terms):
+                #some simplification may have happened
+                #use if so
+                s_t.append(Mul(*sum_terms) * other)
+            else:
+                o_t.append(other)
+        elif isinstance(term, Sum):
+            #as above, we need to turn this into an add list
+            r = term._eval_simplify()
+            s_t.extend(Add.make_args(r))
+        else:
             o_t.append(term)
-            continue
-        other = [Mul(*other)]
-        s_t.append(Mul(*(other + [s._eval_simplify(**kwargs) for s in sum_terms])))
 
     result = Add(sum_combine(s_t), *o_t)
 
@@ -803,29 +766,36 @@ def sum_combine(s_t):
 
 
 def factor_sum(self, limits=None, radical=False, clear=False, fraction=False, sign=True):
-    """Return Sum with constant factors extracted.
+    """Helper function for Sum simplification
 
-    If ``limits`` is specified then ``self`` is the summand; the other
-    keywords are passed to ``factor_terms``.
+       if limits is specified, "self" is the inner part of a sum
 
-    Examples
-    ========
-
-    >>> from sympy import Sum
-    >>> from sympy.abc import x, y
-    >>> from sympy.simplify.simplify import factor_sum
-    >>> s = Sum(x*y, (x, 1, 3))
-    >>> factor_sum(s)
-    y*Sum(x, (x, 1, 3))
-    >>> factor_sum(s.function, s.limits)
-    y*Sum(x, (x, 1, 3))
+       Returns the sum with constant factors brought outside
     """
-    # XXX deprecate in favor of direct call to factor_terms
+    from sympy.core.exprtools import factor_terms
     from sympy.concrete.summations import Sum
-    kwargs = dict(radical=radical, clear=clear,
-        fraction=fraction, sign=sign)
-    expr = Sum(self, *limits) if limits else self
-    return factor_terms(expr, **kwargs)
+
+    result = self.function if limits is None else self
+    limits = self.limits if limits is None else limits
+    #avoid any confusion w/ as_independent
+    if result == 0:
+        return S.Zero
+
+    #get the summation variables
+    sum_vars = set([limit.args[0] for limit in limits])
+
+    #finally we try to factor out any common terms
+    #and remove the from the sum if independent
+    retv = factor_terms(result, radical=radical, clear=clear, fraction=fraction, sign=sign)
+    #avoid doing anything bad
+    if not result.is_commutative:
+        return Sum(result, *limits)
+
+    i, d = retv.as_independent(*sum_vars)
+    if isinstance(retv, Add):
+        return i * Sum(1, *limits) + Sum(d, *limits)
+    else:
+        return i * Sum(d, *limits)
 
 
 def sum_add(self, other, method=0):
