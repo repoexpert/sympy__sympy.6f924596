@@ -2079,13 +2079,6 @@ class LatexPrinter(Printer):
 
     def _print_SeqFormula(self, s):
         dots = object()
-        if len(s.start.free_symbols) > 0 or len(s.stop.free_symbols) > 0:
-            return r"\left\{%s\right\}_{%s=%s}^{%s}" % (
-                self._print(s.formula),
-                self._print(s.variables[0]),
-                self._print(s.start),
-                self._print(s.stop)
-            )
         if s.start is S.NegativeInfinity:
             stop = s.stop
             printset = (dots, s.coeff(stop - 3), s.coeff(stop - 2),
