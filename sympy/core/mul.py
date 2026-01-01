@@ -1438,7 +1438,7 @@ class Mul(Expr, AssocOp):
         return self._eval_pos_neg(1)
 
     def _eval_pos_neg(self, sign):
-        saw_NON = saw_NOT = False
+        saw_NON = False
         for t in self.args:
             if t.is_extended_positive:
                 continue
@@ -1453,21 +1453,9 @@ class Mul(Expr, AssocOp):
                 saw_NON = True
             elif t.is_extended_nonnegative:
                 saw_NON = True
-            # FIXME: is_positive/is_negative is False doesn't take account of
-            # Symbol('x', infinite=True, extended_real=True) which has
-            # e.g. is_positive is False but has uncertain sign.
-            elif t.is_positive is False:
-                sign = -sign
-                if saw_NOT:
-                    return
-                saw_NOT = True
-            elif t.is_negative is False:
-                if saw_NOT:
-                    return
-                saw_NOT = True
             else:
                 return
-        if sign == 1 and saw_NON is False and saw_NOT is False:
+        if sign == 1 and saw_NON is False:
             return True
         if sign < 0:
             return False
