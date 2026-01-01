@@ -329,20 +329,6 @@ class BooleanTrue(BooleanAtom, metaclass=Singleton):
     def negated(self):
         return S.false
 
-    def as_set(self):
-        """
-        Rewrite logic operators and relationals in terms of real sets.
-
-        Examples
-        ========
-
-        >>> from sympy import true
-        >>> true.as_set()
-        UniversalSet
-
-        """
-        return S.UniversalSet
-
 
 class BooleanFalse(BooleanAtom, metaclass=Singleton):
     """
@@ -396,19 +382,6 @@ class BooleanFalse(BooleanAtom, metaclass=Singleton):
     @property
     def negated(self):
         return S.true
-
-    def as_set(self):
-        """
-        Rewrite logic operators and relationals in terms of real sets.
-
-        Examples
-        ========
-
-        >>> from sympy import false
-        >>> false.as_set()
-        EmptySet
-        """
-        return S.EmptySet
 
 
 true = BooleanTrue()
@@ -776,10 +749,6 @@ class And(LatticeOp, BooleanFunction):
         return self._apply_patternbased_simplification(rv, patterns,
                                                        measure, False)
 
-    def _eval_as_set(self):
-        from sympy.sets.sets import Intersection
-        return Intersection(*[arg.as_set() for arg in self.args])
-
     def _eval_rewrite_as_Nor(self, *args, **kwargs):
         return Nor(*[Not(arg) for arg in self.args])
 
@@ -857,10 +826,6 @@ class Or(LatticeOp, BooleanFunction):
             bad.subs(old, new)
         return self.func(*args)
 
-    def _eval_as_set(self):
-        from sympy.sets.sets import Union
-        return Union(*[arg.as_set() for arg in self.args])
-
     def _eval_rewrite_as_Nand(self, *args, **kwargs):
         return Nand(*[Not(arg) for arg in self.args])
 
@@ -931,6 +896,7 @@ class Not(BooleanFunction):
 
     is_Not = True
 
+
     @classmethod
     def eval(cls, arg):
         from sympy import (
@@ -953,20 +919,6 @@ class Not(BooleanFunction):
             return StrictGreaterThan(*arg.args)
         if isinstance(arg, GreaterThan):
             return StrictLessThan(*arg.args)
-
-    def _eval_as_set(self):
-        """
-        Rewrite logic operators and relationals in terms of real sets.
-
-        Examples
-        ========
-
-        >>> from sympy import Not, Symbol
-        >>> x = Symbol('x')
-        >>> Not(x > 0).as_set()
-        Interval(-oo, 0)
-        """
-        return self.args[0].as_set().complement(S.Reals)
 
     def to_nnf(self, simplify=True):
         if is_literal(self):
