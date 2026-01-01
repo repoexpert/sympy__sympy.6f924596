@@ -11,7 +11,7 @@ sympy.stats.frv
 
 from sympy import (Interval, Intersection, symbols, sympify, Dummy, nan,
         Integral, And, Or, Piecewise, cacheit, integrate, oo, Lambda,
-        Basic, S, exp, I, FiniteSet, Ne, Eq, Union, poly, series, factorial,
+        Basic, S, exp, I, Eq, Union, poly, series, factorial,
         lambdify)
 from sympy.core.function import PoleError
 from sympy.functions.special.delta_functions import DiracDelta
@@ -549,10 +549,6 @@ class ContinuousPSpace(PSpace):
 
     def probability(self, condition, **kwargs):
         z = Dummy('z', real=True)
-        cond_inv = False
-        if isinstance(condition, Ne):
-            condition = Eq(condition.args[0], condition.args[1])
-            cond_inv = True
         # Univariate case can be handled by where
         try:
             domain = self.where(condition)
@@ -560,8 +556,8 @@ class ContinuousPSpace(PSpace):
             # Integrate out all other random variables
             pdf = self.compute_density(rv, **kwargs)
             # return S.Zero if `domain` is empty set
-            if domain.set is S.EmptySet or isinstance(domain.set, FiniteSet):
-                return S.Zero if not cond_inv else S.One
+            if domain.set is S.EmptySet:
+                return S.Zero
             if isinstance(domain.set, Union):
                 return sum(
                      Integral(pdf(z), (z, subset), **kwargs) for subset in
@@ -585,8 +581,7 @@ class ContinuousPSpace(PSpace):
                 dens = ContinuousDistributionHandmade(dens, set=self.domain.set)
             # Turn problem into univariate case
             space = SingleContinuousPSpace(z, dens)
-            result = space.probability(condition.__class__(space.value, comp))
-            return result if not cond_inv else S.One - result
+            return space.probability(condition.__class__(space.value, comp))
 
     def where(self, condition):
         rvs = frozenset(random_symbols(condition))
