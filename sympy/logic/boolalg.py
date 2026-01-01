@@ -182,7 +182,6 @@ class BooleanAtom(Boolean):
     Base class of BooleanTrue and BooleanFalse.
     """
     is_Boolean = True
-    is_Atom = True
     _op_priority = 11  # higher than Expr
 
     def simplify(self, *a, **kw):
