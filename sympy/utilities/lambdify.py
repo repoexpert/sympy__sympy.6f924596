@@ -75,9 +75,7 @@ MPMATH_TRANSLATIONS = {
     "Shi": "shi",
     "Chi": "chi",
     "Si": "si",
-    "Ci": "ci",
-    "RisingFactorial": "rf",
-    "FallingFactorial": "ff",
+    "Ci": "ci"
 }
 
 NUMPY_TRANSLATIONS = {}  # type: Dict[str, str]
