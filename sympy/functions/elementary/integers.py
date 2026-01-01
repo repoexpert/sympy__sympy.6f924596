@@ -25,7 +25,7 @@ class RoundFunction(Function):
         if v is not None:
             return v
 
-        if arg.is_integer or arg.is_finite is False:
+        if arg.is_integer:
             return arg
         if arg.is_imaginary or (S.ImaginaryUnit*arg).is_real:
             i = im(arg)
