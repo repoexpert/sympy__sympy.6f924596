@@ -208,8 +208,10 @@ def cbrt(arg, evaluate=None):
     return Pow(arg, Rational(1, 3), evaluate=evaluate)
 
 
-def root(arg, n, k=0, evaluate=None):
-    r"""Returns the *k*-th *n*-th root of ``arg``.
+def root(arg, n, evaluate=None):
+    """The n-th root function (a shortcut for ``arg**(1/n)``)
+
+    root(x, n) -> Returns the principal n-th root of x.
 
     Parameters
     ==========
@@ -241,24 +243,19 @@ def root(arg, n, k=0, evaluate=None):
     >>> root(x, -Rational(2, 3))
     x**(-3/2)
 
-    To get the k-th n-th root, specify k:
-
-    >>> root(-2, 3, 2)
-    -(-1)**(2/3)*2**(1/3)
-
     To get all n n-th roots you can use the rootof function.
     The following examples show the roots of unity for n
     equal 2, 3 and 4:
 
     >>> from sympy import rootof
 
-    >>> [rootof(x**2 - 1, i) for i in range(2)]
+    >>> [rootof(x**2 - 1, i) for i in (0,1)]
     [-1, 1]
 
-    >>> [rootof(x**3 - 1,i) for i in range(3)]
+    >>> [rootof(x**3 - 1,i) for i in (0,1,2)]
     [1, -1/2 - sqrt(3)*I/2, -1/2 + sqrt(3)*I/2]
 
-    >>> [rootof(x**4 - 1,i) for i in range(4)]
+    >>> [rootof(x**4 - 1,i) for i in (0,1,2,3)]
     [-1, 1, -I, I]
 
     SymPy, like other symbolic algebra systems, returns the
@@ -270,19 +267,13 @@ def root(arg, n, k=0, evaluate=None):
     >>> root(-8, 3)
     2*(-1)**(1/3)
 
-    The real_root function can be used to either make the principal
-    result real (or simply to return the real root directly):
+    The real_root function can be used to either make such a result
+    real or simply to return the real root in the first place:
 
     >>> from sympy import real_root
     >>> real_root(_)
     -2
     >>> real_root(-32, 5)
-    -2
-
-    Alternatively, the n//2-th n-th root of a negative number can be
-    computed with root:
-
-    >>> root(-32, 5, 5//2)
     -2
 
     See Also
@@ -303,12 +294,10 @@ def root(arg, n, k=0, evaluate=None):
 
     """
     n = sympify(n)
-    if k:
-        return Mul(Pow(arg, S.One/n, evaluate=evaluate), S.NegativeOne**(2*k/n), evaluate=evaluate)
     return Pow(arg, 1/n, evaluate=evaluate)
 
 
-def real_root(arg, n=None, evaluate=None):
+def real_root(arg, n=None):
     """Return the real *n*'th-root of *arg* if possible.
 
     Parameters
@@ -317,9 +306,6 @@ def real_root(arg, n=None, evaluate=None):
     n : int or None, optional
         If *n* is ``None``, then all instances of
         ``(-n)**(1/odd)`` will be changed to ``-n**(1/odd)``.
-        This will only create a real root of a principal root.
-        The presence of other factors may cause the result to not be
-        real.
 
     evaluate : bool, optional
         The parameter determines if the expression should be evaluated.
@@ -338,14 +324,6 @@ def real_root(arg, n=None, evaluate=None):
     >>> real_root(_)
     -2
 
-    If one creates a non-principal root and applies real_root, the
-    result will not be real (so use with caution):
-
-    >>> root(-8, 3, 2)
-    -2*(-1)**(2/3)
-    >>> real_root(_)
-    -2*(-1)**(2/3)
-
     See Also
     ========
 
@@ -353,14 +331,11 @@ def real_root(arg, n=None, evaluate=None):
     sympy.core.power.integer_nthroot
     root, sqrt
     """
-    from sympy.functions.elementary.complexes import Abs, im, sign
-    from sympy.functions.elementary.piecewise import Piecewise
     if n is not None:
-        return Piecewise(
-            (root(arg, n, evaluate=evaluate), Or(Eq(n, S.One), Eq(n, S.NegativeOne))),
-            (Mul(sign(arg), root(Abs(arg), n, evaluate=evaluate), evaluate=evaluate),
-            And(Eq(im(arg), S.Zero), Eq(Mod(n, 2), S.One))),
-            (root(arg, n, evaluate=evaluate), True))
+        n = as_int(n)
+        rv = Pow(arg, Rational(1, n))
+        if n % 2 == 0:
+            return rv
     rv = sympify(arg)
     n1pow = Transform(lambda x: -(-x.base)**x.exp,
                       lambda x:
