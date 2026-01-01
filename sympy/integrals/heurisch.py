@@ -288,8 +288,7 @@ class DiffCache:
         return cache[f]
 
 def heurisch(f, x, rewrite=False, hints=None, mappings=None, retries=3,
-             degree_offset=0, unnecessary_permutations=None,
-             _try_heurisch=None):
+             unnecessary_permutations=None, _try_heurisch=None):
     """
     Compute indefinite integral using heuristic Risch algorithm.
 
@@ -599,9 +598,9 @@ def heurisch(f, x, rewrite=False, hints=None, mappings=None, retries=3,
     A, B = _exponent(f), a + max(b, c)
 
     if A > 1 and B > 1:
-        monoms = tuple(ordered(itermonomials(V, A + B - 1 + degree_offset)))
+        monoms = tuple(ordered(itermonomials(V, A + B - 1)))
     else:
-        monoms = tuple(ordered(itermonomials(V, A + B + degree_offset)))
+        monoms = tuple(ordered(itermonomials(V, A + B)))
 
     poly_coeffs = _symbols('A', len(monoms))
 
