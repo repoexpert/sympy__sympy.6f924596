@@ -31,7 +31,6 @@ from sympy.geometry.exceptions import GeometryError
 from sympy.geometry.util import intersection
 from sympy.logic.boolalg import And
 from sympy.matrices import Matrix
-from sympy.sets import Intersection
 from sympy.simplify.simplify import simplify
 from sympy.solvers.solveset import linear_coeffs
 from sympy.utilities.exceptions import SymPyDeprecationWarning
@@ -308,8 +307,18 @@ class LinearEntity(GeometrySet):
         Returns
         =======
 
-        True : if the set of linear entities intersect in one point
+        True : if the set of linear entities are concurrent,
         False : otherwise.
+
+        Notes
+        =====
+
+        Simply take the first two lines and find their intersection.
+        If there is no intersection, then the first two lines were
+        parallel and had no intersection so concurrency is impossible
+        amongst the whole set. Otherwise, check to see if the
+        intersection point of the first two lines is a member on
+        the rest of the lines. If so, the lines are concurrent.
 
         See Also
         ========
@@ -339,10 +348,24 @@ class LinearEntity(GeometrySet):
         False
 
         """
-        common_points = Intersection(*lines)
-        if common_points.is_FiniteSet and len(common_points) == 1:
+        # Concurrency requires intersection at a single point; One linear
+        # entity cannot be concurrent.
+        if len(lines) <= 1:
+            return False
+
+        try:
+            # Get the intersection (if parallel)
+            p = lines[0].intersection(lines[1])
+            if len(p) == 0:
+                return False
+
+            # Make sure the intersection is on every linear entity
+            for line in lines[2:]:
+                if p[0] not in line:
+                    return False
             return True
-        return False
+        except AttributeError:
+            return False
 
     def contains(self, other):
         """Subclasses should implement this method and should return
@@ -859,7 +882,7 @@ class LinearEntity(GeometrySet):
             return p
         l = self.perpendicular_line(p)
         # The intersection should be unique, so unpack the singleton
-        p2, = Intersection(Line(self.p1, self.p2), l)
+        p2, = intersection(Line(self.p1, self.p2), l)
 
         return Segment(p, p2)
 
@@ -961,7 +984,7 @@ class LinearEntity(GeometrySet):
             if p1 == p2:
                 return p1
             projected = other.__class__(p1, p2)
-            projected = Intersection(self, projected)
+            projected = intersection(self, projected)
             # if we happen to have intersected in only a point, return that
             if projected.is_FiniteSet and len(projected) == 1:
                 # projected is a set of size 1, so unpack it in `a`

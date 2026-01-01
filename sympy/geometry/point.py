@@ -220,7 +220,7 @@ class Point(GeometryEntity):
         return Point(coords, evaluate=False)
 
     def __contains__(self, item):
-        return item in self.args
+        return item == self
 
     def __truediv__(self, divisor):
         """Divide point's coordinates by a factor."""
@@ -453,11 +453,6 @@ class Point(GeometryEntity):
         where the coordinates are evaluated as floating point numbers to
         the precision indicated (default=15).
 
-        Parameters
-        ==========
-
-        prec : int
-
         Returns
         =======
 
@@ -478,7 +473,7 @@ class Point(GeometryEntity):
         return Point(*coords, evaluate=False)
 
     def intersection(self, other):
-        """The intersection between this point and another GeometryEntity.
+        """The intersection between this point and another point.
 
         Parameters
         ==========
