@@ -1941,15 +1941,9 @@ def as_f_sign_1(e):
         return gcd, a, n2
 
 
-def _osborne(e, d):
+def _osborne(e):
     """Replace all hyperbolic functions with trig functions using
     the Osborne rule.
-
-    Notes
-    =====
-
-    ``d`` is a dummy variable to prevent automatic evaluation
-    of trigonometric/hyperbolic functions.
 
 
     References
@@ -1961,35 +1955,27 @@ def _osborne(e, d):
     def f(rv):
         if not isinstance(rv, HyperbolicFunction):
             return rv
-        a = rv.args[0]
-        a = a*d if not a.is_Add else Add._from_args([i*d for i in a.args])
         if isinstance(rv, sinh):
-            return I*sin(a)
+            return I*sin(rv.args[0])
         elif isinstance(rv, cosh):
-            return cos(a)
+            return cos(rv.args[0])
         elif isinstance(rv, tanh):
-            return I*tan(a)
+            return I*tan(rv.args[0])
         elif isinstance(rv, coth):
-            return cot(a)/I
+            return cot(rv.args[0])/I
         elif isinstance(rv, sech):
-            return sec(a)
+            return sec(rv.args[0])
         elif isinstance(rv, csch):
-            return csc(a)/I
+            return csc(rv.args[0])/I
         else:
             raise NotImplementedError('unhandled %s' % rv.func)
 
     return bottom_up(e, f)
 
 
-def _osbornei(e, d):
+def _osbornei(e):
     """Replace all trig functions with hyperbolic functions using
     the Osborne rule.
-
-    Notes
-    =====
-
-    ``d`` is a dummy variable to prevent automatic evaluation
-    of trigonometric/hyperbolic functions.
 
     References
     ==========
@@ -2000,20 +1986,18 @@ def _osbornei(e, d):
     def f(rv):
         if not isinstance(rv, TrigonometricFunction):
             return rv
-        const, x = rv.args[0].as_independent(d, as_Add=True)
-        a = x.xreplace({d: S.One}) + const*I
         if isinstance(rv, sin):
-            return sinh(a)/I
+            return sinh(rv.args[0])/I
         elif isinstance(rv, cos):
-            return cosh(a)
+            return cosh(rv.args[0])
         elif isinstance(rv, tan):
-            return tanh(a)/I
+            return tanh(rv.args[0])/I
         elif isinstance(rv, cot):
-            return coth(a)*I
+            return coth(rv.args[0])*I
         elif isinstance(rv, sec):
-            return sech(a)
+            return 1/cosh(rv.args[0])
         elif isinstance(rv, csc):
-            return csch(a)*I
+            return I/sinh(rv.args[0])
         else:
             raise NotImplementedError('unhandled %s' % rv.func)
 
@@ -2047,9 +2031,8 @@ def hyper_as_trig(rv):
     .. [1] https://en.wikipedia.org/wiki/Hyperbolic_function
     """
     from sympy.simplify.simplify import signsimp
-    from sympy.simplify.radsimp import collect
 
-    # mask off trig functions
+    # mask of trig functions
     trigs = rv.atoms(TrigonometricFunction)
     reps = [(t, Dummy()) for t in trigs]
     masked = rv.xreplace(dict(reps))
@@ -2057,10 +2040,8 @@ def hyper_as_trig(rv):
     # get inversion substitutions in place
     reps = [(v, k) for k, v in reps]
 
-    d = Dummy()
-
-    return _osborne(masked, d), lambda x: collect(signsimp(
-        _osbornei(x, d).xreplace(dict(reps))), S.ImaginaryUnit)
+    return _osborne(masked), lambda x: signsimp(
+        _osbornei(x).xreplace(dict(reps)))
 
 
 def sincos_to_sum(expr):
