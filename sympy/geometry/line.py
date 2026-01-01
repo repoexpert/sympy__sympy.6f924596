@@ -41,6 +41,8 @@ from .entity import GeometryEntity, GeometrySet
 from .point import Point, Point3D
 
 
+
+
 class LinearEntity(GeometrySet):
     """A base class for all linear entities (Line, Ray and Segment)
     in n-dimensional Euclidean space.
@@ -106,35 +108,6 @@ class LinearEntity(GeometrySet):
 
     @property
     def ambient_dimension(self):
-        """A property method that returns the dimension of LinearEntity
-        object.
-
-        Parameters
-        ==========
-
-        p1 : LinearEntity
-
-        Returns
-        =======
-
-        dimension : integer
-
-        Examples
-        ========
-
-        >>> from sympy import Point, Line
-        >>> p1, p2 = Point(0, 0), Point(1, 1)
-        >>> l1 = Line(p1, p2)
-        >>> l1.ambient_dimension
-        2
-
-        >>> from sympy import Point, Line
-        >>> p1, p2 = Point(0, 0, 0), Point(1, 1, 1)
-        >>> l1 = Line(p1, p2)
-        >>> l1.ambient_dimension
-        3
-
-        """
         return len(self.p1)
 
     def angle_between(l1, l2):
@@ -283,14 +256,12 @@ class LinearEntity(GeometrySet):
         Point3D(4*t + 1, 3*t, t)
 
         """
-        t = _symbol(parameter, real=True)
+        t = _symbol(parameter)
         if t.name in (f.name for f in self.free_symbols):
-            raise ValueError(filldedent('''
-                Symbol %s already appears in object
-                and cannot be used as a parameter.
-                ''' % t.name))
+            raise ValueError('Symbol %s already appears in object '
+            'and cannot be used as a parameter.' % t.name)
         # multiply on the right so the variable gets
-        # combined with the coordinates of the point
+        # combined witht he coordinates of the point
         return self.p1 + (self.p2 - self.p1)*t
 
     @staticmethod
@@ -522,8 +493,8 @@ class LinearEntity(GeometrySet):
                 m_rref, pivots = m.col_insert(2, v).rref(simplify=True)
                 # rank == 2 ensures we have 2 pivots, but let's check anyway
                 if len(pivots) != 2:
-                    raise GeometryError("Failed when solving Mx=b when M={} and b={}".format(m, v))
-                coeff = m_rref[0, 2]
+                    raise GeometryError("Failed when solving Mx=b when M={} and b={}".format(m,v))
+                coeff = m_rref[0,2]
                 line_intersection = l1.direction*coeff + self.p1
 
                 # if we're both lines, we can skip a containment check
@@ -1116,6 +1087,7 @@ class Line(LinearEntity):
     Examples
     ========
 
+    >>> import sympy
     >>> from sympy import Point, Eq
     >>> from sympy.geometry import Line, Segment
     >>> from sympy.abc import x, y, a, b
@@ -1303,7 +1275,7 @@ class Line(LinearEntity):
         [t, -5, 5]
 
         """
-        t = _symbol(parameter, real=True)
+        t = _symbol(parameter)
         return [t, -5, 5]
 
 
@@ -1342,6 +1314,7 @@ class Ray(LinearEntity):
     Examples
     ========
 
+    >>> import sympy
     >>> from sympy import Point, pi
     >>> from sympy.geometry import Ray
     >>> r = Ray(Point(2, 3), Point(3, 5))
@@ -1432,11 +1405,11 @@ class Ray(LinearEntity):
                 # if we're in the direction of the ray, our
                 # direction vector dot the ray's direction vector
                 # should be non-negative
-                return bool((self.p2 - self.p1).dot(other - self.p1) >= S.Zero)
+                return bool( (self.p2 - self.p1).dot(other - self.p1) >= S.Zero )
             return False
         elif isinstance(other, Ray):
             if Point.is_collinear(self.p1, self.p2, other.p1, other.p2):
-                return bool((self.p2 - self.p1).dot(other.p2 - other.p1) > S.Zero)
+                return bool( (self.p2 - self.p1).dot(other.p2 - other.p1) > S.Zero )
             return False
         elif isinstance(other, Segment):
             return other.p1 in self and other.p2 in self
@@ -1510,13 +1483,13 @@ class Ray(LinearEntity):
         Examples
         ========
 
-        >>> from sympy import Ray, pi
+        >>> from sympy import Point, Ray, pi
         >>> r = Ray((0, 0), angle=pi/4)
         >>> r.plot_interval()
         [t, 0, 10]
 
         """
-        t = _symbol(parameter, real=True)
+        t = _symbol(parameter)
         return [t, 0, 10]
 
     @property
@@ -1546,7 +1519,7 @@ class Ray(LinearEntity):
 
 
 class Segment(LinearEntity):
-    """A line segment in space.
+    """An undirected line segment in space.
 
     Parameters
     ==========
@@ -1577,6 +1550,7 @@ class Segment(LinearEntity):
     Examples
     ========
 
+    >>> import sympy
     >>> from sympy import Point
     >>> from sympy.geometry import Segment
     >>> Segment((1, 0), (1, 1)) # tuples are interpreted as pts
@@ -1836,7 +1810,7 @@ class Segment(LinearEntity):
         [t, 0, 1]
 
         """
-        t = _symbol(parameter, real=True)
+        t = _symbol(parameter)
         return [t, 0, 1]
 
 
@@ -1968,7 +1942,9 @@ class Line2D(LinearEntity2D, Line):
     Examples
     ========
 
+    >>> import sympy
     >>> from sympy import Point
+    >>> from sympy.abc import L
     >>> from sympy.geometry import Line, Segment
     >>> L = Line(Point(2,3), Point(3,5))
     >>> L
@@ -2002,10 +1978,8 @@ class Line2D(LinearEntity2D, Line):
             try:
                 p2 = Point(pt, dim=2)
             except (NotImplementedError, TypeError, ValueError):
-                raise ValueError(filldedent('''
-                    The 2nd argument was not a valid Point.
-                    If it was a slope, enter it with keyword "slope".
-                    '''))
+                raise ValueError('The 2nd argument was not a valid Point. '
+                'If it was a slope, enter it with keyword "slope".')
         elif slope is not None and pt is None:
             slope = sympify(slope)
             if slope.is_finite is False:
@@ -2076,9 +2050,9 @@ class Line2D(LinearEntity2D, Line):
         elif p1.y == p2.y:
             return (S.Zero, S.One, -p1.y)
         return tuple([simplify(i) for i in
-                      (self.p1.y - self.p2.y,
-                       self.p2.x - self.p1.x,
-                       self.p1.x*self.p2.y - self.p1.y*self.p2.x)])
+               (self.p1.y - self.p2.y,
+                self.p2.x - self.p1.x,
+                self.p1.x*self.p2.y - self.p1.y*self.p2.x)])
 
     def equation(self, x='x', y='y'):
         """The equation of the line: ax + by + c.
@@ -2152,6 +2126,7 @@ class Ray2D(LinearEntity2D, Ray):
     Examples
     ========
 
+    >>> import sympy
     >>> from sympy import Point, pi
     >>> from sympy.geometry import Ray
     >>> r = Ray(Point(2, 3), Point(3, 5))
@@ -2327,7 +2302,7 @@ class Ray2D(LinearEntity2D, Ray):
 
 
 class Segment2D(LinearEntity2D, Segment):
-    """A line segment in 2D space.
+    """An undirected line segment in 2D space.
 
     Parameters
     ==========
@@ -2349,6 +2324,7 @@ class Segment2D(LinearEntity2D, Segment):
     Examples
     ========
 
+    >>> import sympy
     >>> from sympy import Point
     >>> from sympy.geometry import Segment
     >>> Segment((1, 0), (1, 1)) # tuples are interpreted as pts
@@ -2494,6 +2470,7 @@ class Line3D(LinearEntity3D, Line):
     Examples
     ========
 
+    >>> import sympy
     >>> from sympy import Point3D
     >>> from sympy.geometry import Line3D
     >>> L = Line3D(Point3D(2, 3, 4), Point3D(3, 5, 1))
@@ -2516,7 +2493,7 @@ class Line3D(LinearEntity3D, Line):
                          p1.z + direction_ratio[2])
         else:
             raise ValueError('A 2nd Point or keyword "direction_ratio" must '
-                             'be used.')
+            'be used.')
 
         return LinearEntity3D.__new__(cls, p1, pt, **kwargs)
 
@@ -2601,7 +2578,8 @@ class Ray3D(LinearEntity3D, Ray):
     Examples
     ========
 
-    >>> from sympy import Point3D
+    >>> import sympy
+    >>> from sympy import Point3D, pi
     >>> from sympy.geometry import Ray3D
     >>> r = Ray3D(Point3D(2, 3, 4), Point3D(3, 5, 0))
     >>> r
@@ -2618,8 +2596,8 @@ class Ray3D(LinearEntity3D, Ray):
     [1, 2, -4]
 
     """
+
     def __new__(cls, p1, pt=None, direction_ratio=[], **kwargs):
-        from sympy.utilities.misc import filldedent
         if isinstance(p1, LinearEntity3D):
             if pt is not None:
                 raise ValueError('If p1 is a LinearEntity, pt must be None')
@@ -2632,9 +2610,8 @@ class Ray3D(LinearEntity3D, Ray):
             pt = Point3D(p1.x + direction_ratio[0], p1.y + direction_ratio[1],
                          p1.z + direction_ratio[2])
         else:
-            raise ValueError(filldedent('''
-                A 2nd Point or keyword "direction_ratio" must be used.
-            '''))
+            raise ValueError('A 2nd Point or keyword "direction_ratio" must'
+            'be used.')
 
         return LinearEntity3D.__new__(cls, p1, pt, **kwargs)
 
@@ -2738,7 +2715,7 @@ class Ray3D(LinearEntity3D, Ray):
 
 
 class Segment3D(LinearEntity3D, Segment):
-    """A line segment in a 3D space.
+    """A undirected line segment in a 3D space.
 
     Parameters
     ==========
@@ -2760,6 +2737,7 @@ class Segment3D(LinearEntity3D, Segment):
     Examples
     ========
 
+    >>> import sympy
     >>> from sympy import Point3D
     >>> from sympy.geometry import Segment3D
     >>> Segment3D((1, 0, 0), (1, 1, 1)) # tuples are interpreted as pts
