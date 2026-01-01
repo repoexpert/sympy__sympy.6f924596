@@ -26,8 +26,6 @@ from .compatibility import SYMPY_INTS
 from .sympify import sympify
 from .singleton import S
 
-from sympy.utilities.iterables import is_sequence
-
 LG10 = math.log(10, 2)
 rnd = round_nearest
 
@@ -1390,8 +1388,7 @@ class EvalfMixin:
 
         subs : dict, optional
             Substitute numerical values for symbols, e.g.
-            ``subs={x:3, y:1+pi}``. The substitutions must be given as a
-            dictionary.
+            ``subs={x:3, y:1+pi}``.
 
         maxn : int, optional
             Allow a maximum temporary working precision of maxn digits.
@@ -1447,10 +1444,6 @@ class EvalfMixin:
         1.00000000000000
         """
         from sympy import Float, Number
-        n = n if n is not None else 15
-
-        if subs and is_sequence(subs):
-            raise TypeError('subs must be given as a dictionary')
 
         # for sake of sage that doesn't like evalf(1)
         if n == 1 and isinstance(self, Number):

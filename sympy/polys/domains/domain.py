@@ -549,9 +549,12 @@ class Domain:
         """Returns square root of ``a``. """
         raise NotImplementedError
 
-    def evalf(self, a, prec=None, **options):
+    def evalf(self, a, prec=None, **args):
         """Returns numerical approximation of ``a``. """
-        return self.to_sympy(a).evalf(prec, **options)
+        if prec is None:
+            return self.to_sympy(a).evalf(**args)
+        else:
+            return self.to_sympy(a).evalf(prec, **args)
 
     n = evalf
 

@@ -1806,6 +1806,15 @@ class MatrixBase(MatrixDeprecated,
         else:
             return divmod(a2idx_(key, len(self)), self.cols)
 
+    def evalf(self, prec=None, **options):
+        """Apply evalf() to each element of self."""
+        if prec is None:
+            return self.applyfunc(lambda i: i.evalf(**options))
+        else:
+            return self.applyfunc(lambda i: i.evalf(prec, **options))
+
+    n = evalf
+
     def normalized(self, iszerofunc=_iszero):
         """Return the normalized version of ``self``.
 

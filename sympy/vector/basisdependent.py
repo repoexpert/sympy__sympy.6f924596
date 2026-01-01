@@ -54,7 +54,7 @@ class BasisDependent(Expr):
     def __rtruediv__(self, other):
         return TypeError("Invalid divisor for division")
 
-    def evalf(self, n=15, subs=None, maxn=100, chop=False, strict=False, quad=None, verbose=False):
+    def evalf(self, *args):
         """
         Implements the SymPy evalf routine for this quantity.
 
@@ -62,16 +62,12 @@ class BasisDependent(Expr):
         =====================
 
         """
-        options = {'subs':subs, 'maxn':maxn, 'chop':chop, 'strict':strict,
-                'quad':quad, 'verbose':verbose}
         vec = self.zero
         for k, v in self.components.items():
-            vec += v.evalf(n, **options) * k
+            vec += v.evalf(*args) * k
         return vec
 
     evalf.__doc__ += Expr.evalf.__doc__  # type: ignore
-
-    n = evalf
 
     def simplify(self, **kwargs):
         """
