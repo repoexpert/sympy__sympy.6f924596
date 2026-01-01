@@ -1,4 +1,4 @@
-from random import randrange, choice
+from random import randint, choice
 from math import log
 from sympy.ntheory import primefactors
 from sympy import multiplicity, factorint, Symbol
@@ -3368,7 +3368,7 @@ class PermutationGroup(Basic):
     def random(self, af=False):
         """Return a random group element
         """
-        rank = randrange(self.order())
+        rank = randint(0, self.order())
         return self.coset_unrank(rank, af)
 
     def random_pr(self, gen_count=11, iterations=50, _random_prec=None):
