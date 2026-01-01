@@ -6,7 +6,7 @@ from typing import Any, Dict
 
 import itertools
 
-from sympy.core import Add, Float, Mod, Mul, Number, S, Symbol
+from sympy.core import Add, Float, Mul, Number, S, Symbol
 from sympy.core.alphabets import greeks
 from sympy.core.containers import Tuple
 from sympy.core.function import _coeff_isneg, AppliedUndef, Derivative
@@ -317,8 +317,6 @@ class LatexPrinter(Printer):
             return True
         if expr.is_Piecewise:
             return True
-        if any([expr.has(x) for x in (Mod,)]):
-            return True
         if (not last and
                 any([expr.has(x) for x in (Integral, Product, Sum)])):
             return True
@@ -332,8 +330,6 @@ class LatexPrinter(Printer):
         things.
         """
         if expr.is_Relational:
-            return True
-        if any([expr.has(x) for x in (Mod,)]):
             return True
         if expr.is_Add:
             return True
@@ -1687,16 +1683,6 @@ class LatexPrinter(Printer):
             return '- ' + ' '.join(map(parens, args))
         else:
             return ' '.join(map(parens, args))
-
-    def _print_Mod(self, expr, exp=None):
-        if exp is not None:
-            return r'\left(%s\bmod{%s}\right)^{%s}' % \
-                (self.parenthesize(expr.args[0], PRECEDENCE['Mul'],
-                                   strict=True), self._print(expr.args[1]),
-                 exp)
-        return r'%s\bmod{%s}' % (self.parenthesize(expr.args[0],
-                                 PRECEDENCE['Mul'], strict=True),
-                                 self._print(expr.args[1]))
 
     def _print_HadamardProduct(self, expr):
         args = expr.args
