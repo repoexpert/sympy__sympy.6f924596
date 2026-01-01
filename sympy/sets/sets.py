@@ -354,6 +354,7 @@ class Set(Basic):
         ========
 
         >>> from sympy import Interval
+
         >>> Interval(0, 0.5).is_subset(Interval(0, 1))
         True
         >>> Interval(0, 1).is_subset(Interval(0, 1, left_open=True))
@@ -410,25 +411,6 @@ class Set(Basic):
         """
         return self.is_subset(other)
 
-    def is_proper_subset(self, other):
-        """
-        Returns True if ``self`` is a proper subset of ``other``.
-
-        Examples
-        ========
-
-        >>> from sympy import Interval
-        >>> Interval(0, 0.5).is_proper_subset(Interval(0, 1))
-        True
-        >>> Interval(0, 1).is_proper_subset(Interval(0, 1))
-        False
-
-        """
-        if isinstance(other, Set):
-            return self != other and self.is_subset(other)
-        else:
-            raise ValueError("Unknown argument '%s'" % other)
-
     def is_superset(self, other):
         """
         Returns True if ``self`` is a superset of ``other``.
@@ -437,6 +419,7 @@ class Set(Basic):
         ========
 
         >>> from sympy import Interval
+
         >>> Interval(0, 0.5).is_superset(Interval(0, 1))
         False
         >>> Interval(0, 1).is_superset(Interval(0, 1, left_open=True))
@@ -455,28 +438,8 @@ class Set(Basic):
         """
         return self.is_superset(other)
 
-    def is_proper_superset(self, other):
-        """
-        Returns True if ``self`` is a proper superset of ``other``.
-
-        Examples
-        ========
-
-        >>> from sympy import Interval
-        >>> Interval(0, 1).is_proper_superset(Interval(0, 0.5))
-        True
-        >>> Interval(0, 1).is_proper_superset(Interval(0, 1))
-        False
-
-        """
-        if isinstance(other, Set):
-            return self != other and self.is_superset(other)
-        else:
-            raise ValueError("Unknown argument '%s'" % other)
-
     def _eval_powerset(self):
-        from .powerset import PowerSet
-        return PowerSet(self)
+        raise NotImplementedError('Power set not defined for: %s' % self.func)
 
     def powerset(self):
         """
@@ -1939,9 +1902,7 @@ class FiniteSet(Set, EvalfMixin):
         return other.is_subset(self)
 
     def __gt__(self, other):
-        if not isinstance(other, Set):
-            raise TypeError("Invalid comparison of set with %s" % func_name(other))
-        return self.is_proper_superset(other)
+        return self != other and self >= other
 
     def __le__(self, other):
         if not isinstance(other, Set):
@@ -1949,9 +1910,7 @@ class FiniteSet(Set, EvalfMixin):
         return self.is_subset(other)
 
     def __lt__(self, other):
-        if not isinstance(other, Set):
-            raise TypeError("Invalid comparison of set with %s" % func_name(other))
-        return self.is_proper_subset(other)
+        return self != other and other >= self
 
 
 converter[set] = lambda x: FiniteSet(*x)
