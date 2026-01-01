@@ -5,10 +5,9 @@ from sympy.core.function import Function, ArgumentIndexError
 from sympy.core.logic import fuzzy_or, fuzzy_not
 from sympy.core.power import Pow
 from sympy.functions.combinatorial.factorials import factorial
-from sympy.functions.elementary.trigonometric import sin, cos, csc, cot
+from sympy.functions.elementary.trigonometric import sin, cos
 from sympy.functions.elementary.complexes import Abs
 from sympy.functions.elementary.miscellaneous import sqrt, root
-from sympy.functions.elementary.complexes import re, im
 from sympy.functions.special.gamma_functions import gamma
 from sympy.functions.special.hyper import hyper
 from sympy.polys.orthopolys import spherical_bessel_fn as fn
@@ -59,13 +58,8 @@ class BesselBase(Function):
     def fdiff(self, argindex=2):
         if argindex != 2:
             raise ArgumentIndexError(self, argindex)
-        return (self._b/2 * self.__class__(self.order - 1, self.argument) -
-                self._a/2 * self.__class__(self.order + 1, self.argument))
-
-    def _eval_conjugate(self):
-        z = self.argument
-        if z.is_extended_negative is False:
-            return self.__class__(self.order.conjugate(), z.conjugate())
+        return self._b/2 * self.__class__(self.order - 1, self.argument) \
+            - self._a/2 * self.__class__(self.order + 1, self.argument) \
 
     def _eval_is_meromorphic(self, x, a):
         nu, z = self.order, self.argument
@@ -79,17 +73,6 @@ class BesselBase(Function):
             if isinstance(self, (besselj, besseli, hn1, hn2, jn, yn)) or not nu.is_zero:
                 return fuzzy_not(z0.is_infinite)
         return fuzzy_not(fuzzy_or([z0.is_zero, z0.is_infinite]))
-
-    def _eval_expand_func(self, **hints):
-        nu, z, f = self.order, self.argument, self.__class__
-        if nu.is_extended_real:
-            if (nu - 1).is_extended_positive:
-                return (-self._a*self._b*f(nu - 2, z)._eval_expand_func() +
-                        2*self._a*(nu - 1)*f(nu - 1, z)._eval_expand_func()/z)
-            elif (nu + 1).is_extended_negative:
-                return (2*self._b*(nu + 1)*f(nu + 1, z)._eval_expand_func()/z -
-                        self._a*self._b*f(nu + 2, z)._eval_expand_func())
-        return self
 
     def _eval_simplify(self, **kwargs):
         from sympy.simplify.simplify import besselsimp
@@ -152,45 +135,34 @@ class besselj(BesselBase):
 
     bessely, besseli, besselk
 
+
     References
     ==========
 
-    .. [1] Abramowitz, Milton; Stegun, Irene A., eds. (1965), "Chapter 9",
-           Handbook of Mathematical Functions with Formulas, Graphs, and
-           Mathematical Tables
-    .. [2] Luke, Y. L. (1969), The Special Functions and Their
-           Approximations, Volume 1
-    .. [3] https://en.wikipedia.org/wiki/Bessel_function
-    .. [4] http://functions.wolfram.com/Bessel-TypeFunctions/BesselJ/
-
+    - Abramowitz, Milton; Stegun, Irene A., eds. (1965), "Chapter 9",
+      Handbook of Mathematical Functions with Formulas, Graphs, and Mathematical
+      Tables
+    - Luke, Y. L. (1969), The Special Functions and Their Approximations,
+      Volume 1
+    - http://en.wikipedia.org/wiki/Bessel_function
     """
 
     _a = S.One
     _b = S.One
 
+    def _eval_rewrite_as_jn(self, nu, z, expand=False):
+        jn_part = jn(nu - S('1/2'), self.argument)
+        if expand:
+            jn_part = jn_part._eval_expand_func()
+        return sqrt(2*z/pi) * jn_part
+
     @classmethod
     def eval(cls, nu, z):
-        if z.is_zero:
-            if nu.is_zero:
-                return S.One
-            elif (nu.is_integer and nu.is_zero is False) or re(nu).is_positive:
-                return S.Zero
-            elif re(nu).is_negative and not (nu.is_integer is True):
-                return S.ComplexInfinity
-            elif nu.is_imaginary:
-                return S.NaN
-        if z is S.Infinity or (z is S.NegativeInfinity):
-            return S.Zero
-
-        if z.could_extract_minus_sign():
-            return (z)**nu*(-z)**(-nu)*besselj(nu, -z)
-        if nu.is_integer:
-            if nu.could_extract_minus_sign():
-                return S.NegativeOne**(-nu)*besselj(-nu, z)
-            newz = z.extract_multiplicatively(I)
-            if newz:  # NOTE we don't want to change the function if z==0
-                return I**(nu)*besseli(nu, newz)
-
+        if nu.is_Integer:
+            if nu < 0:
+                return S(-1)**nu*besselj(-nu, z)
+            if z.could_extract_minus_sign():
+                return S(-1)**nu*besselj(nu, -z)
         # branch handling:
         from sympy import unpolarify, exp
         if nu.is_integer:
@@ -205,16 +177,14 @@ class besselj(BesselBase):
         if nu != nnu:
             return besselj(nnu, z)
 
+    def _eval_expand_func(self, **hints):
+        if self.order.is_Rational and self.order.q == 2:
+            return self._eval_rewrite_as_jn(*self.args, **{'expand': True})
+        return self
+
     def _eval_rewrite_as_besseli(self, nu, z, **kwargs):
         from sympy import polar_lift, exp
         return exp(I*pi*nu/2)*besseli(nu, polar_lift(-I)*z)
-
-    def _eval_rewrite_as_bessely(self, nu, z, **kwargs):
-        if nu.is_integer is False:
-            return csc(pi*nu)*bessely(-nu, z) - cot(pi*nu)*bessely(nu, z)
-
-    def _eval_rewrite_as_jn(self, nu, z, **kwargs):
-        return sqrt(2*z/pi)*jn(nu - S.Half, self.argument)
 
     def _eval_is_extended_real(self):
         nu, z = self.args
@@ -260,43 +230,27 @@ class bessely(BesselBase):
 
     besselj, besseli, besselk
 
-    References
-    ==========
-
-    .. [1] http://functions.wolfram.com/Bessel-TypeFunctions/BesselY/
-
     """
 
     _a = S.One
     _b = S.One
 
+    def _eval_rewrite_as_yn(self, nu, z, expand=False):
+        yn_part = yn(nu - S('1/2'), self.argument)
+        if expand:
+            yn_part = yn_part._eval_expand_func()
+        return sqrt(2*z/pi) * yn_part
+
     @classmethod
     def eval(cls, nu, z):
-        if z.is_zero:
-            if nu.is_zero:
-                return S.NegativeInfinity
-            elif re(nu).is_zero is False:
-                return S.ComplexInfinity
-            elif re(nu).is_zero:
-                return S.NaN
-        if z is S.Infinity or z is S.NegativeInfinity:
-            return S.Zero
+        if nu.is_Integer:
+            if nu < 0:
+                return S(-1)**nu*bessely(-nu, z)
 
-        if nu.is_integer:
-            if nu.could_extract_minus_sign():
-                return S.NegativeOne**(-nu)*bessely(-nu, z)
-
-    def _eval_rewrite_as_besselj(self, nu, z, **kwargs):
-        if nu.is_integer is False:
-            return csc(pi*nu)*(cos(pi*nu)*besselj(nu, z) - besselj(-nu, z))
-
-    def _eval_rewrite_as_besseli(self, nu, z, **kwargs):
-        aj = self._eval_rewrite_as_besselj(*self.args)
-        if aj:
-            return aj.rewrite(besseli)
-
-    def _eval_rewrite_as_yn(self, nu, z, **kwargs):
-        return sqrt(2*z/pi) * yn(nu - S.Half, self.argument)
+    def _eval_expand_func(self, **hints):
+        if self.order.is_Rational and self.order.q == 2:
+            return self._eval_rewrite_as_yn(*self.args, **{'expand': True})
+        return self
 
     def _eval_is_extended_real(self):
         nu, z = self.args
@@ -341,11 +295,6 @@ class besseli(BesselBase):
 
     besselj, bessely, besselk
 
-    References
-    ==========
-
-    .. [1] http://functions.wolfram.com/Bessel-TypeFunctions/BesselI/
-
     """
 
     _a = -S.One
@@ -353,27 +302,10 @@ class besseli(BesselBase):
 
     @classmethod
     def eval(cls, nu, z):
-        if z.is_zero:
-            if nu.is_zero:
-                return S.One
-            elif (nu.is_integer and nu.is_zero is False) or re(nu).is_positive:
-                return S.Zero
-            elif re(nu).is_negative and not (nu.is_integer is True):
-                return S.ComplexInfinity
-            elif nu.is_imaginary:
-                return S.NaN
-        if im(z) is S.Infinity or im(z) is S.NegativeInfinity:
-            return S.Zero
-
-        if z.could_extract_minus_sign():
-            return (z)**nu*(-z)**(-nu)*besseli(nu, -z)
-        if nu.is_integer:
-            if nu.could_extract_minus_sign():
-                return besseli(-nu, z)
+        if nu.is_Integer:
             newz = z.extract_multiplicatively(I)
             if newz:  # NOTE we don't want to change the function if z==0
                 return I**(-nu)*besselj(nu, -newz)
-
         # branch handling:
         from sympy import unpolarify, exp
         if nu.is_integer:
@@ -391,14 +323,6 @@ class besseli(BesselBase):
     def _eval_rewrite_as_besselj(self, nu, z, **kwargs):
         from sympy import polar_lift, exp
         return exp(-I*pi*nu/2)*besselj(nu, polar_lift(I)*z)
-
-    def _eval_rewrite_as_bessely(self, nu, z, **kwargs):
-        aj = self._eval_rewrite_as_besselj(*self.args)
-        if aj:
-            return aj.rewrite(bessely)
-
-    def _eval_rewrite_as_jn(self, nu, z, **kwargs):
-        return self._eval_rewrite_as_besselj(*self.args).rewrite(jn)
 
     def _eval_is_extended_real(self):
         nu, z = self.args
@@ -441,50 +365,10 @@ class besselk(BesselBase):
 
     besselj, besseli, bessely
 
-    References
-    ==========
-
-    .. [1] http://functions.wolfram.com/Bessel-TypeFunctions/BesselK/
-
     """
 
     _a = S.One
     _b = -S.One
-
-    @classmethod
-    def eval(cls, nu, z):
-        if z.is_zero:
-            if nu.is_zero:
-                return S.Infinity
-            elif re(nu).is_zero is False:
-                return S.ComplexInfinity
-            elif re(nu).is_zero:
-                return S.NaN
-        if z in (S.Infinity, I*S.Infinity, I*S.NegativeInfinity):
-            return S.Zero
-
-        if nu.is_integer:
-            if nu.could_extract_minus_sign():
-                return besselk(-nu, z)
-
-    def _eval_rewrite_as_besseli(self, nu, z, **kwargs):
-        if nu.is_integer is False:
-            return pi*csc(pi*nu)*(besseli(-nu, z) - besseli(nu, z))/2
-
-    def _eval_rewrite_as_besselj(self, nu, z, **kwargs):
-        ai = self._eval_rewrite_as_besseli(*self.args)
-        if ai:
-            return ai.rewrite(besselj)
-
-    def _eval_rewrite_as_bessely(self, nu, z, **kwargs):
-        aj = self._eval_rewrite_as_besselj(*self.args)
-        if aj:
-            return aj.rewrite(bessely)
-
-    def _eval_rewrite_as_yn(self, nu, z, **kwargs):
-        ay = self._eval_rewrite_as_bessely(*self.args)
-        if ay:
-            return ay.rewrite(yn)
 
     def _eval_is_extended_real(self):
         nu, z = self.args
@@ -526,20 +410,10 @@ class hankel1(BesselBase):
 
     hankel2, besselj, bessely
 
-    References
-    ==========
-
-    .. [1] http://functions.wolfram.com/Bessel-TypeFunctions/HankelH1/
-
     """
 
     _a = S.One
     _b = S.One
-
-    def _eval_conjugate(self):
-        z = self.argument
-        if z.is_extended_negative is False:
-            return hankel2(self.order.conjugate(), z.conjugate())
 
 
 class hankel2(BesselBase):
@@ -573,20 +447,10 @@ class hankel2(BesselBase):
 
     hankel1, besselj, bessely
 
-    References
-    ==========
-
-    .. [1] http://functions.wolfram.com/Bessel-TypeFunctions/HankelH2/
-
     """
 
     _a = S.One
     _b = S.One
-
-    def _eval_conjugate(self):
-        z = self.argument
-        if z.is_extended_negative is False:
-            return hankel1(self.order.conjugate(), z.conjugate())
 
 
 def assume_integer_order(fn):
