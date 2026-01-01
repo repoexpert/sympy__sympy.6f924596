@@ -14,7 +14,6 @@ are_similar
 from sympy import Function, Symbol, solve, sqrt
 from sympy.core.compatibility import (
     is_sequence, ordered)
-from sympy.core.containers import OrderedSet
 from .point import Point, Point2D
 
 
@@ -388,7 +387,7 @@ def convex_hull(*args, polygon=True):
     from .line import Segment
     from .polygon import Polygon
 
-    p = OrderedSet()
+    p = set()
     for e in args:
         if not isinstance(e, GeometryEntity):
             try:
