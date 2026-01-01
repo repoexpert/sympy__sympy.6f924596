@@ -265,8 +265,7 @@ class Symbol(AtomicExpr, Boolean):
         return Symbol.__xnew_cached_(cls, name, **assumptions)
 
     def __new_stage2__(cls, name, **assumptions):
-        if not isinstance(name, str):
-            raise TypeError("name should be a string, not %s" % repr(type(name)))
+        assert isinstance(name, str), repr(type(name))
 
         obj = Expr.__new__(cls)
         obj.name = name
