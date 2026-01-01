@@ -23,9 +23,9 @@ from sympy.integrals.rde import (order_at, order_at_oo, weak_normalizer,
 from sympy.integrals.risch import (gcdex_diophantine, frac_in, derivation,
     residue_reduce, splitfactor, residue_reduce_derivation, DecrementLevel,
     recognize_log_derivative)
-from sympy.matrices import zeros, eye
+from sympy.matrices import Matrix, zeros, eye
 from sympy.polys import Poly, lcm, cancel, sqf_list
-from sympy.polys.polymatrix import PolyMatrix as Matrix
+from sympy.polys.polymatrix import PolyMatrix
 from sympy.solvers import solve
 
 
@@ -608,14 +608,14 @@ def param_poly_rischDE(a, b, q, n, DE):
         return [], eye(m)  # Could return A, but this has
                            # the minimum number of rows.
 
-    Mqq = Matrix([qq])  # A single row.
+    Mqq = PolyMatrix([qq])  # A single row.
     r = [(Mqq*vj)[0] for vj in V]  # [r1, ..., ru]
 
     # Solutions of (a/d)*Dp + (b/d)*p = Sum(dj*rj) correspond to
     # solutions alpha*p + Sum(Sum(dj*aji)*betai) of the initial
     # equation. These are equal to alpha*p + Sum(dj*fj) where
     # fj = Sum(aji*betai).
-    Mbeta = Matrix([beta])
+    Mbeta = PolyMatrix([beta])
     f = [(Mbeta*vj)[0] for vj in V]  # [f1, ..., fu]
 
     #
@@ -715,7 +715,7 @@ def param_rischDE(fa, fd, G, DE):
     if not V:  # No non-trivial solution
         return [], eye(m)
 
-    Mq = Matrix([q])  # A single row.
+    Mq = PolyMatrix([q])  # A single row.
     r = [(Mq*vj)[0] for vj in V]  # [r1, ..., ru]
 
     # Solutions of a*Dp + b*p = Sum(dj*rj) correspond to solutions
