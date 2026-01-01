@@ -2321,8 +2321,8 @@ def linear_coeffs(eq, *syms, **_kw):
         elif f.is_Add:
             d1 = linear_coeffs(f, *has, **{'dict': True})
             d[0].append(m*d1.pop(0))
-            for xf, vf in d1.items():
-                d[xf].append(m*vf)
+            xf, vf = list(d1.items())[0]
+            d[xf].append(m*vf)
         else:
             break
     else:
