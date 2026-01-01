@@ -631,13 +631,9 @@ class LatexPrinter(Printer):
         elif self._settings['fold_frac_powers'] \
             and expr.exp.is_Rational \
                 and expr.exp.q != 1:
-            base = self.parenthesize(expr.base, PRECEDENCE['Pow'])
-            p, q = expr.exp.p, expr.exp.q
-            # issue #12886: add parentheses for superscripts raised to powers
-            if expr.base.is_Symbol:
-                base = self.parenthesize_super(base)
+            base, p, q = self.parenthesize(expr.base, PRECEDENCE['Pow']), expr.exp.p, expr.exp.q
             if expr.base.is_Function:
-                return self._print(expr.base, exp="%s/%s" % (p, q))
+                return self._print(expr.base, "%s/%s" % (p, q))
             return r"%s^{%s/%s}" % (base, p, q)
         elif expr.exp.is_Rational and expr.exp.is_negative and \
                 expr.base.is_commutative:
@@ -651,7 +647,8 @@ class LatexPrinter(Printer):
                 return self._print(expr.base, exp=self._print(expr.exp))
             else:
                 tex = r"%s^{%s}"
-                return self._helper_print_standard_power(expr, tex)
+                return tex % (self.parenthesize(expr.base, PRECEDENCE['Pow']),
+                              self._print(expr.exp))
 
     def _helper_print_standard_power(self, expr, template):
         exp = self._print(expr.exp)
