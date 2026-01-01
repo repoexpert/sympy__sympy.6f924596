@@ -297,9 +297,6 @@ class Dict(Basic):
             return False
         return key in self._dict
 
-    def __lt__(self, other):
-        return _sympify(self.args < other.args)
-
     @property
     def _sorted_args(self):
         from sympy.utilities import default_sort_key
