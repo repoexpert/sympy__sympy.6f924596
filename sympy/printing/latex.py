@@ -1042,49 +1042,43 @@ class LatexPrinter(Printer):
         return self._do_exponent(tex, exp)
 
     def _print_Not(self, e):
-        from sympy import Equivalent, Implies
-        if isinstance(e.args[0], Equivalent):
-            return self._print_Equivalent(e.args[0], r"\not\Leftrightarrow")
-        if isinstance(e.args[0], Implies):
-            return self._print_Implies(e.args[0], r"\not\Rightarrow")
-        if (e.args[0].is_Boolean):
-            return r"\neg \left(%s\right)" % self._print(e.args[0])
-        else:
-            return r"\neg %s" % self._print(e.args[0])
+        return r"\neg %s" % self._print(e.args[0])
 
-    def _print_LogOp(self, args, char):
-        arg = args[0]
+    def _print_And(self, e):
+        arg = e.args[0]
         if arg.is_Boolean and not arg.is_Not:
-            tex = r"\left(%s\right)" % self._print(arg)
+            tex = r"\left(%s\right)" % self._print(e.args[0]);
         else:
-            tex = r"%s" % self._print(arg)
+            tex = r"%s" % self._print(e.args[0]);
 
-        for arg in args[1:]:
+        for arg in e.args[1:]:
             if arg.is_Boolean and not arg.is_Not:
-                tex += r" %s \left(%s\right)" % (char, self._print(arg))
+                tex += r" \wedge \left(%s\right)" % (self._print(arg))
             else:
-                tex += r" %s %s" % (char, self._print(arg))
+                tex += r" \wedge %s" % (self._print(arg))
 
         return tex
 
-    def _print_And(self, e):
-        args = sorted(e.args, key=default_sort_key)
-        return self._print_LogOp(args, r"\wedge")
-
     def _print_Or(self, e):
-        args = sorted(e.args, key=default_sort_key)
-        return self._print_LogOp(args, r"\vee")
+        arg = e.args[0]
+        if arg.is_Boolean and not arg.is_Not:
+            tex = r"\left(%s\right)" % self._print(e.args[0]);
+        else:
+            tex = r"%s" % self._print(e.args[0]);
 
-    def _print_Xor(self, e):
-        args = sorted(e.args, key=default_sort_key)
-        return self._print_LogOp(args, r"\veebar")
+        for arg in e.args[1:]:
+            if arg.is_Boolean and not arg.is_Not:
+                tex += r" \vee \left(%s\right)" % (self._print(arg))
+            else:
+                tex += r" \vee %s" % (self._print(arg))
 
-    def _print_Implies(self, e, altchar=None):
-        return self._print_LogOp(e.args, altchar or r"\Rightarrow")
+        return tex
 
-    def _print_Equivalent(self, e, altchar=None):
-        args = sorted(e.args, key=default_sort_key)
-        return self._print_LogOp(args, altchar or r"\Leftrightarrow")
+    def _print_Implies(self, e):
+        return r"%s \Rightarrow %s" % (self._print(e.args[0]), self._print(e.args[1]))
+
+    def _print_Equivalent(self, e):
+        return r"%s \Leftrightarrow %s" % (self._print(e.args[0]), self._print(e.args[1]))
 
     def _print_conjugate(self, expr, exp=None):
         tex = r"\overline{%s}" % self._print(expr.args[0])
