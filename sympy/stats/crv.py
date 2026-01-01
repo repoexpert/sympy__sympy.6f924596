@@ -582,7 +582,7 @@ class ContinuousPSpace(PSpace):
                 comp = 0
             if not isinstance(dens, ContinuousDistribution):
                 from sympy.stats.crv_types import ContinuousDistributionHandmade
-                dens = ContinuousDistributionHandmade(dens, set=self.domain.set)
+                dens = ContinuousDistributionHandmade(dens)
             # Turn problem into univariate case
             space = SingleContinuousPSpace(z, dens)
             result = space.probability(condition.__class__(space.value, comp))
