@@ -7,7 +7,6 @@ relation eval(srepr(expr))=expr holds in an appropriate environment.
 
 from typing import Any, Dict
 
-from sympy.core.function import AppliedUndef
 from sympy.core.mul import Mul
 from mpmath.libmp import repr_dps, to_str as mlib_to_str
 
@@ -101,10 +100,7 @@ class ReprPrinter(Printer):
         return r
 
     def _print_FunctionClass(self, expr):
-        if issubclass(expr, AppliedUndef):
-            return 'Function(%r)' % (expr.__name__)
-        else:
-            return expr.__name__
+        return 'Function(%r)' % (expr.__name__)
 
     def _print_Half(self, expr):
         return 'Rational(1, 2)'
