@@ -168,7 +168,7 @@ class Set(Basic):
 
     def complement(self, universe):
         r"""
-        The complement of 'self' w.r.t the given universe.
+        The complement of 'self' w.r.t the given the universe.
 
         Examples
         ========
@@ -186,18 +186,16 @@ class Set(Basic):
     def _complement(self, other):
         # this behaves as other - self
         if isinstance(self, ProductSet) and isinstance(other, ProductSet):
-            # If self and other are disjoint then other - self == self
-            if len(self.sets) != len(other.sets):
-                return other
+            # We can conveniently represent these options easily using a
+            # ProductSet
 
-            # There can be other ways to represent this but this gives:
-            # (A x B) - (C x D) = ((A - C) x B) U (A x (B - D))
-            overlaps = []
-            pairs = list(zip(self.sets, other.sets))
-            for n in range(len(pairs)):
-                sets = (o if i != n else o-s for i, (s, o) in enumerate(pairs))
-                overlaps.append(ProductSet(*sets))
-            return Union(*overlaps)
+            # XXX: this doesn't work if the dimentions of the sets isn't same.
+            # A - B is essentially same as A if B has a different
+            # dimentionality than A
+            switch_sets = ProductSet(FiniteSet(o, o - s) for s, o in
+                                     zip(self.sets, other.sets))
+            product_sets = (ProductSet(*set) for set in switch_sets)
+            return Union(*product_sets) - self
 
         elif isinstance(other, Interval):
             if isinstance(self, Interval) or isinstance(self, FiniteSet):
