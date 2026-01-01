@@ -6,7 +6,7 @@ from sympy.polys.domains.field import Field
 from sympy.polys.domains.simpledomain import SimpleDomain
 from sympy.polys.domains.characteristiczero import CharacteristicZero
 from sympy.polys.domains.mpelements import MPContext
-from sympy.polys.polyerrors import CoercionFailed
+from sympy.polys.polyerrors import CoercionFailed, DomainError
 from sympy.utilities import public
 
 @public
@@ -100,7 +100,7 @@ class RealField(Field, CharacteristicZero, SimpleDomain):
 
     def get_ring(self):
         """Returns a ring associated with ``self``. """
-        return self
+        raise DomainError('there is no ring associated with %s' % self)
 
     def get_exact(self):
         """Returns an exact domain associated with ``self``. """
