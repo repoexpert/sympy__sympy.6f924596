@@ -1612,7 +1612,7 @@ class Li(Function):
     def eval(cls, z):
         if z is S.Infinity:
             return S.Infinity
-        elif z == S(2):
+        elif z is 2*S.One:
             return S.Zero
 
     def fdiff(self, argindex=1):
