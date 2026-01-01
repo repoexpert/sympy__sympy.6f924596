@@ -316,7 +316,7 @@ class NDimArray(Printable):
         from sympy.tensor.array.arrayop import Flatten
 
         if not isinstance(other, NDimArray):
-            return NotImplemented
+            raise TypeError(str(other))
 
         if self.shape != other.shape:
             raise ValueError("array shape mismatch")
