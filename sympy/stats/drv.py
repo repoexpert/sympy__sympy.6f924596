@@ -5,12 +5,10 @@ from sympy import (Basic, sympify, symbols, Dummy, Lambda, summation,
 from sympy.polys.polyerrors import PolynomialError
 from sympy.stats.crv import reduce_rational_inequalities_wrap
 from sympy.stats.rv import (NamedArgsMixin, SinglePSpace, SingleDomain,
-                            random_symbols, PSpace, ConditionalDomain, RandomDomain,
-                            ProductDomain)
+                            random_symbols, ProductDomain)
 from sympy.stats.symbolic_probability import Probability
 from sympy.sets.fancysets import Range, FiniteSet
 from sympy.sets.sets import Union
-from sympy.sets.contains import Contains
 from sympy.utilities import filldedent
 from sympy.core.sympify import _sympify
 from sympy.external import import_module
@@ -293,109 +291,11 @@ class SingleDiscreteDistribution(DiscreteDistribution, NamedArgsMixin):
         return self.pdf(*args)
 
 
-class DiscreteDomain(RandomDomain):
-    """
-    A domain with discrete support with step size one.
-    Represented using symbols and Range.
-    """
-    is_Discrete = True
-
-class SingleDiscreteDomain(DiscreteDomain, SingleDomain):
-    def as_boolean(self):
-        return Contains(self.symbol, self.set)
+class SingleDiscreteDomain(SingleDomain):
+    pass
 
 
-class ConditionalDiscreteDomain(DiscreteDomain, ConditionalDomain):
-    """
-    Domain with discrete support of step size one, that is restricted by
-    some condition.
-    """
-    @property
-    def set(self):
-        rv = self.symbols
-        if len(self.symbols) > 1:
-            raise NotImplementedError(filldedent('''
-                Multivariate conditional domains are not yet implemented.'''))
-        rv = list(rv)[0]
-        return reduce_rational_inequalities_wrap(self.condition,
-            rv).intersect(self.fulldomain.set)
-
-
-class DiscretePSpace(PSpace):
-    is_real = True
-    is_Discrete = True
-
-    @property
-    def pdf(self):
-        return self.density(*self.symbols)
-
-    def where(self, condition):
-        rvs = random_symbols(condition)
-        assert all(r.symbol in self.symbols for r in rvs)
-        if len(rvs) > 1:
-            raise NotImplementedError(filldedent('''Multivariate discrete
-            random variables are not yet supported.'''))
-        conditional_domain = reduce_rational_inequalities_wrap(condition,
-            rvs[0])
-        conditional_domain = conditional_domain.intersect(self.domain.set)
-        return SingleDiscreteDomain(rvs[0].symbol, conditional_domain)
-
-    def probability(self, condition):
-        complement = isinstance(condition, Ne)
-        if complement:
-            condition = Eq(condition.args[0], condition.args[1])
-        try:
-            _domain = self.where(condition).set
-            if condition == False or _domain is S.EmptySet:
-                return S.Zero
-            if condition == True or _domain == self.domain.set:
-                return S.One
-            prob = self.eval_prob(_domain)
-        except NotImplementedError:
-            from sympy.stats.rv import density
-            expr = condition.lhs - condition.rhs
-            dens = density(expr)
-            if not isinstance(dens, DiscreteDistribution):
-                from sympy.stats.drv_types import DiscreteDistributionHandmade
-                dens = DiscreteDistributionHandmade(dens)
-            z = Dummy('z', real=True)
-            space = SingleDiscretePSpace(z, dens)
-            prob = space.probability(condition.__class__(space.value, 0))
-        if prob is None:
-            prob = Probability(condition)
-        return prob if not complement else S.One - prob
-
-    def eval_prob(self, _domain):
-        sym = list(self.symbols)[0]
-        if isinstance(_domain, Range):
-            n = symbols('n', integer=True)
-            inf, sup, step = (r for r in _domain.args)
-            summand = ((self.pdf).replace(
-              sym, n*step))
-            rv = summation(summand,
-                (n, inf/step, (sup)/step - 1)).doit()
-            return rv
-        elif isinstance(_domain, FiniteSet):
-            pdf = Lambda(sym, self.pdf)
-            rv = sum(pdf(x) for x in _domain)
-            return rv
-        elif isinstance(_domain, Union):
-            rv = sum(self.eval_prob(x) for x in _domain.args)
-            return rv
-
-    def conditional_space(self, condition):
-        # XXX: Converting from set to tuple. The order matters to Lambda
-        # though so we should be starting with a set...
-        density = Lambda(tuple(self.symbols), self.pdf/self.probability(condition))
-        condition = condition.xreplace({rv: rv.symbol for rv in self.values})
-        domain = ConditionalDiscreteDomain(self.domain, condition)
-        return DiscretePSpace(domain, density)
-
-class ProductDiscreteDomain(ProductDomain, DiscreteDomain):
-     def as_boolean(self):
-        return And(*[domain.as_boolean for domain in self.domains])
-
-class SingleDiscretePSpace(DiscretePSpace, SinglePSpace):
+class SingleDiscretePSpace(SinglePSpace):
     """ Discrete probability space over a single univariate variable """
     is_real = True
 
@@ -463,3 +363,45 @@ class SingleDiscretePSpace(DiscretePSpace, SinglePSpace):
             return Lambda(p, self.distribution.quantile(p, **kwargs))
         else:
             raise NotImplementedError()
+
+    def where(self, condition):
+        rvs = random_symbols(condition)
+        assert all(r.symbol in self.symbols for r in rvs)
+        if (len(rvs) > 1):
+            raise NotImplementedError(filldedent('''Multivariate discrete
+            random variables are not yet supported.'''))
+        conditional_domain = reduce_rational_inequalities_wrap(condition,
+            rvs[0])
+        conditional_domain = conditional_domain.intersect(self.domain.set)
+        return SingleDiscreteDomain(rvs[0].symbol, conditional_domain)
+
+    def probability(self, condition):
+        complement = isinstance(condition, Ne)
+        if complement:
+            condition = Eq(condition.args[0], condition.args[1])
+        _domain = self.where(condition).set
+        if condition == False or _domain is S.EmptySet:
+            return S.Zero
+        if condition == True or _domain == self.set:
+            return S.One
+        prob = self.eval_prob(_domain)
+        if prob == None:
+            prob = Probability(condition)
+        return prob if not complement else S.One - prob
+
+    def eval_prob(self, _domain):
+        if isinstance(_domain, Range):
+            n = symbols('n')
+            inf, sup, step = (r for r in _domain.args)
+            summand = ((self.pdf).replace(
+                self.symbol, inf + n*step))
+            rv = summation(summand,
+                (n, 0, floor((sup - inf)/step - 1))).doit()
+            return rv
+        elif isinstance(_domain, FiniteSet):
+            pdf = Lambda(self.symbol, self.pdf)
+            rv = sum(pdf(x) for x in _domain)
+            return rv
+        elif isinstance(_domain, Union):
+            rv = sum(self.eval_prob(x) for x in _domain.args)
+            return rv

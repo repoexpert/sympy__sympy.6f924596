@@ -174,7 +174,6 @@ class PSpace(Basic):
 
     is_Finite = None  # type: bool
     is_Continuous = None  # type: bool
-    is_Discrete = None  # type: bool
     is_real = None  # type: bool
 
     @property
