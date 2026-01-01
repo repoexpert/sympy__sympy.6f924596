@@ -440,62 +440,8 @@ class cosh(HyperbolicFunction):
         return (im%pi).is_zero
 
     def _eval_is_positive(self):
-        # cosh(x+I*y) = cos(y)*cosh(x) + I*sin(y)*sinh(x)
-        # cosh(z) is positive iff it is real and the real part is positive.
-        # So we need sin(y)*sinh(x) = 0 which gives x=0 or y=n*pi
-        # Case 1 (y=n*pi): cosh(z) = (-1)**n * cosh(x) -> positive for n even
-        # Case 2 (x=0): cosh(z) = cos(y) -> positive when cos(y) is positive
-        z = self.args[0]
-
-        x, y = z.as_real_imag()
-        ymod = y % (2*pi)
-
-        yzero = ymod.is_zero
-        # shortcut if ymod is zero
-        if yzero:
+        if self.args[0].is_extended_real:
             return True
-
-        xzero = x.is_zero
-        # shortcut x is not zero
-        if xzero is False:
-            return yzero
-
-        return fuzzy_or([
-                # Case 1:
-                yzero,
-                # Case 2:
-                fuzzy_and([
-                    xzero,
-                    fuzzy_or([ymod < pi/2, ymod > 3*pi/2])
-                ])
-            ])
-
-
-    def _eval_is_nonnegative(self):
-        z = self.args[0]
-
-        x, y = z.as_real_imag()
-        ymod = y % (2*pi)
-
-        yzero = ymod.is_zero
-        # shortcut if ymod is zero
-        if yzero:
-            return True
-
-        xzero = x.is_zero
-        # shortcut x is not zero
-        if xzero is False:
-            return yzero
-
-        return fuzzy_or([
-                # Case 1:
-                yzero,
-                # Case 2:
-                fuzzy_and([
-                    xzero,
-                    fuzzy_or([ymod <= pi/2, ymod >= 3*pi/2])
-                ])
-            ])
 
     def _eval_is_finite(self):
         arg = self.args[0]
