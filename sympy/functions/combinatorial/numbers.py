@@ -238,9 +238,6 @@ class fibonacci(Function):
                        "only for positive integer indices.")
                 return cls._fibpoly(n).subs(_sym, sym)
 
-    def _eval_rewrite_as_sqrt(self, n, **kwargs):
-        return 2**(-n)*sqrt(5)*((1 + sqrt(5))**n - (-sqrt(5) + 1)**n) / 5
-
     def _eval_rewrite_as_GoldenRatio(self,n, **kwargs):
         return (S.GoldenRatio**n - 1/(-S.GoldenRatio)**n)/(2*S.GoldenRatio-1)
 
@@ -291,9 +288,6 @@ class lucas(Function):
 
         if n.is_Integer:
             return fibonacci(n + 1) + fibonacci(n - 1)
-
-    def _eval_rewrite_as_sqrt(self, n, **kwargs):
-        return 2**(-n)*((1 + sqrt(5))**n + (-sqrt(5) + 1)**n)
 
 
 #----------------------------------------------------------------------------#
