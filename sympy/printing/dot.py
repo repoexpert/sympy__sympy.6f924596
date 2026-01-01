@@ -2,7 +2,9 @@ from sympy.core.basic import Basic
 from sympy.core.expr import Expr
 from sympy.core.symbol import Symbol
 from sympy.core.numbers import Integer, Rational, Float
-from sympy.printing.repr import srepr
+from sympy.core.compatibility import default_sort_key
+from sympy.core.add import Add
+from sympy.core.mul import Mul
 
 __all__ = ['dotprint']
 
@@ -11,68 +13,20 @@ default_styles = (
     (Expr,  {'color': 'black'})
 )
 
+sort_classes = (Add, Mul)
 slotClasses = (Symbol, Integer, Rational, Float)
-def purestr(x, with_args=False):
-    """A string that follows ```obj = type(obj)(*obj.args)``` exactly.
-
-    Parameters
-    ==========
-
-    with_args : boolean, optional
-        If ``True``, there will be a second argument for the return
-        value, which is a tuple containing ``purestr`` applied to each
-        of the subnodes.
-
-        If ``False``, there will not be a second argument for the
-        return.
-
-        Default is ``False``
-
-    Examples
-    ========
-
-    >>> from sympy import Float, Symbol, MatrixSymbol
-    >>> from sympy import Integer # noqa: F401
-    >>> from sympy.core.symbol import Str # noqa: F401
-    >>> from sympy.printing.dot import purestr
-
-    Applying ``purestr`` for basic symbolic object:
-    >>> code = purestr(Symbol('x'))
-    >>> code
-    "Symbol('x')"
-    >>> eval(code) == Symbol('x')
-    True
-
-    For basic numeric object:
-    >>> purestr(Float(2))
-    "Float('2.0', precision=53)"
-
-    For matrix symbol:
-    >>> code = purestr(MatrixSymbol('x', 2, 2))
-    >>> code
-    "MatrixSymbol(Str('x'), Integer(2), Integer(2))"
-    >>> eval(code) == MatrixSymbol('x', 2, 2)
-    True
-
-    With ``with_args=True``:
-    >>> purestr(Float(2), with_args=True)
-    ("Float('2.0', precision=53)", ())
-    >>> purestr(MatrixSymbol('x', 2, 2), with_args=True)
-    ("MatrixSymbol(Str('x'), Integer(2), Integer(2))",
-     ("Str('x')", 'Integer(2)', 'Integer(2)'))
-    """
-    sargs = ()
+# XXX: Why not just use srepr()?
+def purestr(x):
+    """ A string that follows obj = type(obj)(*obj.args) exactly """
     if not isinstance(x, Basic):
-        rv = str(x)
-    elif not x.args:
-        rv = srepr(x)
+        return str(x)
+    if type(x) in slotClasses:
+        args = [getattr(x, slot) for slot in x.__slots__]
+    elif type(x) in sort_classes:
+        args = sorted(x.args, key=default_sort_key)
     else:
         args = x.args
-        sargs = tuple(map(purestr, args))
-        rv = "%s(%s)"%(type(x).__name__, ', '.join(sargs))
-    if with_args:
-        rv = rv, sargs
-    return rv
+    return "%s(%s)"%(type(x).__name__, ', '.join(map(purestr, args)))
 
 
 def styleof(expr, styles=default_styles):
@@ -122,7 +76,7 @@ def dotnode(expr, styles=default_styles, labelfunc=str, pos=(), repeat=True):
     >>> from sympy.printing.dot import dotnode
     >>> from sympy.abc import x
     >>> print(dotnode(x))
-    "Symbol('x')_()" ["color"="black", "label"="x", "shape"="ellipse"];
+    "Symbol(x)_()" ["color"="black", "label"="x", "shape"="ellipse"];
     """
     style = styleof(expr, styles)
 
@@ -149,18 +103,20 @@ def dotedges(expr, atom=lambda x: not isinstance(x, Basic), pos=(), repeat=True)
     >>> from sympy.abc import x
     >>> for e in dotedges(x+2):
     ...     print(e)
-    "Add(Integer(2), Symbol('x'))_()" -> "Integer(2)_(0,)";
-    "Add(Integer(2), Symbol('x'))_()" -> "Symbol('x')_(1,)";
+    "Add(Integer(2), Symbol(x))_()" -> "Integer(2)_(0,)";
+    "Add(Integer(2), Symbol(x))_()" -> "Symbol(x)_(1,)";
     """
     if atom(expr):
         return []
     else:
-        expr_str, arg_strs = purestr(expr, with_args=True)
+        # TODO: This is quadratic in complexity (purestr(expr) already
+        # contains [purestr(arg) for arg in expr.args]).
+        expr_str = purestr(expr)
+        arg_strs = [purestr(arg) for arg in expr.args]
         if repeat:
             expr_str += '_%s' % str(pos)
-            arg_strs = ['%s_%s' % (a, str(pos + (i,)))
-                for i, a in enumerate(arg_strs)]
-        return ['"%s" -> "%s";' % (expr_str, a) for a in arg_strs]
+            arg_strs = [arg_str + '_%s' % str(pos + (i,)) for i, arg_str in enumerate(arg_strs)]
+        return ['"%s" -> "%s";' % (expr_str, arg_str) for arg_str in arg_strs]
 
 template = \
 """digraph{
@@ -226,7 +182,7 @@ def dotprint(expr,
 
         .. warning::
             Even if a node appears twice in the same object like ``x`` in
-            ``Pow(x, x)``, it will still only appear once.
+            ``Pow(x, x)``, it will still only appear only once.
             Hence, with ``repeat=False``, the number of arrows out of an
             object might not equal the number of args it has.
 
@@ -260,16 +216,16 @@ def dotprint(expr,
     # Nodes #
     #########
     <BLANKLINE>
-    "Add(Integer(2), Symbol('x'))_()" ["color"="black", "label"="Add", "shape"="ellipse"];
+    "Add(Integer(2), Symbol(x))_()" ["color"="black", "label"="Add", "shape"="ellipse"];
     "Integer(2)_(0,)" ["color"="black", "label"="2", "shape"="ellipse"];
-    "Symbol('x')_(1,)" ["color"="black", "label"="x", "shape"="ellipse"];
+    "Symbol(x)_(1,)" ["color"="black", "label"="x", "shape"="ellipse"];
     <BLANKLINE>
     #########
     # Edges #
     #########
     <BLANKLINE>
-    "Add(Integer(2), Symbol('x'))_()" -> "Integer(2)_(0,)";
-    "Add(Integer(2), Symbol('x'))_()" -> "Symbol('x')_(1,)";
+    "Add(Integer(2), Symbol(x))_()" -> "Integer(2)_(0,)";
+    "Add(Integer(2), Symbol(x))_()" -> "Symbol(x)_(1,)";
     }
 
     """
@@ -286,7 +242,9 @@ def dotprint(expr,
         if maxdepth and depth >= maxdepth:
             return
         edges.extend(dotedges(e, atom=atom, pos=pos, repeat=repeat))
-        [traverse(arg, depth+1, pos + (i,)) for i, arg in enumerate(e.args) if not atom(arg)]
+        if not atom(e):
+            for i, arg in enumerate(e.args):
+                traverse(arg, depth+1, pos + (i,))
     traverse(expr, 0)
 
     return template%{'graphstyle': attrprint(graphstyle, delimiter='\n'),
