@@ -535,6 +535,8 @@ class Add(Expr, AssocOp):
         (a.is_finite for a in self.args), quick_exit=True)
     _eval_is_hermitian = lambda self: _fuzzy_group(
         (a.is_hermitian for a in self.args), quick_exit=True)
+    _eval_is_imaginary = lambda self: self._eval_template_is_attr(
+        'is_imaginary', when_multiple=None)
     _eval_is_integer = lambda self: _fuzzy_group(
         (a.is_integer for a in self.args), quick_exit=True)
     _eval_is_rational = lambda self: _fuzzy_group(
@@ -556,29 +558,6 @@ class Add(Expr, AssocOp):
                     return None
                 sawinf = True
         return sawinf
-
-    def _eval_is_imaginary(self):
-        nz = []
-        im_I = []
-        for a in self.args:
-            if a.is_extended_real:
-                if a.is_zero:
-                    pass
-                elif a.is_zero is False:
-                    nz.append(a)
-                else:
-                    return
-            elif a.is_imaginary:
-                im_I.append(a*S.ImaginaryUnit)
-            elif (S.ImaginaryUnit*a).is_extended_real:
-                im_I.append(a*S.ImaginaryUnit)
-            else:
-                return
-        b = self.func(*nz)
-        if b.is_zero:
-            return fuzzy_not(self.func(*im_I).is_zero)
-        elif b.is_zero is False:
-            return False
 
     def _eval_is_zero(self):
         if self.is_commutative is False:
