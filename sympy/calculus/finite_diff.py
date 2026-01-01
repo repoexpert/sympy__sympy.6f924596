@@ -18,11 +18,8 @@ for:
 """
 
 from sympy import Derivative, S
-from sympy.core.basic import preorder_traversal
 from sympy.core.compatibility import iterable
 from sympy.core.decorators import deprecated
-from sympy.core.function import Subs
-from sympy.utilities.exceptions import SymPyDeprecationWarning
 
 
 def finite_diff_weights(order, x_list, x0=S.One):
@@ -243,9 +240,9 @@ def apply_finite_diff(order, x_list, y_list, x0=S.Zero):
     >>> i = Idx('i')
     >>> x_list, y_list = zip(*[(x[i+j], y[i+j]) for j in range(-1,2)])
     >>> apply_finite_diff(1, x_list, y_list, x[i])
-    ((x[i + 1] - x[i])/(-x[i - 1] + x[i]) - 1)*y[i]/(x[i + 1] - x[i]) -
-    (x[i + 1] - x[i])*y[i - 1]/((x[i + 1] - x[i - 1])*(-x[i - 1] + x[i])) +
-    (-x[i - 1] + x[i])*y[i + 1]/((x[i + 1] - x[i - 1])*(x[i + 1] - x[i]))
+    ((x[i + 1] - x[i])/(-x[i - 1] + x[i]) - 1)*y[i]/(x[i + 1] - x[i]) - \
+-(x[i + 1] - x[i])*y[i - 1]/((x[i + 1] - x[i - 1])*(-x[i - 1] + x[i])) + \
+-(-x[i - 1] + x[i])*y[i + 1]/((x[i + 1] - x[i - 1])*(x[i + 1] - x[i]))
 
     Notes
     =====
@@ -346,9 +343,10 @@ def _as_finite_diff(derivative, points=1, x0=None, wrt=None):
     >>> e, sq2 = exp(1), sqrt(2)
     >>> xl = [x-h, x+h, x+e*h]
     >>> as_finite_diff(f(x).diff(x, 1), xl, x+h*sq2)
-    2*h*((h + sqrt(2)*h)/(2*h) - (-sqrt(2)*h + h)/(2*h))*f(E*h + x)/((-h + E*h)*(h + E*h)) +
-    (-(-sqrt(2)*h + h)/(2*h) - (-sqrt(2)*h + E*h)/(2*h))*f(-h + x)/(h + E*h) +
-    (-(h + sqrt(2)*h)/(2*h) + (-sqrt(2)*h + E*h)/(2*h))*f(h + x)/(-h + E*h)
+    2*h*((h + sqrt(2)*h)/(2*h) - (-sqrt(2)*h + h)/(2*h))*f(E*h + x)/\
+((-h + E*h)*(h + E*h)) + (-(-sqrt(2)*h + h)/(2*h) - \
+-(-sqrt(2)*h + E*h)/(2*h))*f(-h + x)/(h + E*h) + \
+(-(h + sqrt(2)*h)/(2*h) + (-sqrt(2)*h + E*h)/(2*h))*f(h + x)/(-h + E*h)
 
     Partial derivatives are also supported:
 
@@ -421,21 +419,23 @@ as_finite_diff.__doc__ = """
     """
 
 
-def differentiate_finite(expr, *symbols,
-                         points=1, x0=None, wrt=None, evaluate=False):
+def differentiate_finite(expr, *symbols, **kwargs):
     r""" Differentiate expr and replace Derivatives with finite differences.
 
     Parameters
     ==========
-
     expr : expression
     \*symbols : differentiate with respect to symbols
-    points: sequence, coefficient or undefined function, optional
+    points: sequence or coefficient, optional
         see ``Derivative.as_finite_difference``
     x0: number or Symbol, optional
         see ``Derivative.as_finite_difference``
     wrt: Symbol, optional
         see ``Derivative.as_finite_difference``
+    evaluate : bool
+        kwarg passed on to ``diff``, whether or not to
+        evaluate the Derivative intermediately (default: ``False``).
+
 
     Examples
     ========
@@ -446,41 +446,33 @@ def differentiate_finite(expr, *symbols,
     >>> differentiate_finite(f(x)*g(x), x, points=[x-h, x+h])
     -f(-h + x)*g(-h + x)/(2*h) + f(h + x)*g(h + x)/(2*h)
 
-    ``differentiate_finite`` works on any expression, including the expressions
-    with embedded derivatives:
+    Note that the above form preserves the product rule in discrete form.
+    If we want we can pass ``evaluate=True`` to get another form (which is
+    usually not what we want):
+
+    >>> differentiate_finite(f(x)*g(x), x, points=[x-h, x+h], evaluate=True).simplify()
+    -((f(-h + x) - f(h + x))*g(x) + (g(-h + x) - g(h + x))*f(x))/(2*h)
+
+    ``differentiate_finite`` works on any expression:
 
     >>> differentiate_finite(f(x) + sin(x), x, 2)
     -2*f(x) + f(x - 1) + f(x + 1) - 2*sin(x) + sin(x - 1) + sin(x + 1)
+    >>> differentiate_finite(f(x) + sin(x), x, 2, evaluate=True)
+    -2*f(x) + f(x - 1) + f(x + 1) - sin(x)
     >>> differentiate_finite(f(x, y), x, y)
     f(x - 1/2, y - 1/2) - f(x - 1/2, y + 1/2) - f(x + 1/2, y - 1/2) + f(x + 1/2, y + 1/2)
-    >>> differentiate_finite(f(x)*g(x).diff(x), x)
-    (-g(x) + g(x + 1))*f(x + 1/2) - (g(x) - g(x - 1))*f(x - 1/2)
-
-    To make finite difference with non-constant discretization step use
-    undefined functions:
-
-    >>> dx = Function('dx')
-    >>> differentiate_finite(f(x)*g(x).diff(x), points=dx(x))
-    -(-g(x - dx(x)/2 - dx(x - dx(x)/2)/2)/dx(x - dx(x)/2) +
-    g(x - dx(x)/2 + dx(x - dx(x)/2)/2)/dx(x - dx(x)/2))*f(x - dx(x)/2)/dx(x) +
-    (-g(x + dx(x)/2 - dx(x + dx(x)/2)/2)/dx(x + dx(x)/2) +
-    g(x + dx(x)/2 + dx(x + dx(x)/2)/2)/dx(x + dx(x)/2))*f(x + dx(x)/2)/dx(x)
 
     """
-    if any(term.is_Derivative for term in list(preorder_traversal(expr))):
-        evaluate = False
+    # Key-word only arguments only available in Python 3
+    kwargs = locals().pop('kwargs', {})
+    points = kwargs.pop('points', 1)
+    x0 = kwargs.pop('x0', None)
+    wrt = kwargs.pop('wrt', None)
+    evaluate = kwargs.pop('evaluate', False)
+    if kwargs:
+        raise ValueError("Unknown kwargs: %s" % kwargs)
 
     Dexpr = expr.diff(*symbols, evaluate=evaluate)
-    if evaluate:
-        SymPyDeprecationWarning(feature="``evaluate`` flag",
-                                issue=17881,
-                                deprecated_since_version="1.5").warn()
-        return Dexpr.replace(
-            lambda arg: arg.is_Derivative,
-            lambda arg: arg.as_finite_difference(points=points, x0=x0, wrt=wrt))
-    else:
-        DFexpr = Dexpr.as_finite_difference(points=points, x0=x0, wrt=wrt)
-        return DFexpr.replace(
-            lambda arg: isinstance(arg, Subs),
-            lambda arg: arg.expr.as_finite_difference(
-                    points=points, x0=arg.point[0], wrt=arg.variables[0]))
+    return Dexpr.replace(
+        lambda arg: arg.is_Derivative,
+        lambda arg: arg.as_finite_difference(points=points, x0=x0, wrt=wrt))
