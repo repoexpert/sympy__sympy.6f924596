@@ -927,7 +927,6 @@ class Basic(Printable, metaclass=ManagedProperties):
         if kwargs.pop('simultaneous', False):  # XXX should this be the default for dict subs?
             reps = {}
             rv = self
-            kwargs['hack2'] = True
             m = Dummy('subs_m')
             for old, new in sequence:
                 com = new.is_commutative
@@ -1033,7 +1032,7 @@ class Basic(Printable, metaclass=ManagedProperties):
                 if not hasattr(arg, '_eval_subs'):
                     continue
                 arg = arg._subs(old, new, **hints)
-                if not _aresame(arg, args[i]):
+                if arg != args[i]:
                     hit = True
                     args[i] = arg
             if hit:
