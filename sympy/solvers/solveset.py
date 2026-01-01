@@ -2584,14 +2584,14 @@ def linsolve(system, *symbols):
     * A degenerate system returns solution as set of given
       symbols.
 
-    >>> system = Matrix(([0, 0, 0], [0, 0, 0], [0, 0, 0]))
+    >>> system = Matrix(([0,0,0], [0,0,0], [0,0,0]))
     >>> linsolve(system, x, y)
-    FiniteSet((x, y))
+    {(x, y)}
 
     * For an empty system linsolve returns empty set
 
-    >>> linsolve([], x)
-    EmptySet
+    >>> linsolve([ ], x)
+    EmptySet()
 
     * An error is raised if, after expansion, any nonlinearity
       is detected:
@@ -2607,97 +2607,65 @@ def linsolve(system, *symbols):
     if not system:
         return S.EmptySet
 
-    # If second argument is an iterable
-    if symbols and hasattr(symbols[0], '__iter__'):
-        symbols = symbols[0]
-    sym_gen = isinstance(symbols, GeneratorType)
+    if not symbols:
+        raise ValueError('Symbols must be given, for which solution of the '
+                         'system is to be found.')
 
-    b = None  # if we don't get b the input was bad
-    syms_needed_msg = None
+    if hasattr(symbols[0], '__iter__'):
+        symbols = symbols[0]
+
+    try:
+        sym = symbols[0].is_Symbol or symbols[0].is_Function
+    except AttributeError:
+        sym = False
+
+    if not sym:
+        raise ValueError('Symbols or iterable of symbols must be given as '
+                         'second argument, not type %s: %s' % (type(symbols[0]), symbols[0]))
 
     # unpack system
-
     if hasattr(system, '__iter__'):
 
-        # 1). (A, b)
-        if len(system) == 2 and isinstance(system[0], MatrixBase):
-            A, b = system
+        # 1). Augmented Matrix Form
+        if system[0].is_Matrix:
+            A, b = system[0][:, :-1], system[0][:, -1:]
 
-        # 2). (eq1, eq2, ...)
-        if not isinstance(system[0], MatrixBase):
-            if sym_gen or not symbols:
-                raise ValueError(filldedent('''
-                    When passing a system of equations, the explicit
-                    symbols for which a solution is being sought must
-                    be given as a sequence, too.
-                '''))
-            eqs = system
-            try:
-                eqs, ring = sympy_eqs_to_ring(eqs, symbols)
-            except PolynomialError as exc:
-                # e.g. cos(x) contains an element of the set of generators
-                raise NonlinearError(str(exc))
+        # 2). A & b as input Form
+        if len(system) == 2 and system[0].is_Matrix:
+            A, b = system[0], system[1]
 
-            try:
-                sol = solve_lin_sys(eqs, ring, _raw=False)
-            except PolyNonlinearError as exc:
-                raise NonlinearError(str(exc))
+        # 3). List of equations Form
+        if not system[0].is_Matrix:
+            A, b = linear_eq_to_matrix(system, symbols)
 
-            if sol is None:
-                return S.EmptySet
-            sol = FiniteSet(Tuple(*(sol.get(sym, sym) for sym in symbols)))
-            return sol
-
-    elif isinstance(system, MatrixBase) and not (
-            symbols and not isinstance(symbols, GeneratorType) and
-            isinstance(symbols[0], MatrixBase)):
-        # 3). A augmented with b
+    # 4). Augmented Matrix as input
+    elif system.is_Matrix:
         A, b = system[:, :-1], system[:, -1:]
 
-    if b is None:
+    else:
         raise ValueError("Invalid arguments")
 
-    syms_needed_msg  = syms_needed_msg or 'columns of A'
+    # Solve using Gauss-Jordan elimination
+    try:
+        sol, params, free_syms = A.gauss_jordan_solve(b, freevar=True)
+    except ValueError:
+        # No solution
+        return EmptySet()
 
-    if sym_gen:
-        symbols = [next(symbols) for i in range(A.cols)]
-        if any(set(symbols) & (A.free_symbols | b.free_symbols)):
-            raise ValueError(filldedent('''
-                At least one of the symbols provided
-                already appears in the system to be solved.
-                One way to avoid this is to use Dummy symbols in
-                the generator, e.g. numbered_symbols('%s', cls=Dummy)
-            ''' % symbols[0].name.rstrip('1234567890')))
-
-    if not symbols:
-        symbols = [Dummy() for _ in range(A.cols)]
-        name = _uniquely_named_symbol('tau', (A, b),
-            compare=lambda i: str(i).rstrip('1234567890')).name
-        gen  = numbered_symbols(name)
+    # Replace free parameters with free symbols
+    solution = []
+    if params:
+        for s in sol:
+            for k, v in enumerate(params):
+                s = s.xreplace({v: symbols[free_syms[k]]})
+            solution.append(simplify(s))
     else:
-        gen = None
+        for s in sol:
+            solution.append(simplify(s))
 
-    # This is just a wrapper for solve_lin_sys
-    eqs = []
-    rows = A.tolist()
-    for rowi, bi in zip(rows, b):
-        terms = [elem * sym for elem, sym in zip(rowi, symbols) if elem]
-        terms.append(-bi)
-        eqs.append(Add(*terms))
-
-    eqs, ring = sympy_eqs_to_ring(eqs, symbols)
-    sol = solve_lin_sys(eqs, ring, _raw=False)
-    if sol is None:
-        return S.EmptySet
-    #sol = {sym:val for sym, val in sol.items() if sym != val}
-    sol = FiniteSet(Tuple(*(sol.get(sym, sym) for sym in symbols)))
-
-    if gen is not None:
-        solsym = sol.free_symbols
-        rep = {sym: next(gen) for sym in symbols if sym in solsym}
-        sol = sol.subs(rep)
-
-    return sol
+    # Return solutions
+    solution = FiniteSet(tuple(solution))
+    return solution
 
 
 
