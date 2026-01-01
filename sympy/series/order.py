@@ -414,41 +414,16 @@ class Order(Expr):
         if old in self.variables:
             newexpr = self.expr.subs(old, new)
             i = self.variables.index(old)
-            newvars = list(self.variables)
-            newpt = list(self.point)
             if new.is_symbol:
-                newvars[i] = new
+                newvars = self.variables[:i] + (new,) + self.variables[i + 1:]
+                newpt = self.point
             else:
-                syms = new.free_symbols
-                if len(syms) == 1 or old in syms:
-                    if old in syms:
-                        var = self.variables[i]
-                    else:
-                        var = syms.pop()
-                    # First, try to substitute self.point in the "new"
-                    # expr to see if this is a fixed point.
-                    # E.g.  O(y).subs(y, sin(x))
-                    point = new.subs(var, self.point[i])
-                    if point != self.point[i]:
-                        from sympy.solvers.solveset import solveset
-                        d = Dummy()
-                        sol = solveset(old - new.subs(var, d), d)
-                        if isinstance(sol, Complement):
-                            e1 = sol.args[0]
-                            e2 = sol.args[1]
-                            sol = set(e1) - set(e2)
-                        res = [dict(zip((d, ), sol))]
-                        point = d.subs(res[0]).limit(old, self.point[i])
-                    newvars[i] = var
-                    newpt[i] = point
-                elif old not in syms:
-                    del newvars[i], newpt[i]
-                    if not syms and new == self.point[i]:
-                        newvars.extend(syms)
-                        newpt.extend([S.Zero]*len(syms))
-                else:
-                    return
+                newvars = tuple(newexpr.free_symbols) + \
+                    self.variables[:i] + self.variables[i + 1:]
+                newpt = self.point[0]**(new.as_numer_denom()[1].is_number*2 - 1)
+                newpt = [newpt]*len(newvars)
             return Order(newexpr, *zip(newvars, newpt))
+        return Order(self.expr._subs(old, new), *self.args[1:])
 
     def _eval_conjugate(self):
         expr = self.expr._eval_conjugate()

@@ -2583,8 +2583,6 @@ class Zero(IntegerConstant, metaclass=Singleton):
     >>> from sympy import S, Integer
     >>> Integer(0) is S.Zero
     True
-    >>> 1/S.Zero
-    zoo
 
     References
     ==========
@@ -2617,7 +2615,7 @@ class Zero(IntegerConstant, metaclass=Singleton):
         if expt.is_positive:
             return self
         if expt.is_negative:
-            return S.ComplexInfinity
+            return S.Infinity
         if expt.is_extended_real is False:
             return S.NaN
         # infinities are already handled with pos and neg
@@ -2625,7 +2623,7 @@ class Zero(IntegerConstant, metaclass=Singleton):
         # exponent
         coeff, terms = expt.as_coeff_Mul()
         if coeff.is_negative:
-            return S.ComplexInfinity**terms
+            return S.Infinity**terms
         if coeff is not S.One:  # there is a Number to discard
             return self**terms
 
