@@ -1676,21 +1676,11 @@ class Basic(Printable, metaclass=ManagedProperties):
             if hasattr(self, rule):
                 return getattr(self, rule)()
             return self
-
-        if hints.get('deep', True):
-            args = [a._eval_rewrite(pattern, rule, **hints)
-                        if isinstance(a, Basic) else a
-                        for a in self.args]
-        else:
-            args = self.args
-
-        if pattern is None or isinstance(self, pattern):
-            if hasattr(self, rule):
-                rewritten = getattr(self, rule)(*args, **hints)
-                if rewritten is not None:
-                    return rewritten
-
-        return self.func(*args) if hints.get('evaluate', True) else self
+        sargs = self.args
+        terms = [ t._eval_rewrite(pattern, rule, **hints)
+                    if isinstance(t, Basic) else t
+                    for t in sargs ]
+        return self.func(*terms)
 
     def _eval_derivative_n_times(self, s, n):
         # This is the default evaluator for derivatives (as called by `diff`
