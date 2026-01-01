@@ -549,10 +549,17 @@ class MpmathPrinter(PythonCodePrinter):
     language = "Python with mpmath"
 
     _kf = dict(chain(
-        _known_functions.items(),
+        PythonCodePrinter._kf.items(),
         [(k, 'mpmath.' + v) for k, v in _known_functions_mpmath.items()]
     ))
     _kc = {k: 'mpmath.'+v for k, v in _known_constants_mpmath.items()}
+
+    def doprint(self, expr, **kwargs):
+        from sympy.functions import log
+        from sympy.codegen.cfunctions import log2, log1p
+        expr = expr.replace(log2, lambda arg: arg.rewrite(log))
+        expr = expr.replace(log1p, lambda arg: arg.rewrite(log))
+        return super(MpmathPrinter, self).doprint(expr, **kwargs)
 
     def _print_Float(self, e):
         # XXX: This does not handle setting mpmath.mp.dps. It is assumed that
@@ -563,6 +570,8 @@ class MpmathPrinter(PythonCodePrinter):
         args = str(tuple(map(int, e._mpf_)))
         return '{func}({args})'.format(func=self._module_format('mpmath.mpf'), args=args)
 
+    def _print_Integer(self, e):
+        return '%s(%d)' % (self._module_format('mpmath.mpf'), e)
 
     def _print_Rational(self, e):
         return "{func}({p})/{func}({q})".format(
@@ -581,19 +590,11 @@ class MpmathPrinter(PythonCodePrinter):
             self._print(e.args[1]),
             self._module_format('mpmath.inf'))
 
-    def _print_lowergamma(self, e):
-        return "{}({}, 0, {})".format(
+    def _print_lowergamma(self,e): #printer for the lowergamma functioin
+        return "{0}({}, 0, {})".format(
             self._module_format('mpmath.gammainc'),
             self._print(e.args[0]),
             self._print(e.args[1]))
-
-    def _print_log2(self, e):
-        return '{0}({1})/{0}(2)'.format(
-            self._module_format('mpmath.log'), self._print(e.args[0]))
-
-    def _print_log1p(self, e):
-        return '{}({}+1)'.format(
-            self._module_format('mpmath.log'), self._print(e.args[0]))
 
     def _print_Pow(self, expr, rational=False):
         return self._hprint_Pow(expr, rational=rational, sqrt='mpmath.sqrt')
