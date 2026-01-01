@@ -489,7 +489,7 @@ class LatexPrinter(Printer):
 
     def _print_Gradient(self, expr):
         func = expr._expr
-        return r"\nabla %s" % self.parenthesize(func, PRECEDENCE['Mul'])
+        return r"\nabla\cdot %s" % self.parenthesize(func, PRECEDENCE['Mul'])
 
     def _print_Laplacian(self, expr):
         func = expr._expr
