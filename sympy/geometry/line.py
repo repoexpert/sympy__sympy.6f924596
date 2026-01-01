@@ -240,59 +240,6 @@ class LinearEntity(GeometrySet):
         v1, v2 = l1.direction, l2.direction
         return acos(abs(v1.dot(v2))/(abs(v1)*abs(v2)))
 
-    def arbitrary_point(self, parameter='t'):
-        """A parameterized point on the Line.
-
-        Parameters
-        ==========
-
-        parameter : str, optional
-            The name of the parameter which will be used for the parametric
-            point. The default value is 't'. When this parameter is 0, the
-            first point used to define the line will be returned, and when
-            it is 1 the second point will be returned.
-
-        Returns
-        =======
-
-        point : Point
-
-        Raises
-        ======
-
-        ValueError
-            When ``parameter`` already appears in the Line's definition.
-
-        See Also
-        ========
-
-        sympy.geometry.point.Point
-
-        Examples
-        ========
-
-        >>> from sympy import Point, Line
-        >>> p1, p2 = Point(1, 0), Point(5, 3)
-        >>> l1 = Line(p1, p2)
-        >>> l1.arbitrary_point()
-        Point2D(4*t + 1, 3*t)
-        >>> from sympy import Point3D, Line3D
-        >>> p1, p2 = Point3D(1, 0, 0), Point3D(5, 3, 1)
-        >>> l1 = Line3D(p1, p2)
-        >>> l1.arbitrary_point()
-        Point3D(4*t + 1, 3*t, t)
-
-        """
-        t = _symbol(parameter, real=True)
-        if t.name in (f.name for f in self.free_symbols):
-            raise ValueError(filldedent('''
-                Symbol %s already appears in object
-                and cannot be used as a parameter.
-                ''' % t.name))
-        # multiply on the right so the variable gets
-        # combined with the coordinates of the point
-        return self.p1 + (self.p2 - self.p1)*t
-
     @staticmethod
     def are_concurrent(*lines):
         """Is a sequence of linear entities concurrent?
@@ -1277,9 +1224,7 @@ class Line(LinearEntity):
         return Point.is_collinear(self.p1, other.p1, self.p2, other.p2)
 
     def plot_interval(self, parameter='t'):
-        """The plot interval for the default geometric plot of line. Gives
-        values that will produce a line that is +/- 5 units long (where a
-        unit is the distance between the two points that define the line).
+        """The plot interval for the default geometric plot of line.
 
         Parameters
         ==========
@@ -1491,9 +1436,7 @@ class Ray(LinearEntity):
         return self.source == other.source and other.p2 in self
 
     def plot_interval(self, parameter='t'):
-        """The plot interval for the default geometric plot of the Ray. Gives
-        values that will produce a ray that is 10 units long (where a unit is
-        the distance between the two points that define the ray).
+        """The plot interval for the default geometric plot of the Ray.
 
         Parameters
         ==========
@@ -1510,14 +1453,19 @@ class Ray(LinearEntity):
         Examples
         ========
 
-        >>> from sympy import Ray, pi
+        >>> from sympy import Ray, pi, S, sqrt
         >>> r = Ray((0, 0), angle=pi/4)
         >>> r.plot_interval()
-        [t, 0, 10]
+        [t, 0, 5*sqrt(2)/(1 + 5*sqrt(2))]
 
         """
-        t = _symbol(parameter, real=True)
-        return [t, 0, 10]
+        t = _symbol(parameter)
+        p = self.arbitrary_point(t)
+        # get a t corresponding to length of 10
+        want = 10
+        u = Segment(self.p1, p.subs(t, S.Half)).length  # gives unit length
+        t_need = want/u
+        return [t, 0, t_need/(1 + t_need)]
 
     @property
     def source(self):
@@ -1811,8 +1759,7 @@ class Segment(LinearEntity):
         return l
 
     def plot_interval(self, parameter='t'):
-        """The plot interval for the default geometric plot of the Segment gives
-        values that will produce the full segment in a plot.
+        """The plot interval for the default geometric plot of the Segment.
 
         Parameters
         ==========
@@ -2021,6 +1968,50 @@ class Line2D(LinearEntity2D, Line):
         else:
             raise ValueError('A 2nd Point or keyword "slope" must be used.')
         return LinearEntity2D.__new__(cls, p1, p2, **kwargs)
+
+    def arbitrary_point(self, parameter='t'):
+        """A parameterized point on the Line.
+
+        Parameters
+        ==========
+
+        parameter : str, optional
+            The name of the parameter which will be used for the parametric
+            point. The default value is 't'.
+
+        Returns
+        =======
+
+        point : Point
+
+        Raises
+        ======
+
+        ValueError
+            When ``parameter`` already appears in the Line's definition.
+
+        See Also
+        ========
+
+        sympy.geometry.point.Point
+
+        Examples
+        ========
+
+        >>> from sympy import Point, Line
+        >>> p1, p2 = Point(1, 0), Point(5, 3)
+        >>> l1 = Line(p1, p2)
+        >>> l1.arbitrary_point()
+        Point(4*t + 1, 3*t)
+
+        """
+        t = _symbol(parameter)
+        if t.name in (f.name for f in self.free_symbols):
+            raise ValueError('Symbol %s already appears in object '
+            'and cannot be used as a parameter.' % t.name)
+        x = simplify(self.p1.x + t*(self.p2.x - self.p1.x))
+        y = simplify(self.p1.y + t*(self.p2.y - self.p1.y))
+        return Point(x, y)
 
     def _svg(self, scale_factor=1., fill_color="#66cc99"):
         """Returns SVG path element for the LinearEntity.
@@ -2279,6 +2270,87 @@ class Ray2D(LinearEntity2D, Ray):
         else:
             return S.NegativeInfinity
 
+    def arbitrary_point(self, parameter='t'):
+        """A parameterized point on the Ray.
+
+        Parameters
+        ==========
+
+        parameter : str, optional
+            The name of the parameter which will be used for the parametric
+            point. The default value is 't'.
+
+        Returns
+        =======
+
+        point : Point
+
+        Raises
+        ======
+
+        ValueError
+            When ``parameter`` already appears in the Ray's definition.
+
+        See Also
+        ========
+
+        sympy.geometry.point.Point
+
+        Examples
+        ========
+
+        >>> from sympy import Ray, Point, Segment, S, simplify, solve
+        >>> from sympy.abc import t
+        >>> r = Ray(Point(0, 0), Point(2, 3))
+
+        >>> p = r.arbitrary_point(t)
+
+        The parameter `t` used in the arbitrary point maps 0 to the
+        origin of the ray and 1 to the end of the ray at infinity
+        (which will show up as NaN).
+
+        >>> p.subs(t, 0), p.subs(t, 1)
+        (Point(0, 0), Point(oo, oo))
+
+        The unit that `t` moves you is based on the spacing of the
+        points used to define the ray.
+
+        >>> p.subs(t, 1/(S(1) + 1)) # one unit
+        Point(2, 3)
+        >>> p.subs(t, 2/(S(1) + 2)) # two units out
+        Point(4, 6)
+        >>> p.subs(t, S.Half/(S(1) + S.Half)) # half a unit out
+        Point(1, 3/2)
+
+        If you want to be located a distance of 1 from the origin of the
+        ray, what value of `t` is needed?
+
+        a)  Find the unit length and pick `t` accordingly.
+
+            >>> u = Segment(r.p1, p.subs(t, S.Half)).length # S.Half = 1/(1 + 1)
+            >>> want = 1
+            >>> t_need = want/u
+            >>> p_want = p.subs(t, t_need/(1 + t_need))
+            >>> simplify(Segment(r.p1, p_want).length)
+            1
+
+        b)  Find the `t` that makes the length from origin to `p` equal to 1.
+
+            >>> l = Segment(r.p1, p).length
+            >>> t_need = solve(l**2 - want**2, t) # use the square to remove abs() if it is there
+            >>> t_need = [w for w in t_need if w.n() > 0][0] # take positive t
+            >>> p_want = p.subs(t, t_need)
+            >>> simplify(Segment(r.p1, p_want).length)
+            1
+
+        """
+        t = _symbol(parameter)
+        if t.name in (f.name for f in self.free_symbols):
+            raise ValueError('Symbol %s already appears in object and cannot be used as a parameter.' % t.name)
+        x = simplify(self.p1.x + t/(1 - t)*(self.p2.x - self.p1.x))
+        y = simplify(self.p1.y + t/(1 - t)*(self.p2.y - self.p1.y))
+        return Point(x, y)
+
     def closing_angle(r1, r2):
         """Return the angle by which r2 must be rotated so it faces the same
         direction as r1.
@@ -2373,6 +2445,62 @@ class Segment2D(LinearEntity2D, Segment):
             return p1
 
         return LinearEntity2D.__new__(cls, p1, p2, **kwargs)
+
+    def arbitrary_point(self, parameter='t'):
+        """A parameterized point on the Segment.
+
+        Parameters
+        ==========
+
+        parameter : str, optional
+            The name of the parameter which will be used for the parametric
+            point. The default value is 't'.
+
+        Returns
+        =======
+
+        point : Point
+
+
+        Parameters
+        ==========
+
+        parameter : str, optional
+            The name of the parameter which will be used for the parametric
+            point. The default value is 't'.
+
+        Returns
+        =======
+
+        point : Point
+
+        Raises
+        ======
+
+        ValueError
+            When ``parameter`` already appears in the Segment's definition.
+
+        See Also
+        ========
+
+        sympy.geometry.point.Point
+
+        Examples
+        ========
+
+        >>> from sympy import Point, Segment
+        >>> p1, p2 = Point(1, 0), Point(5, 3)
+        >>> s1 = Segment(p1, p2)
+        >>> s1.arbitrary_point()
+        Point(4*t + 1, 3*t)
+
+        """
+        t = _symbol(parameter)
+        if t.name in (f.name for f in self.free_symbols):
+            raise ValueError('Symbol %s already appears in object and cannot be used as a parameter.' % t.name)
+        x = simplify(self.p1.x + t*(self.p2.x - self.p1.x))
+        y = simplify(self.p1.y + t*(self.p2.y - self.p1.y))
+        return Point(x, y)
 
     def _svg(self, scale_factor=1., fill_color="#66cc99"):
         """Returns SVG path element for the LinearEntity.
