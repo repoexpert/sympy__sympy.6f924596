@@ -1053,8 +1053,7 @@ def _solveset(f, symbol, domain, _check=False):
             for equation in [lhs - rhs for rhs in rhs_s]:
                 if equation == f:
                     if any(_has_rational_power(g, symbol)[0]
-                           for g in equation.args) or _has_rational_power(
-                           equation, symbol)[0]:
+                           for g in equation.args):
                         result += _solve_radical(equation,
                                                  symbol,
                                                  solver)
