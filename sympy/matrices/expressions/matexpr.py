@@ -218,17 +218,6 @@ class MatrixExpr(Expr):
         else:
             return ZeroMatrix(*self.shape)
 
-    @classmethod
-    def _check_dim(cls, dim):
-        """Helper function to check invalid matrix dimensions"""
-        from sympy.core.assumptions import check_assumptions
-        ok = check_assumptions(dim, integer=True, nonnegative=True)
-        if ok is False:
-            raise ValueError(
-                "The dimension specification {} should be "
-                "a nonnegative integer.".format(dim))
-
-
     def _entry(self, i, j, **kwargs):
         raise NotImplementedError(
             "Indexing not implemented for %s" % self.__class__.__name__)
@@ -596,7 +585,6 @@ def _eval_is_eq(lhs, rhs): # noqa:F811
         return False
     if (lhs - rhs).is_ZeroMatrix:
         return True
-
 def get_postprocessor(cls):
     def _postprocessor(expr):
         # To avoid circular imports, we can't have MatMul/MatAdd on the top level
@@ -774,10 +762,6 @@ class MatrixSymbol(MatrixExpr):
 
     def __new__(cls, name, n, m):
         n, m = _sympify(n), _sympify(m)
-
-        cls._check_dim(m)
-        cls._check_dim(n)
-
         if isinstance(name, str):
             name = Str(name)
         obj = Basic.__new__(cls, name, n, m)
