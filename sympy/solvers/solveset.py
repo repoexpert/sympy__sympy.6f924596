@@ -689,14 +689,7 @@ def _solve_trig2(f, symbol, domain):
             return ConditionSet(symbol, Eq(f_original, 0), domain)
 
     x = Dummy('x')
-
-    # ilcm() and igcd() require more than one argument
-    if len(numerators) > 1:
-        mu = Rational(2)*ilcm(*denominators)/igcd(*numerators)
-    else:
-        assert len(numerators) == 1
-        mu = Rational(2)*denominators[0]/numerators[0]
-
+    mu = Rational(2)*ilcm(*denominators)/igcd(*numerators)
     f = f.subs(symbol, mu*x)
     f = f.rewrite(tan)
     f = expand_trig(f)
