@@ -3,7 +3,7 @@ from sympy.core.expr import Expr
 from sympy.core.exprtools import factor_terms
 from sympy.core.function import (Function, Derivative, ArgumentIndexError,
     AppliedUndef)
-from sympy.core.logic import fuzzy_not, fuzzy_or
+from sympy.core.logic import fuzzy_not
 from sympy.core.numbers import pi, I, oo
 from sympy.core.relational import Eq
 from sympy.functions.elementary.exponential import exp, exp_polar, log
@@ -123,10 +123,6 @@ class re(Function):
 
     def _eval_is_algebraic(self):
         return self.args[0].is_algebraic
-
-    def _eval_is_zero(self):
-        # is_imaginary implies nonzero
-        return fuzzy_or([self.args[0].is_imaginary, self.args[0].is_zero])
 
     def _eval_is_finite(self):
         if self.args[0].is_finite:
