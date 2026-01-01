@@ -217,12 +217,6 @@ class Mod(Function):
             G = Mul._from_args(G.args[1:])
         return G*cls(p, q, evaluate=(p, q) != (pwas, qwas))
 
-    def _eval_is_integer(self):
-        from sympy.core.logic import fuzzy_and, fuzzy_not
-        p, q = self.args
-        if fuzzy_and([p.is_integer, q.is_integer, fuzzy_not(q.is_zero)]):
-            return True
-
     def _eval_is_nonnegative(self):
         if self.args[1].is_positive:
             return True
