@@ -224,7 +224,7 @@ def reduce_rational_inequalities(exprs, gen, relational=True):
     """
     exact = True
     eqs = []
-    solution = S.Reals if exprs else S.EmptySet
+    solution = S.EmptySet
     for _exprs in exprs:
         _eqs = []
 
@@ -261,18 +261,13 @@ def reduce_rational_inequalities(exprs, gen, relational=True):
             if not (domain.is_ZZ or domain.is_QQ):
                 expr = numer/denom
                 expr = Relational(expr, 0, rel)
-                solution &= solve_univariate_inequality(expr, gen, relational=False)
+                solution = Union(solution, solve_univariate_inequality(expr, gen, relational=False))
             else:
                 _eqs.append(((numer, denom), rel))
 
-        if _eqs:
-            eqs.append(_eqs)
+        eqs.append(_eqs)
 
-    if eqs:
-        solution &= solve_rational_inequalities(eqs)
-        exclude = solve_rational_inequalities([[((d, d.one), '==')
-            for i in eqs for ((n, d), _) in i if d.has(gen)]])
-        solution -= exclude
+    solution = Union(solution, solve_rational_inequalities(eqs))
 
     if not exact and solution:
         solution = solution.evalf()
