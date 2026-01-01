@@ -353,7 +353,44 @@ class MatrixSubspaces(MatrixReductions):
     # assignment of __doc__ since that does not work for already wrapped
     # classmethods in Python 3.6.
     def orthogonalize(cls, *vecs, **kwargs):
-        return _orthogonalize(cls, *vecs, **kwargs)
+        """Orthonormalize a set of vectors.
+
+        Parameters
+        ==========
+
+        vecs : list of vectors
+            A list of vectors to be made orthogonal
+
+        normalize : bool
+            If true, return an orthonormal basis.
+        """
+        normalize = kwargs.get('normalize', False)
+
+        def project(a, b):
+            return b * (a.dot(b) / b.dot(b))
+
+        def perp_to_subspace(vec, basis):
+            """projects vec to the subspace orthogonal to the space spanned by
+            the vectors in `basis`"""
+            for b in basis:
+                vec = vec - project(vec, b)
+            return vec
+
+        ret = []
+        # make sure we start with a non-zero vector
+        vecs = list(vecs)
+        while len(vecs) > 0 and vecs[0].is_zero:
+            del vecs[0]
+
+        for vec in vecs:
+            perp = perp_to_subspace(vec, ret)
+            if not perp.is_zero:
+                ret.append(perp)
+
+        if normalize:
+            ret = [vec / vec.norm() for vec in ret]
+
+        return ret
 
     columnspace.__doc__   = _columnspace.__doc__
     nullspace.__doc__     = _nullspace.__doc__
