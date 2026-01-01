@@ -97,7 +97,7 @@ class KanesMethod:
     generalized speeds, and forcing is a vector representing "forcing" terms.
 
         >>> KM = KanesMethod(N, q_ind=[q], u_ind=[u], kd_eqs=kd)
-        >>> (fr, frstar) = KM.kanes_equations(BL, FL)
+        >>> (fr, frstar) = KM.kanes_equations(FL, BL)
         >>> MM = KM.mass_matrix
         >>> forcing = KM.forcing
         >>> rhs = MM.inv() * forcing
@@ -273,9 +273,8 @@ class KanesMethod:
 
     def _form_fr(self, fl):
         """Form the generalized active force."""
-        if fl is not None and (len(fl) == 0 or not iterable(fl)):
-            raise ValueError('Force pairs must be supplied in an '
-                'non-empty iterable or None.')
+        if not iterable(fl):
+            raise TypeError('Force pairs must be supplied in an iterable.')
 
         N = self._inertial
         # pull out relevant velocities for constructing partial velocities
@@ -505,7 +504,7 @@ class KanesMethod:
         result = linearizer.linearize(**kwargs)
         return result + (linearizer.r,)
 
-    def kanes_equations(self, bodies, loads=None):
+    def kanes_equations(self, FL, BL):
         """ Method to form Kane's equations, Fr + Fr* = 0.
 
         Explanation
@@ -521,20 +520,18 @@ class KanesMethod:
         Parameters
         ==========
 
-        bodies : iterable
-            An iterable of all RigidBody's and Particle's in the system.
-            A system must have at least one body.
-        loads : iterable
-            Takes in an iterable of (Particle, Vector) or (ReferenceFrame, Vector)
+        FL : list
+            Takes in a list of (Point, Vector) or (ReferenceFrame, Vector)
             tuples which represent the force at a point or torque on a frame.
-            Must be either a non-empty iterable of tuples or None which corresponds
-            to a system with no constraints.
+        BL : list
+            A list of all RigidBody's and Particle's in the system.
+
         """
         if not self._k_kqdot:
             raise AttributeError('Create an instance of KanesMethod with '
                     'kinematic differential equations to use this method.')
-        fr = self._form_fr(loads)
-        frstar = self._form_frstar(bodies)
+        fr = self._form_fr(FL)
+        frstar = self._form_frstar(BL)
         if self._uaux:
             if not self._udep:
                 km = KanesMethod(self._inertial, self.q, self._uaux,
@@ -546,8 +543,8 @@ class KanesMethod:
                         self._f_nh))
             km._qdot_u_map = self._qdot_u_map
             self._km = km
-            fraux = km._form_fr(loads)
-            frstaraux = km._form_frstar(bodies)
+            fraux = km._form_fr(FL)
+            frstaraux = km._form_frstar(BL)
             self._aux_eq = fraux + frstaraux
             self._fr = fr.col_join(fraux)
             self._frstar = frstar.col_join(frstaraux)
