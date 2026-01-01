@@ -2,7 +2,7 @@
 
 from sympy import (Add, binomial, cos, exp, Expr, factorial, I, Integer, Mul,
                    pi, Rational, S, sin, simplify, sqrt, Sum, symbols, sympify,
-                   Tuple, Dummy)
+                   Tuple, Dummy, Symbol, Matrix)
 from sympy.matrices import zeros
 from sympy.printing.pretty.stringpict import prettyForm, stringPict
 from sympy.printing.pretty.pretty_symbology import pretty_symbol
@@ -10,7 +10,7 @@ from sympy.printing.pretty.pretty_symbology import pretty_symbol
 from sympy.physics.quantum.qexpr import QExpr
 from sympy.physics.quantum.operator import (HermitianOperator, Operator,
                                             UnitaryOperator)
-from sympy.physics.quantum.state import Bra, Ket, State
+from sympy.physics.quantum.state import State, Ket, Bra
 from sympy.functions.special.tensor_functions import KroneckerDelta
 from sympy.physics.quantum.constants import hbar
 from sympy.physics.quantum.hilbert import ComplexSpace, DirectSumHilbertSpace
@@ -419,56 +419,7 @@ class J2Op(SpinOpBase, HermitianOperator):
 
 
 class Rotation(UnitaryOperator):
-    """Wigner D operator in terms of Euler angles.
-
-    Defines the rotation operator in terms of the Euler angles defined by
-    the z-y-z convention for a passive transformation. That is the coordinate
-    axes are rotated first about the z-axis, giving the new x'-y'-z' axes. Then
-    this new coordinate system is rotated about the new y'-axis, giving new
-    x''-y''-z'' axes. Then this new coordinate system is rotated about the
-    z''-axis. Conventions follow those laid out in [1]_.
-
-    Parameters
-    ==========
-
-    alpha : Number, Symbol
-        First Euler Angle
-    beta : Number, Symbol
-        Second Euler angle
-    gamma : Number, Symbol
-        Third Euler angle
-
-    Examples
-    ========
-
-    A simple example rotation operator:
-
-        >>> from sympy import pi
-        >>> from sympy.physics.quantum.spin import Rotation
-        >>> Rotation(pi, 0, pi/2)
-        R(pi,0,pi/2)
-
-    With symbolic Euler angles and calculating the inverse rotation operator:
-
-        >>> from sympy import symbols
-        >>> a, b, c = symbols('a b c')
-        >>> Rotation(a, b, c)
-        R(a,b,c)
-        >>> Rotation(a, b, c).inverse()
-        R(-c,-b,-a)
-
-    See Also
-    ========
-
-    WignerD: Symbolic Wigner-D function
-    D: Wigner-D function
-    d: Wigner small-d function
-
-    References
-    ==========
-
-    .. [1] Varshalovich, D A, Quantum Theory of Angular Momentum. 1988.
-    """
+    """Wigner D operator in terms of Euler angles."""
 
     @classmethod
     def _eval_args(cls, args):
@@ -507,90 +458,43 @@ class Rotation(UnitaryOperator):
         return r'\mathcal{R}'
 
     def _eval_inverse(self):
-        return Rotation(-self.gamma, -self.beta, -self.alpha)
+        return Rotation((-self.gamma, -self.beta, -self.alpha))
 
     @classmethod
     def D(cls, j, m, mp, alpha, beta, gamma):
-        """Wigner D-function.
-
-        Returns an instance of the WignerD class corresponding to the Wigner-D
-        function specified by the parameters.
-
-        Parameters
-        ===========
-
-        j : Number
-            Total angular momentum
-        m : Number
-            Eigenvalue of angular momentum along axis after rotation
-        mp : Number
-            Eigenvalue of angular momentum along rotated axis
-        alpha : Number, Symbol
-            First Euler angle of rotation
-        beta : Number, Symbol
-            Second Euler angle of rotation
-        gamma : Number, Symbol
-            Third Euler angle of rotation
-
-        Examples
-        ========
-
-        Return the Wigner-D matrix element for a defined rotation, both
-        numerical and symbolic:
-
-            >>> from sympy.physics.quantum.spin import Rotation
-            >>> from sympy import pi, symbols
-            >>> alpha, beta, gamma = symbols('alpha beta gamma')
-            >>> Rotation.D(1, 1, 0,pi, pi/2,-pi)
-            WignerD(1, 1, 0, pi, pi/2, -pi)
-
-        See Also
-        ========
-
-        WignerD: Symbolic Wigner-D function
-
-        """
-        return WignerD(j, m, mp, alpha, beta, gamma)
+        """Wigner-D function."""
+        result = exp(-I*m*alpha)*exp(-I*mp*gamma)
+        result *= cls.d(j, m, mp, beta)
+        return result
 
     @classmethod
     def d(cls, j, m, mp, beta):
-        """Wigner small-d function.
-
-        Returns an instance of the WignerD class corresponding to the Wigner-D
-        function specified by the parameters with the alpha and gamma angles
-        given as 0.
-
-        Parameters
-        ===========
-
-        j : Number
-            Total angular momentum
-        m : Number
-            Eigenvalue of angular momentum along axis after rotation
-        mp : Number
-            Eigenvalue of angular momentum along rotated axis
-        beta : Number, Symbol
-            Second Euler angle of rotation
-
-        Examples
-        ========
-
-        Return the Wigner-D matrix element for a defined rotation, both
-        numerical and symbolic:
-
-            >>> from sympy.physics.quantum.spin import Rotation
-            >>> from sympy import pi, symbols
-            >>> beta = symbols('beta')
-            >>> Rotation.d(1, 1, 0, pi/2)
-            WignerD(1, 1, 0, 0, pi/2, 0)
-
-        See Also
-        ========
-
-        WignerD: Symbolic Wigner-D function
-
-        """
-        return WignerD(j, m, mp, 0, beta, 0)
+        """Wigner's lowercase d function."""
+        # TODO: This does not do a good job of simplifying the trig functions.
+        # The Jacobi Polynomial expansion is probably best as it is a simple
+        # sum. But, this version does give correct answers and uses
+        # Eq. 7 in Section 4.3.2 of Varshalovich.
+        j = sympify(j)
+        cosbeta = Symbol('cosbeta')
+        x = 1-cosbeta
+        y = 1+cosbeta
+        jmmp = j-mp
+        jpm = j+m
+        jpmp = j+mp
+        jmm = j-m
+        mpmm2 = (mp-m)//2
+        mpmp2 = (m+mp)//2
+        result = (-1)**jmmp
+        result *= 2**(-j)
+        result *= sqrt(factorial(jpm)/(factorial(jmm)*factorial(jpmp)*factorial(jmmp)))
+        result *= (x**mpmm2)*(y**(-mpmp2))
+        result *= diff((x**jmmp)*(y**jpmp), cosbeta, jmm)
+        if (2*j).is_Integer and not j.is_Integer:
+            result = result.subs(1+cosbeta, 2*cos(beta/2)**2)
+            result = result.subs(1-cosbeta, 2*sin(beta/2)**2)
+        else:
+            result = result.subs(cosbeta, cos(beta))
+        return result
 
     def matrix_element(self, j, m, jp, mp):
         result = self.__class__.D(
@@ -941,386 +845,89 @@ class SpinState(State):
     def _eval_hilbert_space(cls, label):
         return ComplexSpace(2*label[0] + 1)
 
-    def _represent_base(self, **options):
-        j = self.j
-        m = self.m
-        alpha = sympify(options.get('alpha', 0))
-        beta = sympify(options.get('beta', 0))
-        gamma = sympify(options.get('gamma', 0))
-        size, mvals = m_values(j)
-        result = zeros(size, 1)
-        # TODO: Use KroneckerDelta if all Euler angles == 0
-        # breaks finding angles on L930
-        for p, mval in enumerate(mvals):
-            if m.is_number:
-                result[p, 0] = Rotation.D(
-                    self.j, mval, self.m, alpha, beta, gamma).doit()
-            else:
-                result[p, 0] = Rotation.D(self.j, mval,
-                                          self.m, alpha, beta, gamma)
-        return result
-
-    def _eval_rewrite_as_Jx(self, *args, **options):
-        if isinstance(self, Bra):
-            return self._rewrite_basis(Jx, JxBra, **options)
-        return self._rewrite_basis(Jx, JxKet, **options)
-
-    def _eval_rewrite_as_Jy(self, *args, **options):
-        if isinstance(self, Bra):
-            return self._rewrite_basis(Jy, JyBra, **options)
-        return self._rewrite_basis(Jy, JyKet, **options)
-
-    def _eval_rewrite_as_Jz(self, *args, **options):
-        if isinstance(self, Bra):
-            return self._rewrite_basis(Jz, JzBra, **options)
-        return self._rewrite_basis(Jz, JzKet, **options)
-
-    def _rewrite_basis(self, basis, evect, **options):
-        from sympy.physics.quantum.represent import represent
-        j = self.j
-        args = self.args[2:]
-        if j.is_number:
-            if isinstance(self, CoupledSpinState):
-                if j == int(j):
-                    start = j**2
-                else:
-                    start = (2*j - 1)*(2*j + 1)/4
-            else:
-                start = 0
-            vect = represent(self, basis=basis, **options)
-            result = Add(
-                *[vect[start + i]*evect(j, j - i, *args) for i in range(2*j + 1)])
-            if isinstance(self, CoupledSpinState) and options.get('coupled') is False:
-                return uncouple(result)
-            return result
-        else:
-            i = 0
-            mi = symbols('mi')
-            # make sure not to introduce a symbol already in the state
-            while self.subs(mi, 0) != self:
-                i += 1
-                mi = symbols('mi%d' % i)
-                break
-            # TODO: better way to get angles of rotation
-            if isinstance(self, CoupledSpinState):
-                test_args = (0, mi, (0, 0))
-            else:
-                test_args = (0, mi)
-            if isinstance(self, Ket):
-                angles = represent(
-                    self.__class__(*test_args), basis=basis)[0].args[3:6]
-            else:
-                angles = represent(self.__class__(
-                    *test_args), basis=basis)[0].args[0].args[3:6]
-            if angles == (0, 0, 0):
-                return self
-            else:
-                state = evect(j, mi, *args)
-                lt = Rotation.D(j, mi, self.m, *angles)
-                return Sum(lt*state, (mi, -j, j))
-
-    def _eval_innerproduct_JxBra(self, bra, **hints):
-        result = KroneckerDelta(self.j, bra.j)
-        if bra.dual_class() is not self.__class__:
-            result *= self._represent_JxOp(None)[bra.j - bra.m]
-        else:
-            result *= KroneckerDelta(
-                self.j, bra.j)*KroneckerDelta(self.m, bra.m)
-        return result
-
-    def _eval_innerproduct_JyBra(self, bra, **hints):
-        result = KroneckerDelta(self.j, bra.j)
-        if bra.dual_class() is not self.__class__:
-            result *= self._represent_JyOp(None)[bra.j - bra.m]
-        else:
-            result *= KroneckerDelta(
-                self.j, bra.j)*KroneckerDelta(self.m, bra.m)
-        return result
-
-    def _eval_innerproduct_JzBra(self, bra, **hints):
-        result = KroneckerDelta(self.j, bra.j)
-        if bra.dual_class() is not self.__class__:
-            result *= self._represent_JzOp(None)[bra.j - bra.m]
-        else:
-            result *= KroneckerDelta(
-                self.j, bra.j)*KroneckerDelta(self.m, bra.m)
-        return result
-
-    def _eval_trace(self, bra, **hints):
-
-        # One way to implement this method is to assume the basis set k is
-        # passed.
-        # Then we can apply the discrete form of Trace formula here
-        # Tr(|i><j| ) = \Sum_k <k|i><j|k>
-        #then we do qapply() on each each inner product and sum over them.
-
-        # OR
-
-        # Inner product of |i><j| = Trace(Outer Product).
-        # we could just use this unless there are cases when this is not true
-
-        return (bra*self).doit()
-
-
-class JxKet(SpinState, Ket):
-    """Eigenket of Jx.
-
-    See JzKet for the usage of spin eigenstates.
-
-    See Also
-    ========
-
-    JzKet: Usage of spin states
-
-    """
-
-    @classmethod
-    def dual_class(self):
-        return JxBra
-
-    @classmethod
-    def coupled_class(self):
-        return JxKetCoupled
-
-    def _represent_default_basis(self, **options):
-        return self._represent_JxOp(None, **options)
-
-    def _represent_JxOp(self, basis, **options):
-        return self._represent_base(**options)
-
-    def _represent_JyOp(self, basis, **options):
-        return self._represent_base(alpha=pi*Rational(3, 2), **options)
-
-    def _represent_JzOp(self, basis, **options):
-        return self._represent_base(beta=pi/2, **options)
-
-
-class JxBra(SpinState, Bra):
-    """Eigenbra of Jx.
-
-    See JzKet for the usage of spin eigenstates.
-
-    See Also
-    ========
-
-    JzKet: Usage of spin states
-
-    """
-
-    @classmethod
-    def dual_class(self):
-        return JxKet
-
-    @classmethod
-    def coupled_class(self):
-        return JxBraCoupled
-
-
-class JyKet(SpinState, Ket):
-    """Eigenket of Jy.
-
-    See JzKet for the usage of spin eigenstates.
-
-    See Also
-    ========
-
-    JzKet: Usage of spin states
-
-    """
-
-    @classmethod
-    def dual_class(self):
-        return JyBra
-
-    @classmethod
-    def coupled_class(self):
-        return JyKetCoupled
-
-    def _represent_default_basis(self, **options):
-        return self._represent_JyOp(None, **options)
-
-    def _represent_JxOp(self, basis, **options):
-        return self._represent_base(gamma=pi/2, **options)
-
-    def _represent_JyOp(self, basis, **options):
-        return self._represent_base(**options)
-
-    def _represent_JzOp(self, basis, **options):
-        return self._represent_base(alpha=pi*Rational(3, 2), beta=-pi/2, gamma=pi/2, **options)
-
-
-class JyBra(SpinState, Bra):
-    """Eigenbra of Jy.
-
-    See JzKet for the usage of spin eigenstates.
-
-    See Also
-    ========
-
-    JzKet: Usage of spin states
-
-    """
-
-    @classmethod
-    def dual_class(self):
-        return JyKet
-
-    @classmethod
-    def coupled_class(self):
-        return JyBraCoupled
-
 
 class JzKet(SpinState, Ket):
-    """Eigenket of Jz.
+    """Eigenket of Jz."""
 
-    Spin state which is an eigenstate of the Jz operator. Uncoupled states,
-    that is states representing the interaction of multiple separate spin
-    states, are defined as a tensor product of states.
-
-    Parameters
-    ==========
-
-    j : Number, Symbol
-        Total spin angular momentum
-    m : Number, Symbol
-        Eigenvalue of the Jz spin operator
-
-    Examples
-    ========
-
-    *Normal States:*
-
-    Defining simple spin states, both numerical and symbolic:
-
-        >>> from sympy.physics.quantum.spin import JzKet, JxKet
-        >>> from sympy import symbols
-        >>> JzKet(1, 0)
-        |1,0>
-        >>> j, m = symbols('j m')
-        >>> JzKet(j, m)
-        |j,m>
-
-    Rewriting the JzKet in terms of eigenkets of the Jx operator:
-    Note: that the resulting eigenstates are JxKet's
-
-        >>> JzKet(1,1).rewrite("Jx")
-        |1,-1>/2 - sqrt(2)*|1,0>/2 + |1,1>/2
-
-    Get the vector representation of a state in terms of the basis elements
-    of the Jx operator:
-
-        >>> from sympy.physics.quantum.represent import represent
-        >>> from sympy.physics.quantum.spin import Jx, Jz
-        >>> represent(JzKet(1,-1), basis=Jx)
-        Matrix([
-        [      1/2],
-        [sqrt(2)/2],
-        [      1/2]])
-
-    Apply innerproducts between states:
-
-        >>> from sympy.physics.quantum.innerproduct import InnerProduct
-        >>> from sympy.physics.quantum.spin import JxBra
-        >>> i = InnerProduct(JxBra(1,1), JzKet(1,1))
-        >>> i
-        <1,1|1,1>
-        >>> i.doit()
-        1/2
-
-    *Uncoupled States:*
-
-    Define an uncoupled state as a TensorProduct between two Jz eigenkets:
-
-        >>> from sympy.physics.quantum.tensorproduct import TensorProduct
-        >>> j1,m1,j2,m2 = symbols('j1 m1 j2 m2')
-        >>> TensorProduct(JzKet(1,0), JzKet(1,1))
-        |1,0>x|1,1>
-        >>> TensorProduct(JzKet(j1,m1), JzKet(j2,m2))
-        |j1,m1>x|j2,m2>
-
-    A TensorProduct can be rewritten, in which case the eigenstates that make
-    up the tensor product is rewritten to the new basis:
-
-        >>> TensorProduct(JzKet(1,1),JxKet(1,1)).rewrite('Jz')
-        |1,1>x|1,-1>/2 + sqrt(2)*|1,1>x|1,0>/2 + |1,1>x|1,1>/2
-
-    The represent method for TensorProduct's gives the vector representation of
-    the state. Note that the state in the product basis is the equivalent of the
-    tensor product of the vector representation of the component eigenstates:
-
-        >>> represent(TensorProduct(JzKet(1,0),JzKet(1,1)))
-        Matrix([
-        [0],
-        [0],
-        [0],
-        [1],
-        [0],
-        [0],
-        [0],
-        [0],
-        [0]])
-        >>> represent(TensorProduct(JzKet(1,1),JxKet(1,1)), basis=Jz)
-        Matrix([
-        [      1/2],
-        [sqrt(2)/2],
-        [      1/2],
-        [        0],
-        [        0],
-        [        0],
-        [        0],
-        [        0],
-        [        0]])
-
-    See Also
-    ========
-
-    JzKetCoupled: Coupled eigenstates
-    sympy.physics.quantum.tensorproduct.TensorProduct: Used to specify uncoupled states
-    uncouple: Uncouples states given coupling parameters
-    couple: Couples uncoupled states
-
-    """
-
-    @classmethod
+    @property
     def dual_class(self):
         return JzBra
 
-    @classmethod
-    def coupled_class(self):
-        return JzKetCoupled
-
-    def _represent_default_basis(self, **options):
-        return self._represent_JzOp(None, **options)
-
-    def _represent_JxOp(self, basis, **options):
-        return self._represent_base(beta=pi*Rational(3, 2), **options)
-
-    def _represent_JyOp(self, basis, **options):
-        return self._represent_base(alpha=pi*Rational(3, 2), beta=pi/2, gamma=pi/2, **options)
+    def _eval_innerproduct_JzBra(self, bra, **hints):
+        d1 = KroneckerDelta(self.j, bra.j)
+        d2 = KroneckerDelta(self.m, bra.m)
+        return d1*d2
 
     def _represent_JzOp(self, basis, **options):
-        return self._represent_base(**options)
+        if self.j == Rational(1,2):
+            if self.m == Rational(1,2):
+                return Matrix([1,0])
+            elif self.m == -Rational(1,2):
+                return Matrix([0,1])
 
 
 class JzBra(SpinState, Bra):
-    """Eigenbra of Jz.
+    """Eigenbra of Jz."""
 
-    See the JzKet for the usage of spin eigenstates.
-
-    See Also
-    ========
-
-    JzKet: Usage of spin states
-
-    """
-
-    @classmethod
+    @property
     def dual_class(self):
         return JzKet
 
-    @classmethod
-    def coupled_class(self):
-        return JzBraCoupled
+
+class JxKet(SpinState, Ket):
+    """Eigenket of Jx."""
+
+    @property
+    def dual_class(self):
+        return JxBra
+
+    def _eval_innerproduct_JxBra(self, bra, **hints):
+        d1 = KroneckerDelta(self.j, bra.j)
+        d2 = KroneckerDelta(self.m, bra.m)
+        return d1*d2
+
+    def _represent_JzOp(self, basis, **options):
+        if self.j == Rational(1,2):
+            if self.m == Rational(1,2):
+                return Matrix([1,1])/sqrt(2)
+            elif self.m == -Rational(1,2):
+                return Matrix([1,-1])/sqrt(2)
+
+
+class JxBra(SpinState, Bra):
+    """Eigenbra of Jx."""
+
+    @property
+    def dual_class(self):
+        return JxKet
+
+
+class JyKet(SpinState, Ket):
+    """Eigenket of Jy."""
+
+    @property
+    def dual_class(self):
+        return JyBra
+
+    def _eval_innerproduct_JyBar(self, bra, **hints):
+        d1 = KroneckerDelta(self.s, bra.s)
+        d2 = KroneckerDelta(self.ms, bra.ms)
+        return d1*d2
+
+    def _represent_JzOp(self, basis, **options):
+        if self.j == Rational(1,2):
+            if self.m == Rational(1,2):
+                return Matrix([1,I])/sqrt(2)
+            elif self.m == -Rational(1,2):
+                return Matrix([1,-I])/sqrt(2)
+
+
+class JyBra(SpinState, Bra):
+    """Eigenbra of Jy."""
+
+    @property
+    def dual_class(self):
+        return JyKet
 
 
 # Method used primarily to create coupled_n and coupled_jn by __new__ in
