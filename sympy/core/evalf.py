@@ -319,7 +319,7 @@ def get_integer_part(expr, no, options, return_ints=False):
 
     Note: this function either gives the exact result or signals failure.
     """
-    from sympy.functions.elementary.complexes import re, im
+    import sympy
     # The expression is likely less than 2^30 or so
     assumed_size = 30
     ire, iim, ire_acc, iim_acc = evalf(expr, assumed_size, options)
@@ -351,72 +351,33 @@ def get_integer_part(expr, no, options, return_ints=False):
     # We can now easily find the nearest integer, but to find floor/ceil, we
     # must also calculate whether the difference to the nearest integer is
     # positive or negative (which may fail if very close).
-    def calc_part(re_im, nexpr):
-        from sympy.core.add import Add
-        n, c, p, b = nexpr
-        is_int = (p == 0)
+    def calc_part(expr, nexpr):
+        from sympy import Add
         nint = int(to_int(nexpr, rnd))
-        if is_int:
-            # make sure that we had enough precision to distinguish
-            # between nint and the re or im part (re_im) of expr that
-            # was passed to calc_part
-            ire, iim, ire_acc, iim_acc = evalf(
-                re_im - nint, 10, options)  # don't need much precision
-            assert not iim
-            size = -fastlog(ire) + 2  # -ve b/c ire is less than 1
-            if size > prec:
-                ire, iim, ire_acc, iim_acc = evalf(
-                    re_im, size, options)
-                assert not iim
-                nexpr = ire
-                n, c, p, b = nexpr
-                is_int = (p == 0)
-                nint = int(to_int(nexpr, rnd))
-        if not is_int:
-            # if there are subs and they all contain integer re/im parts
-            # then we can (hopefully) safely substitute them into the
-            # expression
-            s = options.get('subs', False)
-            if s:
-                doit = True
-                from sympy.core.compatibility import as_int
-                # use strict=False with as_int because we take
-                # 2.0 == 2
-                for v in s.values():
-                    try:
-                        as_int(v, strict=False)
-                    except ValueError:
-                        try:
-                            [as_int(i, strict=False) for i in v.as_real_imag()]
-                            continue
-                        except (ValueError, AttributeError):
-                            doit = False
-                            break
-                if doit:
-                    re_im = re_im.subs(s)
-
-            re_im = Add(re_im, -nint, evaluate=False)
-            x, _, x_acc, _ = evalf(re_im, 10, options)
+        n, c, p, b = nexpr
+        if (c != 1 and p != 0) or p < 0:
+            expr = Add(expr, -nint, evaluate=False)
+            x, _, x_acc, _ = evalf(expr, 10, options)
             try:
-                check_target(re_im, (x, None, x_acc, None), 3)
+                check_target(expr, (x, None, x_acc, None), 3)
             except PrecisionExhausted:
-                if not re_im.equals(0):
+                if not expr.equals(0):
                     raise PrecisionExhausted
                 x = fzero
             nint += int(no*(mpf_cmp(x or fzero, fzero) == no))
         nint = from_int(nint)
-        return nint, INF
+        return nint, fastlog(nint) + 10
 
-    re_, im_, re_acc, im_acc = None, None, None, None
+    re, im, re_acc, im_acc = None, None, None, None
 
     if ire:
-        re_, re_acc = calc_part(re(expr, evaluate=False), ire)
+        re, re_acc = calc_part(sympy.re(expr, evaluate=False), ire)
     if iim:
-        im_, im_acc = calc_part(im(expr, evaluate=False), iim)
+        im, im_acc = calc_part(sympy.im(expr, evaluate=False), iim)
 
     if return_ints:
-        return int(to_int(re_ or fzero)), int(to_int(im_ or fzero))
-    return re_, im_, re_acc, im_acc
+        return int(to_int(re or fzero)), int(to_int(im or fzero))
+    return re, im, re_acc, im_acc
 
 
 def evalf_ceiling(expr, prec, options):
