@@ -247,7 +247,7 @@ _assume_rules = FactRules([
     'nonzero        ->  real',
 
     'prime          ->  integer & positive',
-    'composite      ->  integer & positive & !prime',
+    'composite      ==  integer & positive & !prime',
     '!composite     ->  !positive | !even | prime',
 
     'irrational     ==  real & !rational',

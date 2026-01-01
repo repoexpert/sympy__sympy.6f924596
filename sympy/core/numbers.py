@@ -13,7 +13,6 @@ from .expr import Expr, AtomicExpr
 from .evalf import pure_complex
 from .decorators import _sympifyit
 from .cache import cacheit, clear_cache
-from .logic import fuzzy_not
 from sympy.core.compatibility import (as_int, HAS_GMPY, SYMPY_INTS,
     gmpy)
 from sympy.core.cache import lru_cache
@@ -2400,12 +2399,6 @@ class Integer(Rational):
 
         return isprime(self)
 
-    def _eval_is_composite(self):
-        if self > 1:
-            return fuzzy_not(self.is_prime)
-        else:
-            return False
-
     def as_numer_denom(self):
         return self, S.One
 
@@ -2597,6 +2590,7 @@ class Zero(IntegerConstant, metaclass=Singleton):
     is_positive = False
     is_negative = False
     is_zero = True
+    is_composite = False
     is_number = True
     is_comparable = True
 
