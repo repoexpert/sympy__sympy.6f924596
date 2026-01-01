@@ -276,6 +276,8 @@ class ExprWithLimits(Expr):
         # should be returned, e.g. don't return set() if the
         # function is zero -- treat it like an unevaluated expression.
         function, limits = self.function, self.limits
+        if function.is_zero:
+            return set()
         isyms = function.free_symbols
         for xab in limits:
             if len(xab) == 1:
