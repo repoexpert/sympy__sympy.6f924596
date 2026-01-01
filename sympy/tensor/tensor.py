@@ -1351,20 +1351,10 @@ class TensorSymmetry(Basic):
     >>> sym == sym2
     True
     """
-    def __new__(cls, *args, **kw_args):
-        if len(args) == 1:
-            base, generators = args[0]
-        elif len(args) == 2:
-            base, generators = args
-        else:
-            raise TypeError("bsgs required, either two separate parameters or one tuple")
-
-        if not isinstance(base, Tuple):
-            base = Tuple(*base)
-        if not isinstance(generators, Tuple):
-            generators = Tuple(*generators)
-
-        return Basic.__new__(cls, base, generators, **kw_args)
+    def __new__(cls, bsgs, **kw_args):
+        base, generators = bsgs
+        obj = Basic.__new__(cls, base, generators, **kw_args)
+        return obj
 
     @property
     def base(self):
@@ -1489,15 +1479,14 @@ def tensorsymmetry(*args):
         return bsgs
 
     if not args:
-        return TensorSymmetry(Tuple(), Tuple(Permutation(1)))
-
+        return TensorSymmetry([[], [Permutation(1)]])
     if len(args) == 2 and isinstance(args[1][0], Permutation):
         return TensorSymmetry(args)
     base, sgs = tableau2bsgs(args[0])
     for a in args[1:]:
         basex, sgsx = tableau2bsgs(a)
         base, sgs = bsgs_direct_product(base, sgs, basex, sgsx)
-    return TensorSymmetry(Tuple(base, sgs))
+    return TensorSymmetry((base, sgs))
 
 
 class TensorType(Basic):
@@ -1522,7 +1511,7 @@ class TensorType(Basic):
     def __new__(cls, index_types, symmetry, **kw_args):
         deprecate_TensorType()
         assert symmetry.rank == len(index_types)
-        obj = Basic.__new__(cls, Tuple(*index_types), symmetry, **kw_args)
+        obj = Basic.__new__(cls, index_types, symmetry, **kw_args)
         return obj
 
     @property
@@ -1538,7 +1527,7 @@ class TensorType(Basic):
         return sorted(set(self.index_types), key=lambda x: x.name)
 
     def __str__(self):
-        return 'TensorType(%s)' % ([str(x) for x in self.index_types])
+        return 'TensorType(%s)' %([str(x) for x in self.index_types])
 
     def __call__(self, s, comm=0):
         """
