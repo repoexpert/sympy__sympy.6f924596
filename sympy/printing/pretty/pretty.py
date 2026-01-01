@@ -776,14 +776,6 @@ class PrettyPrinter(Printer):
         return self._print_seq(expr.args, None, None, wedge_symbol,
             parenthesize=lambda x: precedence_traditional(x) <= PRECEDENCE["Mul"])
 
-    def _print_Trace(self, e):
-        D = self._print(e.arg)
-        D = prettyForm(*D.parens('(',')'))
-        D.baseline = D.height()//2
-        D = prettyForm(*D.left('\n'*(0) + 'tr'))
-        return D
-
-
     def _print_MatrixElement(self, expr):
         from sympy.matrices import MatrixSymbol
         from sympy import Symbol
