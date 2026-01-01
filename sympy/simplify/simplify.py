@@ -1416,35 +1416,53 @@ def nthroot(expr, n, max_len=4, prec=15):
     return expr
 
 
-def nsimplify(expr, constants=(), tolerance=None, full=False, rational=None,
-    rational_conversion='base10'):
+def _real_to_rational(expr):
     """
-    Find a simple representation for a number or, if there are free symbols or
-    if ``rational=True``, then replace Floats with their Rational equivalents. If
-    no change is made and rational is not False then Floats will at least be
-    converted to Rationals.
+    Replace all reals in expr with rationals.
 
-    Explanation
-    ===========
+    Examples
+    ========
 
-    For numerical expressions, a simple formula that numerically matches the
-    given numerical expression is sought (and the input should be possible
-    to evalf to a precision of at least 30 digits).
+    >>> from sympy.simplify.simplify import _real_to_rational
+    >>> from sympy.abc import x
+
+    >>> _real_to_rational(.76 + .1*x**.5)
+    sqrt(x)/10 + 19/25
+
+    """
+    p = sympify(expr)
+    for r in p.atoms(Float):
+        newr = nsimplify(r)
+        if not newr.is_Rational or \
+           r.is_finite and not newr.is_finite:
+            newr = r
+        # this is to make sure that the replacement is only done if
+        # the newr is not equal to r, otherwise this will be an infinite
+        # loop
+        if newr != r:
+            p = p.subs(r, newr)
+    return p
+
+
+def nsimplify(expr, constants=[], tolerance=None, full=False, rational=False):
+    """
+    Replace numbers with simple representations.
+
+    If rational=True then numbers are simply replaced with their rational
+    equivalents.
+
+    If rational=False, a simple formula that numerically matches the
+    given expression is sought (and the input should be possible to evalf
+    to a precision of at least 30 digits).
 
     Optionally, a list of (rationally independent) constants to
     include in the formula may be given.
 
-    A lower tolerance may be set to find less exact matches. If no tolerance
-    is given then the least precise value will set the tolerance (e.g. Floats
-    default to 15 digits of precision, so would be tolerance=10**-15).
+    A lower tolerance may be set to find less exact matches.
 
-    With ``full=True``, a more extensive search is performed
+    With full=True, a more extensive search is performed
     (this is useful to find simpler numbers when the tolerance
     is set low).
-
-    When converting to rational, if rational_conversion='base10' (the default), then
-    convert floats to rationals using their base-10 (string) representation.
-    When rational_conversion='exact' it uses the exact, base-2 representation.
 
     Examples
     ========
@@ -1458,11 +1476,6 @@ def nsimplify(expr, constants=(), tolerance=None, full=False, rational=None,
     exp(-pi/2)
     >>> nsimplify(pi, tolerance=0.01)
     22/7
-
-    >>> nsimplify(0.333333333333333, rational=True, rational_conversion='exact')
-    6004799503160655/18014398509481984
-    >>> nsimplify(0.333333333333333, rational=True)
-    1/3
 
     See Also
     ========
@@ -1480,18 +1493,9 @@ def nsimplify(expr, constants=(), tolerance=None, full=False, rational=None,
         })
     if expr is S.Infinity or expr is S.NegativeInfinity:
         return expr
-    if rational or expr.free_symbols:
-        return _real_to_rational(expr, tolerance, rational_conversion)
+    if rational:
+        return _real_to_rational(expr)
 
-    # SymPy's default tolerance for Rationals is 15; other numbers may have
-    # lower tolerances set, so use them to pick the largest tolerance if None
-    # was given
-    if tolerance is None:
-        tolerance = 10**-min([15] +
-             [mpmath.libmp.libmpf.prec_to_dps(n._prec)
-             for n in expr.atoms(Float)])
-    # XXX should prec be set independent of tolerance or should it be computed
-    # from tolerance?
     prec = 30
     bprec = int(prec*3.33)
 
@@ -1527,15 +1531,8 @@ def nsimplify(expr, constants=(), tolerance=None, full=False, rational=None,
                 raise ValueError
             if full:
                 newexpr = newexpr[0]
-            expr = sympify(newexpr)
-            if x and not expr:  # don't let x become 0
-                raise ValueError
-            if expr.is_finite is False and not xv in [mpmath.inf, mpmath.ninf]:
-                raise ValueError
-            return expr
+            return sympify(newexpr)
         finally:
-            # even though there are returns above, this is executed
-            # before leaving
             mpmath.mp.dps = orig
     try:
         if re:
@@ -1543,81 +1540,9 @@ def nsimplify(expr, constants=(), tolerance=None, full=False, rational=None,
         if im:
             im = nsimplify_real(im)
     except ValueError:
-        if rational is None:
-            return _real_to_rational(expr, rational_conversion=rational_conversion)
         return expr
 
-    rv = re + im*S.ImaginaryUnit
-    # if there was a change or rational is explicitly not wanted
-    # return the value, else return the Rational representation
-    if rv != expr or rational is False:
-        return rv
-    return _real_to_rational(expr, rational_conversion=rational_conversion)
-
-
-def _real_to_rational(expr, tolerance=None, rational_conversion='base10'):
-    """
-    Replace all reals in expr with rationals.
-
-    Examples
-    ========
-
-    >>> from sympy.simplify.simplify import _real_to_rational
-    >>> from sympy.abc import x
-
-    >>> _real_to_rational(.76 + .1*x**.5)
-    sqrt(x)/10 + 19/25
-
-    If rational_conversion='base10', this uses the base-10 string. If
-    rational_conversion='exact', the exact, base-2 representation is used.
-
-    >>> _real_to_rational(0.333333333333333, rational_conversion='exact')
-    6004799503160655/18014398509481984
-    >>> _real_to_rational(0.333333333333333)
-    1/3
-
-    """
-    expr = _sympify(expr)
-    inf = Float('inf')
-    p = expr
-    reps = {}
-    reduce_num = None
-    if tolerance is not None and tolerance < 1:
-        reduce_num = ceiling(1/tolerance)
-    for fl in p.atoms(Float):
-        key = fl
-        if reduce_num is not None:
-            r = Rational(fl).limit_denominator(reduce_num)
-        elif (tolerance is not None and tolerance >= 1 and
-                fl.is_Integer is False):
-            r = Rational(tolerance*round(fl/tolerance)
-                ).limit_denominator(int(tolerance))
-        else:
-            if rational_conversion == 'exact':
-                r = Rational(fl)
-                reps[key] = r
-                continue
-            elif rational_conversion != 'base10':
-                raise ValueError("rational_conversion must be 'base10' or 'exact'")
-
-            r = nsimplify(fl, rational=False)
-            # e.g. log(3).n() -> log(3) instead of a Rational
-            if fl and not r:
-                r = Rational(fl)
-            elif not r.is_Rational:
-                if fl == inf or fl == -inf:
-                    r = S.ComplexInfinity
-                elif fl < 0:
-                    fl = -fl
-                    d = Pow(10, int(mpmath.log(fl)/mpmath.log(10)))
-                    r = -Rational(str(fl/d))*d
-                elif fl > 0:
-                    d = Pow(10, int(mpmath.log(fl)/mpmath.log(10)))
-                    r = Rational(str(fl/d))*d
-                else:
-                    r = Integer(0)
-        reps[key] = r
-    return p.subs(reps, simultaneous=True)
+    return re + im*S.ImaginaryUnit
 
 
 def clear_coefficients(expr, rhs=S.Zero):
