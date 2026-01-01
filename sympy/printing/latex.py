@@ -1027,7 +1027,7 @@ class LatexPrinter(Printer):
 
     def _print_re(self, expr, exp=None):
         if self._settings['gothic_re_im']:
-            tex = r"\Re{%s}" % self.parenthesize(expr.args[0], PRECEDENCE['Atom'])
+            tex = r"\Re{%s}" % self.parenthesize(expr.args[0], PRECEDENCE['Func'])
         else:
             tex = r"\operatorname{{re}}{{{}}}".format(self.parenthesize(expr.args[0], PRECEDENCE['Atom']))
 
