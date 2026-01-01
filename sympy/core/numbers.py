@@ -3154,8 +3154,8 @@ class NaN(Number, metaclass=Singleton):
     ===========
 
     This serves as a place holder for numeric values that are indeterminate.
-    Most operations on NaN, produce another NaN.  Most indeterminate forms,
-    such as ``0/0`` or ``oo - oo` produce NaN.  Two exceptions are ``0**0``
+    Most operations on nan, produce another nan.  Most indeterminate forms,
+    such as ``0/0`` or ``oo - oo` produce nan.  Two exceptions are ``0**0``
     and ``oo**0``, which all produce ``1`` (this is consistent with Python's
     float).
 
@@ -3163,30 +3163,19 @@ class NaN(Number, metaclass=Singleton):
     IEEE 754 floating point standard, and corresponds to the Python
     ``float('nan')``.  Differences are noted below.
 
-    NaN is mathematically not equal to anything else, even NaN itself.  This
-    explains the initially counter-intuitive results with ``Eq`` and ``==`` in
-    the examples below.
-
-    NaN is not comparable so inequalities raise a TypeError.  This is in
-    contrast with floating point nan where all inequalities are false.
-
     NaN is a singleton, and can be accessed by ``S.NaN``, or can be imported
     as ``nan``.
 
     Examples
     ========
 
-    >>> from sympy import nan, S, oo, Eq
+    >>> from sympy import nan, S, oo
     >>> nan is S.NaN
     True
     >>> oo - oo
     nan
     >>> nan + 1
     nan
-    >>> Eq(nan, nan)   # mathematical equality
-    False
-    >>> nan == nan     # structural equality
-    True
 
     References
     ==========
@@ -3253,23 +3242,26 @@ class NaN(Number, metaclass=Singleton):
         return super().__hash__()
 
     def __eq__(self, other):
-        # NaN is structurally equal to another NaN
         return other is S.NaN
 
     def __ne__(self, other):
         return other is not S.NaN
 
-    # Expr will _sympify and raise TypeError
-    __gt__ = Expr.__gt__
-    __ge__ = Expr.__ge__
-    __lt__ = Expr.__lt__
-    __le__ = Expr.__le__
+    def __gt__(self, other):
+        return S.false
+
+    def __ge__(self, other):
+        return S.false
+
+    def __lt__(self, other):
+        return S.false
+
+    def __le__(self, other):
+        return S.false
+
 
 nan = S.NaN
 
-@dispatch(NaN, Expr) # type:ignore
-def _eval_is_eq(a, b): # noqa:F811
-    return False
 
 class ComplexInfinity(AtomicExpr, metaclass=Singleton):
     r"""Complex infinity.
