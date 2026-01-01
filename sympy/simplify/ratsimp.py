@@ -202,7 +202,7 @@ def ratsimpmodprime(expr, G, *gens, quick=True, polynomial=False, **args):
         return (num/denom).cancel()
 
     c, d, allsol = _ratsimpmodprime(
-        Poly(num, opt.gens, domain=opt.domain), Poly(denom, opt.gens, domain=opt.domain), [])
+        Poly(num, opt.gens), Poly(denom, opt.gens), [])
     if not quick and allsol:
         debug('Looking for best minimal solution. Got: %s' % len(allsol))
         newsol = []
@@ -211,11 +211,9 @@ def ratsimpmodprime(expr, G, *gens, quick=True, polynomial=False, **args):
             newsol.append((c_hat.subs(sol), d_hat.subs(sol)))
         c, d = min(newsol, key=lambda x: len(x[0].terms()) + len(x[1].terms()))
 
-    if not domain.is_Field:
+    if not domain.has_Field:
         cn, c = c.clear_denoms(convert=True)
         dn, d = d.clear_denoms(convert=True)
-        r = Rational(cn, dn)
-    else:
-        r = Rational(1)
+    r = Rational(cn, dn)
 
     return (c*r.q)/(d*r.p)
