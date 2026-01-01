@@ -92,12 +92,7 @@ def textplot_str(expr, a, b, W=55, H=21):
         s = [' '] * W
         for i in range(W):
             if y[i] == h:
-                if (i == 0 or y[i - 1] == h - 1) and (i == W - 1 or y[i + 1] == h + 1):
-                    s[i] = '/'
-                elif (i == 0 or y[i - 1] == h + 1) and (i == W - 1 or y[i + 1] == h - 1):
-                    s[i] = '\\'
-                else:
-                    s[i] = '.'
+                s[i] = '.'
 
         if h == 0:
             for i in range(W):
