@@ -1,9 +1,7 @@
 from sympy.core import Function, S, sympify
-from sympy.core.add import Add
 from sympy.core.containers import Tuple
 from sympy.core.operations import LatticeOp, ShortCircuit
-from sympy.core.function import (Application, Lambda,
-    ArgumentIndexError)
+from sympy.core.function import Application, Lambda
 from sympy.core.expr import Expr
 from sympy.core.mod import Mod
 from sympy.core.mul import Mul
@@ -627,22 +625,6 @@ class MinMaxBase(Expr, LatticeOp):
 
         return False
 
-    def _eval_derivative(self, s):
-        # f(x).diff(s) -> x.diff(s) * f.fdiff(1)(s)
-        i = 0
-        l = []
-        for a in self.args:
-            i += 1
-            da = a.diff(s)
-            if da.is_zero:
-                continue
-            try:
-                df = self.fdiff(i)
-            except ArgumentIndexError:
-                df = Function.fdiff(self, i)
-            l.append(df * da)
-        return Add(*l)
-
     def _eval_rewrite_as_Abs(self, *args, **kwargs):
         from sympy.functions.elementary.complexes import Abs
         s = (args[0] + self.func(*args[1:]))/2
@@ -770,18 +752,6 @@ class Max(MinMaxBase, Application):
     zero = S.Infinity
     identity = S.NegativeInfinity
 
-    def fdiff( self, argindex ):
-        from sympy import Heaviside
-        n = len(self.args)
-        if 0 < argindex and argindex <= n:
-            argindex -= 1
-            if n == 2:
-                return Heaviside(self.args[argindex] - self.args[1 - argindex])
-            newargs = tuple([self.args[i] for i in range(n) if i != argindex])
-            return Heaviside(self.args[argindex] - Max(*newargs))
-        else:
-            raise ArgumentIndexError(self, argindex)
-
     def _eval_rewrite_as_Heaviside(self, *args, **kwargs):
         from sympy import Heaviside
         return Add(*[j*Mul(*[Heaviside(j - i) for i in args if i!=j]) \
@@ -832,18 +802,6 @@ class Min(MinMaxBase, Application):
     """
     zero = S.NegativeInfinity
     identity = S.Infinity
-
-    def fdiff( self, argindex ):
-        from sympy import Heaviside
-        n = len(self.args)
-        if 0 < argindex and argindex <= n:
-            argindex -= 1
-            if n == 2:
-                return Heaviside( self.args[1-argindex] - self.args[argindex] )
-            newargs = tuple([ self.args[i] for i in range(n) if i != argindex])
-            return Heaviside( Min(*newargs) - self.args[argindex] )
-        else:
-            raise ArgumentIndexError(self, argindex)
 
     def _eval_rewrite_as_Heaviside(self, *args, **kwargs):
         from sympy import Heaviside
