@@ -804,24 +804,24 @@ def rsolve(f, y, init=None):
         init = None
 
     if symbols and init is not None:
-        if isinstance(init, list):
-            init = {i: init[i] for i in range(len(init))}
-
         equations = []
 
-        for k, v in init.items():
-            try:
-                i = int(k)
-            except TypeError:
-                if k.is_Function and k.func == y.func:
-                    i = int(k.args[0])
-                else:
-                    raise ValueError("Integer or term expected, got '%s'" % k)
-
-            eq = solution.subs(n, i) - v
-            if eq.has(S.NaN):
-                eq = solution.limit(n, i) - v
-            equations.append(eq)
+        if type(init) is list:
+            for i in xrange(0, len(init)):
+                eq = solution.subs(n, i) - init[i]
+                equations.append(eq)
+        else:
+            for k, v in init.iteritems():
+                try:
+                    i = int(k)
+                except TypeError:
+                    if k.is_Function and k.func == y.func:
+                        i = int(k.args[0])
+                    else:
+                        raise ValueError(
+                            "Integer or term expected, got '%s'" % k)
+                eq = solution.subs(n, i) - v
+                equations.append(eq)
 
         result = solve(equations, *symbols)
 
