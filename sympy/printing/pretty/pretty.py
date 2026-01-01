@@ -1334,7 +1334,7 @@ class PrettyPrinter(Printer):
     def _print_hyper(self, e):
         # FIXME refactor Matrix, Piecewise, and this into a tabular environment
         ap = [self._print(a) for a in e.ap]
-        bq = [self._print(b) for b in e.bq]
+        bq = [self._print(b) for a in e.bq]
 
         P = self._print(e.argument)
         P.baseline = P.height()//2
@@ -1976,10 +1976,8 @@ class PrettyPrinter(Printer):
         elif abs(p) >= 10 and abs(q) >= 10:
             # If more than one digit in numer and denom, print larger fraction
             if p < 0:
-                return prettyForm(str(p), binding=prettyForm.NEG)/prettyForm(str(q))
-                # Old printing method:
-                #pform = prettyForm(str(-p))/prettyForm(str(q))
-                #return prettyForm(binding=prettyForm.NEG, *pform.left('- '))
+                pform = prettyForm(str(-p))/prettyForm(str(q))
+                return prettyForm(binding=prettyForm.NEG, *pform.left('- '))
             else:
                 return prettyForm(str(p))/prettyForm(str(q))
         else:
