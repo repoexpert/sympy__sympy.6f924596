@@ -1334,7 +1334,7 @@ class PrettyPrinter(Printer):
     def _print_hyper(self, e):
         # FIXME refactor Matrix, Piecewise, and this into a tabular environment
         ap = [self._print(a) for a in e.ap]
-        bq = [self._print(b) for b in e.bq]
+        bq = [self._print(b) for a in e.bq]
 
         P = self._print(e.argument)
         P.baseline = P.height()//2
@@ -1472,7 +1472,21 @@ class PrettyPrinter(Printer):
     def _print_Function(self, e, sort=False, func_name=None):
         # optional argument func_name for supplying custom names
         # XXX works only for applied functions
-        return self._helper_print_function(e.func, e.args, sort=sort, func_name=func_name)
+        if func_name is None:
+            func_name = e.func.__name__
+
+        # XXX works only for applied functions
+        if sort:
+            args = sorted(e.args, key=default_sort_key)
+        else:
+            args = e.args
+
+        prettyFunc = self._print(Symbol(func_name));
+        prettyArgs = prettyForm(*self._print_seq(args).parens())
+
+        pform = prettyForm(binding=prettyForm.FUNC, *stringPict.next(prettyFunc, prettyArgs))
+
+        return pform
 
     def _print_mathieuc(self, e):
         return self._print_Function(e, func_name='C')
@@ -1588,19 +1602,6 @@ class PrettyPrinter(Printer):
 
     def _print_LambertW(self, e):
         return self._print_Function(e, func_name="W")
-
-    def _print_Lambda(self, e):
-        expr = e.expr
-        sig = e.signature
-        if self._use_unicode:
-            arrow = " \N{RIGHTWARDS ARROW FROM BAR} "
-        else:
-            arrow = " -> "
-        if len(sig) == 1 and sig[0].is_symbol:
-            sig = sig[0]
-        var_form = self._print(sig)
-
-        return prettyForm(*stringPict.next(var_form, arrow, self._print(expr)), binding=8)
 
     def _print_Order(self, expr):
         pform = self._print(expr.expr)
