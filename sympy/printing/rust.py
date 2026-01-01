@@ -445,9 +445,12 @@ class RustCodePrinter(CodePrinter):
         # do not allow sparse matrices to be made dense
         return self._print_not_supported(mat)
 
-    def _print_MatrixElement(self, expr):
-        return "%s[%s]" % (expr.parent,
-                           expr.j + expr.i*expr.parent.shape[1])
+    _print_Matrix = \
+        _print_MatrixElement = \
+        _print_DenseMatrix = \
+        _print_MutableDenseMatrix = \
+        _print_ImmutableMatrix = \
+        _print_ImmutableDenseMatrix = CodePrinter._print_not_supported
 
     def _print_Symbol(self, expr):
 
