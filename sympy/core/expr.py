@@ -290,19 +290,6 @@ class Expr(Basic, EvalfMixin):
         from sympy.functions.elementary.integers import floor
         return floor(other / self)
 
-
-    @sympify_return([('other', 'Expr')], NotImplemented)
-    @call_highest_priority('__rdivmod__')
-    def __divmod__(self, other):
-        from sympy.functions.elementary.integers import floor
-        return floor(self / other), Mod(self, other)
-
-    @sympify_return([('other', 'Expr')], NotImplemented)
-    @call_highest_priority('__divmod__')
-    def __rdivmod__(self, other):
-        from sympy.functions.elementary.integers import floor
-        return floor(other / self), Mod(other, self)
-
     def __int__(self):
         # Although we only need to round to the units position, we'll
         # get one more digit so the extra testing below can be avoided
