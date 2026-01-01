@@ -1,5 +1,5 @@
 from sympy import (Basic, sympify, symbols, Dummy, Lambda, summation,
-                   Piecewise, S, cacheit, Sum, exp, I, Ne, Eq, poly,
+                   Piecewise, S, cacheit, Sum, exp, I, poly,
                    series, factorial, And, lambdify, floor)
 
 from sympy.polys.polyerrors import PolynomialError
@@ -341,9 +341,6 @@ class DiscretePSpace(PSpace):
         return SingleDiscreteDomain(rvs[0].symbol, conditional_domain)
 
     def probability(self, condition):
-        complement = isinstance(condition, Ne)
-        if complement:
-            condition = Eq(condition.args[0], condition.args[1])
         try:
             _domain = self.where(condition).set
             if condition == False or _domain is S.EmptySet:
@@ -363,7 +360,7 @@ class DiscretePSpace(PSpace):
             prob = space.probability(condition.__class__(space.value, 0))
         if prob is None:
             prob = Probability(condition)
-        return prob if not complement else S.One - prob
+        return prob
 
     def eval_prob(self, _domain):
         sym = list(self.symbols)[0]
