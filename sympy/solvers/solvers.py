@@ -1398,40 +1398,26 @@ def _solve(f, *symbols, **flags):
 
     elif f.is_Piecewise:
         result = set()
-        for i, (expr, cond) in enumerate(f.args):
-            if expr.is_zero:
-                raise NotImplementedError(
-                    'solve cannot represent interval solutions')
-            candidates = _solve(expr, symbol, **flags)
-            # the explicit condition for this expr is the current cond
-            # and none of the previous conditions
-            args = [~c for _, c in f.args[:i]] + [cond]
-            cond = And(*args)
-            for candidate in candidates:
-                if candidate in result:
-                    # an unconditional value was already there
-                    continue
-                try:
-                    v = cond.subs(symbol, candidate)
-                    _eval_simplify = getattr(v, '_eval_simplify', None)
-                    if _eval_simplify is not None:
-                        # unconditionally take the simpification of v
-                        v = _eval_simplify(ratio=2, measure=lambda x: 1)
-                except TypeError:
-                    # incompatible type with condition(s)
-                    continue
-                if v == False:
-                    continue
-                if v == True:
-                    result.add(candidate)
-                else:
-                    result.add(Piecewise(
-                        (candidate, v),
-                        (S.NaN, True)))
-        # set flags for quick exit at end; solutions for each
-        # piece were already checked and simplified
+        for expr, cond in f.args:
+            candidates = _solve(expr, *symbols)
+            if cond is True:
+                # Only include solutions that do not match the condition
+                # of any of the other pieces.
+                for candidate in candidates:
+                    matches_other_piece = False
+                    for other_expr, other_cond in f.args:
+                        if other_cond is True:
+                            continue
+                        if bool(other_cond.subs(symbol, candidate)):
+                            matches_other_piece = True
+                            break
+                    if not matches_other_piece:
+                        result.add(candidate)
+            else:
+                for candidate in candidates:
+                    if bool(cond.subs(symbol, candidate)):
+                        result.add(candidate)
         check = False
-        flags['simplify'] = False
     else:
         # first see if it really depends on symbol and whether there
         # is only a linear solution
