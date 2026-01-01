@@ -574,18 +574,12 @@ class ContinuousPSpace(PSpace):
         except NotImplementedError:
             from sympy.stats.rv import density
             expr = condition.lhs - condition.rhs
-            if not is_random(expr):
-                dens = self.density
-                comp = condition.rhs
-            else:
-                dens = density(expr, **kwargs)
-                comp = 0
+            dens = density(expr, **kwargs)
             if not isinstance(dens, ContinuousDistribution):
-                from sympy.stats.crv_types import ContinuousDistributionHandmade
                 dens = ContinuousDistributionHandmade(dens, set=self.domain.set)
             # Turn problem into univariate case
             space = SingleContinuousPSpace(z, dens)
-            result = space.probability(condition.__class__(space.value, comp))
+            result = space.probability(condition.__class__(space.value, 0))
             return result if not cond_inv else S.One - result
 
     def where(self, condition):
