@@ -1773,21 +1773,8 @@ class FiniteSet(Set, EvalfMixin):
         else:
             args = list(map(sympify, args))
 
-        # keep the form of the first canonical arg
-        dargs = {}
-        for i in reversed(list(ordered(args))):
-            if i.is_Symbol:
-                dargs[i] = i
-            else:
-                try:
-                    dargs[i.as_dummy()] = i
-                except TypeError:
-                    # e.g. i = class without args like `Interval`
-                    dargs[i] = i
-        _args_set = set(dargs.values())
-        args = list(ordered(_args_set, Set._infimum_key))
+        args = list(ordered(set(args), Set._infimum_key))
         obj = Basic.__new__(cls, *args)
-        obj._args_set = _args_set
         return obj
 
 
@@ -1847,12 +1834,8 @@ class FiniteSet(Set, EvalfMixin):
         """
         Tests whether an element, other, is in the set.
 
-        Explanation
-        ===========
-
-        The actual test is for mathematical equality (as opposed to
-        syntactical equality). In the worst case all elements of the
-        set must be checked.
+        Relies on Python's set class. This tests for object equality
+        All inputs are sympified
 
         Examples
         ========
@@ -1864,13 +1847,9 @@ class FiniteSet(Set, EvalfMixin):
         False
 
         """
-        if other in self._args_set:
-            return True
-        else:
-            # evaluate=True is needed to override evaluate=False context;
-            # we need Eq to do the evaluation
-            return fuzzy_or(fuzzy_bool(Eq(e, other, evaluate=True))
-                for e in self.args)
+        # evaluate=True is needed to override evaluate=False context;
+        # we need Eq to do the evaluation
+        return fuzzy_or(fuzzy_bool(Eq(e, other, evaluate=True)) for e in self.args)
 
     def _eval_is_subset(self, other):
         return fuzzy_and(other._contains(e) for e in self.args)
