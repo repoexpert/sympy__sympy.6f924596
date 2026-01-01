@@ -3,7 +3,7 @@ This module can be used to solve 2D beam bending problems with
 singularity functions in mechanics.
 """
 
-from sympy.core import S, Symbol, diff, symbols
+from sympy.core import S, Symbol, diff
 from sympy.solvers import linsolve
 from sympy.printing import sstr
 from sympy.functions import SingularityFunction, Piecewise, factorial
@@ -70,7 +70,7 @@ class Beam:
          + Piecewise(((x - 2)**4, x - 2 > 0), (0, True))/4)/(E*I)
     """
 
-    def __init__(self, length, elastic_modulus, second_moment, area=Symbol('A'), variable=Symbol('x'), base_char='C'):
+    def __init__(self, length, elastic_modulus, second_moment, area=Symbol('A'), variable=Symbol('x')):
         """Initializes the class.
 
         Parameters
@@ -104,10 +104,6 @@ class Beam:
             while representing the load, shear, moment, slope and deflection
             curve. By default, it is set to ``Symbol('x')``.
 
-        base_char : String, optional
-            A String that will be used as base character to generate sequential
-            symbols for integration constants in cases where boundary conditions
-            are not sufficient to solve them.
         """
         self.length = length
         self.elastic_modulus = elastic_modulus
@@ -117,7 +113,6 @@ class Beam:
             self.cross_section = None
             self.second_moment = second_moment
         self.variable = variable
-        self._base_char = base_char
         self._boundary_conditions = {'deflection': [], 'slope': []}
         self._load = 0
         self._area = area
@@ -1142,13 +1137,9 @@ class Beam:
                     prev_slope = slope_value.subs(x, args[i][1].args[1])
                     prev_def = deflection_value.subs(x, args[i][1].args[1])
                 return deflection
-            base_char = self._base_char
-            constants = symbols(base_char + '3:5')
-            return S.One/(E*I)*integrate(integrate(self.bending_moment(), x), x) + constants[0]*x + constants[1]
+            return S.One/(E*I)*integrate(integrate(self.bending_moment(), x), x)
         elif not self._boundary_conditions['deflection']:
-            base_char = self._base_char
-            constant = symbols(base_char + '4')
-            return integrate(self.slope(), x) + constant
+            return integrate(self.slope(), x)
         elif not self._boundary_conditions['slope'] and self._boundary_conditions['deflection']:
             if isinstance(I, Piecewise) and self._composite_type == "fixed":
                 args = I.args
@@ -1170,8 +1161,8 @@ class Beam:
                     prev_slope = slope_value.subs(x, args[i][1].args[1])
                     prev_def = deflection_value.subs(x, args[i][1].args[1])
                 return deflection
-            base_char = self._base_char
-            C3, C4 = symbols(base_char + '3:5')    # Integration constants
+            C3 = Symbol('C3')
+            C4 = Symbol('C4')
             slope_curve = integrate(self.bending_moment(), x) + C3
             deflection_curve = integrate(slope_curve, x) + C4
             bc_eqs = []
