@@ -65,7 +65,7 @@ def split_super_sub(text):
     m = _name_with_digits_p.match(name)
     if m:
         name, sub = m.groups()
-        subs.insert(0, sub)
+        subs.append(sub)
 
     return name, supers, subs
 
