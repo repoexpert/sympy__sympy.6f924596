@@ -218,10 +218,7 @@ class Sum(AddWithLimits, ExprWithIntLimits):
 
 
         if self.function.is_Matrix:
-            expanded = self.expand()
-            if self != expanded:
-                return expanded.doit()
-            return _eval_matrix_sum(self)
+            return self.expand().doit()
 
         for n, limit in enumerate(self.limits):
             i, a, b = limit
