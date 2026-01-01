@@ -46,7 +46,6 @@ from sympy.polys import gcd, cancel, PolynomialError, Poly, reduced, RootSum, Do
 
 from sympy.utilities.iterables import numbered_symbols
 
-from types import GeneratorType
 from functools import reduce
 
 
@@ -622,37 +621,22 @@ class DifferentialExtension:
 
         Used for testing and debugging purposes.
 
-        The attributes are (fa, fd, D, T, Tfuncs, backsubs,
-        exts, extargs).
+        The attributes are (fa, fd, D, T, Tfuncs, backsubs, E_K, E_args,
+        L_K, L_args).
         """
+        # XXX: This might be easier to read as a dict or something
+        # Maybe a named tuple.
         return (self.fa, self.fd, self.D, self.T, self.Tfuncs,
-            self.backsubs, self.exts, self.extargs)
+            self.backsubs, self.E_K, self.E_args, self.L_K, self.L_args)
 
-    # NOTE: this printing doesn't follow the Python's standard
-    # eval(repr(DE)) == DE, where DE is the DifferentialExtension object
-    # , also this printing is supposed to contain all the important
-    # attributes of a DifferentialExtension object
     def __repr__(self):
-        # no need to have GeneratorType object printed in it
-        r = [(attr, getattr(self, attr)) for attr in self.__slots__
-                if not isinstance(getattr(self, attr), GeneratorType)]
-        return self.__class__.__name__ + '(dict(%r))' % (r)
+        return 'DifferentialExtension(extension=dict(fa=%s, fd=%s, D=%s))' % \
+                (self.fa, self.fd, self.D)
 
-    # fancy printing of DifferentialExtension object
     def __str__(self):
-        return (self.__class__.__name__ + '({fa=%s, fd=%s, D=%s})' %
-                (self.fa, self.fd, self.D))
-
-    # should only be used for debugging purposes, internally
-    # f1 = f2 = log(x) at different places in code execution
-    # may return D1 != D2 as True, since 'level' or other attribute
-    # may differ
-    def __eq__(self, other):
-        for attr in self.__class__.__slots__:
-            d1, d2 = getattr(self, attr), getattr(other, attr)
-            if not (isinstance(d1, GeneratorType) or d1 == d2):
-                return False
-        return True
+        return "{'fa': %s, 'fd': %s, 'D': %s, 'T': %s, 'Tfuncs': %s, " \
+            "'backsubs': %s, 'E_K': %s, 'E_args': %s, 'L_K': %s, 'L_args': %s}" % \
+            (tuple(self._important_attrs[i] for i in range(10)))
 
     def reset(self):
         """
@@ -1551,7 +1535,7 @@ def integrate_hyperexponential(a, d, DE, z=None, conds='piecewise'):
         i = cancel(a.as_expr()/d.as_expr() - (g1[1]*derivation(g1[0], DE) -
             g1[0]*derivation(g1[1], DE)).as_expr()/(g1[1]**2).as_expr() -
             residue_reduce_derivation(g2, DE, z))
-        i = NonElementaryIntegral(cancel(i.subs(s)), DE.x)
+        i = NonElementaryIntegral(cancel(i).subs(s), DE.x)
         return ((g1[0].as_expr()/g1[1].as_expr()).subs(s) +
             residue_reduce_to_basic(g2, DE, z), i, b)
 
