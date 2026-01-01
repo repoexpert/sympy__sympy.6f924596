@@ -759,12 +759,7 @@ class Function(Application, Expr):
         arg = self.args[0]
         l = []
         g = None
-        # try to predict a number of terms needed
-        nterms = n + 2
-        cf = Order(arg.as_leading_term(x), x).getn()
-        if cf != 0:
-            nterms = (n/cf).ceiling()
-        for i in range(nterms):
+        for i in range(n + 2):
             g = self.taylor_term(i, arg, g)
             g = g.nseries(x, n=n, logx=logx)
             l.append(g)
