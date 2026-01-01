@@ -80,25 +80,15 @@ def heuristics(e, z, z0, dir):
     elif e.is_Mul or e.is_Add or e.is_Pow or e.is_Function:
         r = []
         for a in e.args:
-            l = limit(a, z, z0, dir)
-            if l.has(S.Infinity) and l.is_finite is None:
-                if isinstance(e, Add):
-                    m = factor_terms(e)
-                    if not isinstance(m, Mul): # try together
-                        m = together(m)
-                    if not isinstance(m, Mul): # try factor if the previous methods failed
-                        m = factor(e)
-                    if isinstance(m, Mul):
-                        return heuristics(m, z, z0, dir)
-                    return
-                return
-            elif isinstance(l, Limit):
-                return
-            elif l is S.NaN:
-                return
-            else:
-                r.append(l)
-        if r:
+            try:
+                r.append(limit(a, z, z0, dir))
+            except PoleError:
+                break
+            if r[-1] in (S.Infinity, S.NegativeInfinity, S.NaN):
+                if e.is_Mul:
+                    continue
+                break
+        else:
             rv = e.func(*r)
             if rv is S.NaN and e.is_Mul and any(isinstance(rr, AccumBounds) for rr in r):
                 r2 = []

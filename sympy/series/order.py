@@ -332,7 +332,7 @@ class Order(Expr):
         Return None if the inclusion relation cannot be determined
         (e.g. when self and expr have different symbols).
         """
-        from sympy import powsimp
+        from sympy import powsimp, limit
         if expr.is_zero:
             return True
         if expr is S.NaN:
@@ -376,12 +376,7 @@ class Order(Expr):
             ratio = self.expr/expr.expr
             ratio = powsimp(ratio, deep=True, combine='exp')
             for s in common_symbols:
-                from sympy.series.limits import Limit
-                l = Limit(ratio, s, point).doit(heuristics=False)
-                if not isinstance(l, Limit):
-                    l = l != 0
-                else:
-                    l = None
+                l = limit(ratio, s, point) != 0
                 if r is None:
                     r = l
                 else:
