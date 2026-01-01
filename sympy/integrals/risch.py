@@ -24,13 +24,13 @@ will return the fraction (fa, fd). Other variable names probably come
 from the names used in Bronstein's book.
 """
 
-from sympy import real_roots, default_sort_key
+from sympy import real_roots
 from sympy.abc import z
 from sympy.core.function import Lambda
 from sympy.core.numbers import ilcm, oo, I
 from sympy.core.mul import Mul
 from sympy.core.power import Pow
-from sympy.core.relational import Ne
+from sympy.core.relational import Eq, Ne
 from sympy.core.singleton import S
 from sympy.core.symbol import Symbol, Dummy
 from sympy.core.compatibility import ordered
@@ -39,7 +39,7 @@ from sympy.integrals.heurisch import _symbols
 from sympy.functions import (acos, acot, asin, atan, cos, cot, exp, log,
     Piecewise, sin, tan)
 
-from sympy.functions import sinh, cosh, tanh, coth
+from sympy.functions import sinh, cosh, tanh, coth, asinh, acosh , atanh , acoth
 from sympy.integrals import Integral, integrate
 
 from sympy.polys import gcd, cancel, PolynomialError, Poly, reduced, RootSum, DomainError
@@ -164,7 +164,7 @@ class DifferentialExtension:
     # only create one DifferentialExtension per integration).  Also, it's nice
     # to have a safeguard when debugging.
     __slots__ = ('f', 'x', 'T', 'D', 'fa', 'fd', 'Tfuncs', 'backsubs',
-        'exts', 'extargs', 'cases', 'case', 't', 'd', 'newf', 'level',
+        'E_K', 'E_args', 'L_K', 'L_args', 'cases', 'case', 't', 'd', 'newf', 'level',
         'ts', 'dummy')
 
     def __init__(self, f=None, x=None, handle_first='log', dummy=False, extension=None, rewrite_complex=None):
@@ -254,6 +254,7 @@ class DifferentialExtension:
         symlogs = set()
 
         while True:
+            restart = False
             if self.newf.is_rational_function(*self.T):
                 break
 
@@ -368,11 +369,6 @@ class DifferentialExtension:
                     # ANSWER: Yes, otherwise we can't integrate x**x (or
                     # rather prove that it has no elementary integral)
                     # without first manually rewriting it as exp(x*log(x))
-                    self.newf = self.newf.xreplace({old: new})
-                    self.backsubs += [(new, old)]
-                    log_new_extension = self._log_part([log(i.base)])
-                    exps = update_sets(exps, self.newf.atoms(exp), lambda i:
-                        i.exp.is_rational_function(*self.T) and i.exp.has(*self.T))
                     continue
                 ans, u, const = A
                 newterm = exp(i.exp*(log(const) + u))
@@ -429,7 +425,7 @@ class DifferentialExtension:
             self.backsubs.append((new, i))
 
         # remove any duplicates
-        logs = sorted(set(logs), key=default_sort_key)
+        logs = list(set(logs))
 
         return logs, symlogs
 
@@ -844,7 +840,7 @@ def as_poly_1t(p, t, z):
     Examples
     ========
 
-    >>> from sympy import random_poly
+    >>> from sympy import Symbol, random_poly
     >>> from sympy.integrals.risch import as_poly_1t
     >>> from sympy.abc import x, z
 
@@ -1551,7 +1547,7 @@ def integrate_hyperexponential(a, d, DE, z=None, conds='piecewise'):
         i = cancel(a.as_expr()/d.as_expr() - (g1[1]*derivation(g1[0], DE) -
             g1[0]*derivation(g1[1], DE)).as_expr()/(g1[1]**2).as_expr() -
             residue_reduce_derivation(g2, DE, z))
-        i = NonElementaryIntegral(cancel(i.subs(s)), DE.x)
+        i = NonElementaryIntegral(cancel(i).subs(s), DE.x)
         return ((g1[0].as_expr()/g1[1].as_expr()).subs(s) +
             residue_reduce_to_basic(g2, DE, z), i, b)
 
@@ -1799,11 +1795,11 @@ def risch_integrate(f, x, extension=None, handle_first='log',
     >>> pprint(risch_integrate(x*x**x*log(x) + x**x + x*x**x, x))
        x
     x*x
-    >>> pprint(risch_integrate(x**x, x))
+    >>> pprint(risch_integrate(x**x*log(x), x))
       /
      |
      |  x
-     | x  dx
+     | x *log(x) dx
      |
     /
 
