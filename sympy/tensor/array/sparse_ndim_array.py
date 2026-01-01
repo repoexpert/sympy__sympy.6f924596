@@ -26,9 +26,9 @@ class SparseNDimArray(NDimArray):
         >>> a[1, 1]
         3
         >>> a[0]
-        [0, 1]
-        >>> a[1]
-        [2, 3]
+        0
+        >>> a[2]
+        2
 
         Symbolic indexing:
 
@@ -91,12 +91,11 @@ class SparseNDimArray(NDimArray):
 
         return SparseMatrix(self.shape[0], self.shape[1], mat_sparse)
 
-    def reshape(self, *newshape):
-        new_total_size = functools.reduce(lambda x,y: x*y, newshape)
-        if new_total_size != self._loop_size:
-            raise ValueError("Invalid reshape parameters " + newshape)
-
-        return type(self)(self._sparse_array, newshape)
+    def __iter__(self):
+        def iterator():
+            for i in range(self._loop_size):
+                yield self[i]
+        return iterator()
 
 class ImmutableSparseNDimArray(SparseNDimArray, ImmutableNDimArray):
 
@@ -106,7 +105,7 @@ class ImmutableSparseNDimArray(SparseNDimArray, ImmutableNDimArray):
         shape, flat_list = cls._handle_ndarray_creation_inputs(iterable, shape, **kwargs)
         shape = Tuple(*map(_sympify, shape))
         cls._check_special_bounds(flat_list, shape)
-        loop_size = functools.reduce(lambda x,y: x*y, shape) if shape else len(flat_list)
+        loop_size = functools.reduce(lambda x,y: x*y, shape) if shape else 0
 
         # Sparse array:
         if isinstance(flat_list, (dict, Dict)):
@@ -143,7 +142,7 @@ class MutableSparseNDimArray(MutableNDimArray, SparseNDimArray):
         self = object.__new__(cls)
         self._shape = shape
         self._rank = len(shape)
-        self._loop_size = functools.reduce(lambda x,y: x*y, shape) if shape else len(flat_list)
+        self._loop_size = functools.reduce(lambda x,y: x*y, shape) if shape else 0
 
         # Sparse array:
         if isinstance(flat_list, (dict, Dict)):

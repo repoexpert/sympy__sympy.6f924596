@@ -27,10 +27,6 @@ class DenseNDimArray(NDimArray):
         0
         >>> a[1, 1]
         3
-        >>> a[0]
-        [0, 1]
-        >>> a[1]
-        [2, 3]
 
 
         Symbolic index:
@@ -88,6 +84,9 @@ class DenseNDimArray(NDimArray):
             raise ValueError('Dimensions must be of size of 2')
 
         return Matrix(self.shape[0], self.shape[1], self._array)
+
+    def __iter__(self):
+        return self._array.__iter__()
 
     def reshape(self, *newshape):
         """
@@ -167,7 +166,7 @@ class MutableDenseNDimArray(DenseNDimArray, MutableNDimArray):
         self._shape = shape
         self._array = list(flat_list)
         self._rank = len(shape)
-        self._loop_size = functools.reduce(lambda x,y: x*y, shape) if shape else len(flat_list)
+        self._loop_size = functools.reduce(lambda x,y: x*y, shape) if shape else 0
         return self
 
     def __setitem__(self, index, value):
