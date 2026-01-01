@@ -661,4 +661,7 @@ SYMPY_INTS = (int, )  # type: Tuple[Type, ...]
 if GROUND_TYPES == 'gmpy':
     SYMPY_INTS += (type(gmpy.mpz(0)),)
 
-from time import perf_counter as clock
+try:
+    from time import clock
+except ImportError: # Python 3.8+
+    from time import perf_counter as clock
