@@ -253,6 +253,9 @@ class FunctionClass(ManagedProperties):
     def __repr__(cls):
         return cls.__name__
 
+    def __contains__(self, obj):
+        return (self == obj)
+
 
 class Application(Basic, metaclass=FunctionClass):
     """
@@ -354,6 +357,11 @@ class Application(Basic, metaclass=FunctionClass):
             callable(old) and callable(new) and
             old == self.func and len(self.args) in new.nargs):
             return new(*[i._subs(old, new) for i in self.args])
+
+    def __contains__(self, obj):
+        if self.func == obj:
+            return True
+        return super(Application, self).__contains__(obj)
 
 
 class Function(Application, Expr):

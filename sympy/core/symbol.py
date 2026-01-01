@@ -255,9 +255,9 @@ class Symbol(AtomicExpr, Boolean):
         """Symbols are identified by name and assumptions::
 
         >>> from sympy import Symbol
-        >>> Symbol("x") == Symbol("x")
+        >>> bool(Symbol("x") == Symbol("x")) == True
         True
-        >>> Symbol("x", real=True) == Symbol("x", real=False)
+        >>> bool(Symbol("x", real=True) == Symbol("x", real=False)) == True
         False
 
         """

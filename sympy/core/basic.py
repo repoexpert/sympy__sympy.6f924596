@@ -951,6 +951,22 @@ class Basic(Printable, metaclass=ManagedProperties):
                     break
             return rv
 
+    def __contains__(self, what):
+        if self == what or self.is_Function and self.func is what: return True
+        for x in self._args:
+            # x is not necessarily of type Basic and so 'x in x == True'
+            # may not hold.
+            if x == what:
+                return True
+
+            # Not all arguments implement __contains__.
+            try:
+                if what in x:
+                    return True
+            except TypeError:
+                continue
+        return False
+
     @cacheit
     def _subs(self, old, new, **hints):
         """Substitutes an expression old -> new.
@@ -2052,3 +2068,5 @@ def _make_find_query(query):
     elif isinstance(query, Basic):
         return lambda expr: expr.match(query) is not None
     return query
+
+from sympy.core.singleton import S
