@@ -430,23 +430,23 @@ class factorial2(CombinatorialFunction):
         # TODO: extend this to complex numbers?
 
         if arg.is_Number:
-            if not arg.is_Integer:
-                raise ValueError("argument must be nonnegative integer "
-                                    "or negative odd integer")
+            if arg.is_infinite:
+                return
 
             # This implementation is faster than the recursive one
             # It also avoids "maximum recursion depth exceeded" runtime error
             if arg.is_nonnegative:
                 if arg.is_even:
                     k = arg / 2
-                    return 2**k * factorial(k)
+                    return 2 ** k * factorial(k)
+
                 return factorial(arg) / factorial2(arg - 1)
 
+            if arg.is_even:
+                raise ValueError("argument must be nonnegative or odd")
 
-            if arg.is_odd:
-                return arg*(S.NegativeOne)**((1 - arg)/2) / factorial2(-arg)
-            raise ValueError("argument must be nonnegative integer "
-                                "or negative odd integer")
+
+            return arg * (S.NegativeOne) ** ((1 - arg) / 2) / factorial2(-arg)
 
 
     def _eval_is_even(self):
