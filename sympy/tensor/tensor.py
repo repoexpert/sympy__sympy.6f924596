@@ -491,8 +491,7 @@ class _TensorDataLazyEvaluator(CantSympify):
 
         return None
 
-    @staticmethod
-    def data_contract_dum(ndarray_list, dum, ext_rank):
+    def data_contract_dum(self, ndarray_list, dum, ext_rank):
         from .array import tensorproduct, tensorcontraction, MutableDenseNDimArray
         arrays = list(map(MutableDenseNDimArray, ndarray_list))
         prodarr = tensorproduct(*arrays)
@@ -975,6 +974,15 @@ class TensorIndexType(Basic):
     >>> Lorentz = TensorIndexType('Lorentz', dummy_name='L')
     >>> Lorentz.metric
     metric(Lorentz,Lorentz)
+
+    Examples with metric components data added, this means it is working on a
+    fixed basis:
+
+    >>> Lorentz.data = [1, -1, -1, -1]
+    >>> Lorentz
+    TensorIndexType(Lorentz, 0)
+    >>> Lorentz.data
+    [[1, 0, 0, 0], [0, -1, 0, 0], [0, 0, -1, 0], [0, 0, 0, -1]]
     """
 
     def __new__(cls, name, dummy_name=None, dim=None, eps_dim=None,
@@ -1090,12 +1098,10 @@ class TensorIndexType(Basic):
 
     @property
     def data(self):
-        deprecate_data()
         return _tensor_data_substitution_dict[self]
 
     @data.setter
     def data(self, data):
-        deprecate_data()
         # This assignment is a bit controversial, should metric components be assigned
         # to the metric only or also to the TensorIndexType object? The advantage here
         # is the ability to assign a 1D array and transform it to a 2D diagonal array.
@@ -1130,7 +1136,6 @@ class TensorIndexType(Basic):
 
     @data.deleter
     def data(self):
-        deprecate_data()
         if self in _tensor_data_substitution_dict:
             del _tensor_data_substitution_dict[self]
         if self.metric in _tensor_data_substitution_dict:
@@ -1634,66 +1639,121 @@ class TensorHead(Basic):
     represents the values of a non-fully covariant tensor, see the other
     examples.
 
-    >>> from sympy.tensor.tensor import tensor_indices
-    >>> from sympy import diag
-    >>> Lorentz = TensorIndexType('Lorentz', dummy_name='L')
+    >>> from sympy.tensor.tensor import tensor_indices, tensorhead
+    >>> Lorentz.data = [1, -1, -1, -1]
     >>> i0, i1 = tensor_indices('i0:2', Lorentz)
+    >>> A.data = [[j+2*i for j in range(4)] for i in range(4)]
 
-    Specify a replacement dictionary to keep track of the arrays to use for
-    replacements in the tensorial expression. The ``TensorIndexType`` is
-    associated to the metric used for contractions (in fully covariant form):
+    in order to retrieve data, it is also necessary to specify abstract indices
+    enclosed by round brackets, then numerical indices inside square brackets.
 
-    >>> repl = {Lorentz: diag(1, -1, -1, -1)}
+    >>> A(i0, i1)[0, 0]
+    0
+    >>> A(i0, i1)[2, 3] == 3+2*2
+    True
 
-    Let's see some examples of working with components with the electromagnetic
-    tensor:
+    Notice that square brackets create a valued tensor expression instance:
+
+    >>> A(i0, i1)
+    A(i0, i1)
+
+    To view the data, just type:
+
+    >>> A.data
+    [[0, 1, 2, 3], [2, 3, 4, 5], [4, 5, 6, 7], [6, 7, 8, 9]]
+
+    Turning to a tensor expression, covariant indices get the corresponding
+    components data corrected by the metric:
+
+    >>> A(i0, -i1).data
+    [[0, -1, -2, -3], [2, -3, -4, -5], [4, -5, -6, -7], [6, -7, -8, -9]]
+
+    >>> A(-i0, -i1).data
+    [[0, -1, -2, -3], [-2, 3, 4, 5], [-4, 5, 6, 7], [-6, 7, 8, 9]]
+
+    while if all indices are contravariant, the ``ndarray`` remains the same
+
+    >>> A(i0, i1).data
+    [[0, 1, 2, 3], [2, 3, 4, 5], [4, 5, 6, 7], [6, 7, 8, 9]]
+
+    When all indices are contracted and components data are added to the tensor,
+    accessing the data will return a scalar, no array object. In fact, arrays
+    are dropped to scalars if they contain only one element.
+
+    >>> A(i0, -i0)
+    A(L_0, -L_0)
+    >>> A(i0, -i0).data
+    -18
+
+    It is also possible to assign components data to an indexed tensor, i.e. a
+    tensor with specified covariant and contravariant components. In this
+    example, the covariant components data of the Electromagnetic tensor are
+    injected into `A`:
 
     >>> from sympy import symbols
     >>> Ex, Ey, Ez, Bx, By, Bz = symbols('E_x E_y E_z B_x B_y B_z')
     >>> c = symbols('c', positive=True)
 
-    Let's define `F`, an antisymmetric tensor:
+    Let's define `F`, an antisymmetric tensor, and assign a fully
+    antisymmetric matrix to it, because `[[2]]` stands for the Young tableau
+    representation of an antisymmetric set of two elements:
 
-    >>> F = TensorHead('F', [Lorentz, Lorentz], asym2)
-
-    Let's update the dictionary to contain the matrix to use in the
-    replacements:
-
-    >>> repl.update({F(-i0, -i1): [
+    >>> F = tensorhead('A', [Lorentz, Lorentz], [[2]])
+    >>> F(-i0, -i1).data = [
     ... [0, Ex/c, Ey/c, Ez/c],
     ... [-Ex/c, 0, -Bz, By],
     ... [-Ey/c, Bz, 0, -Bx],
-    ... [-Ez/c, -By, Bx, 0]]})
+    ... [-Ez/c, -By, Bx, 0]]
 
     Now it is possible to retrieve the contravariant form of the Electromagnetic
     tensor:
 
-    >>> F(i0, i1).replace_with_arrays(repl, [i0, i1])
+    >>> F(i0, i1).data
     [[0, -E_x/c, -E_y/c, -E_z/c], [E_x/c, 0, -B_z, B_y], [E_y/c, B_z, 0, -B_x], [E_z/c, -B_y, B_x, 0]]
 
     and the mixed contravariant-covariant form:
 
-    >>> F(i0, -i1).replace_with_arrays(repl, [i0, -i1])
+    >>> F(i0, -i1).data
     [[0, E_x/c, E_y/c, E_z/c], [E_x/c, 0, B_z, -B_y], [E_y/c, -B_z, 0, B_x], [E_z/c, B_y, -B_x, 0]]
 
-    Energy-momentum of a particle may be represented as:
+    To convert the darray to a SymPy matrix, just cast:
+
+    >>> F.data.tomatrix()
+    Matrix([
+    [    0, -E_x/c, -E_y/c, -E_z/c],
+    [E_x/c,      0,   -B_z,    B_y],
+    [E_y/c,    B_z,      0,   -B_x],
+    [E_z/c,   -B_y,    B_x,      0]])
+
+    Still notice, in this last example, that accessing components data from a
+    tensor without specifying the indices is equivalent to assume that all
+    indices are contravariant.
+
+    It is also possible to store symbolic components data inside a tensor, for
+    example, define a four-momentum-like tensor:
 
     >>> from sympy import symbols
-    >>> P = TensorHead('P', [Lorentz], TensorSymmetry.no_symmetry(1))
+    >>> P = tensorhead('P', [Lorentz], [[1]])
     >>> E, px, py, pz = symbols('E p_x p_y p_z', positive=True)
-    >>> repl.update({P(i0): [E, px, py, pz]})
+    >>> P.data = [E, px, py, pz]
 
     The contravariant and covariant components are, respectively:
 
-    >>> P(i0).replace_with_arrays(repl, [i0])
+    >>> P(i0).data
     [E, p_x, p_y, p_z]
-    >>> P(-i0).replace_with_arrays(repl, [-i0])
+    >>> P(-i0).data
     [E, -p_x, -p_y, -p_z]
 
-    The contraction of a 1-index tensor by itself:
+    The contraction of a 1-index tensor by itself is usually indicated by a
+    power by two:
 
-    >>> expr = P(i0)*P(-i0)
-    >>> expr.replace_with_arrays(repl, [])
+    >>> P(i0)**2
+    E**2 - p_x**2 - p_y**2 - p_z**2
+
+    As the power by two is clearly identical to `P_\mu P^\mu`, it is possible to
+    simply contract the ``TensorHead`` object, without specifying the indices
+
+    >>> P**2
     E**2 - p_x**2 - p_y**2 - p_z**2
     """
     is_commutative = False
@@ -1794,11 +1854,8 @@ class TensorHead(Basic):
     # Everything below this line is deprecated
 
     def __pow__(self, other):
-        with warnings.catch_warnings():
-            warnings.filterwarnings("ignore", category=SymPyDeprecationWarning)
-            if self.data is None:
-                raise ValueError("No power on abstract tensors.")
-        deprecate_data()
+        if self.data is None:
+            raise ValueError("No power on abstract tensors.")
         from .array import tensorproduct, tensorcontraction
         metrics = [_.data for _ in self.index_types]
 
@@ -1812,22 +1869,18 @@ class TensorHead(Basic):
 
     @property
     def data(self):
-        deprecate_data()
         return _tensor_data_substitution_dict[self]
 
     @data.setter
     def data(self, data):
-        deprecate_data()
         _tensor_data_substitution_dict[self] = data
 
     @data.deleter
     def data(self):
-        deprecate_data()
         if self in _tensor_data_substitution_dict:
             del _tensor_data_substitution_dict[self]
 
     def __iter__(self):
-        deprecate_data()
         return self.data.__iter__()
 
     def _components_data_full_destroy(self):
@@ -1949,11 +2002,8 @@ class TensExpr(Expr, metaclass=_TensorMetaclass):
         raise ValueError('cannot divide by a tensor')
 
     def __pow__(self, other):
-        with warnings.catch_warnings():
-            warnings.filterwarnings("ignore", category=SymPyDeprecationWarning)
-            if self.data is None:
-                raise ValueError("No power without ndarray data.")
-        deprecate_data()
+        if self.data is None:
+            raise ValueError("No power without ndarray data.")
         from .array import tensorproduct, tensorcontraction
         free = self.free
         marray = self.data
@@ -1999,13 +2049,47 @@ class TensExpr(Expr, metaclass=_TensorMetaclass):
 
     def get_matrix(self):
         """
-        DEPRECATED: do not use.
-
         Returns ndarray components data as a matrix, if components data are
         available and ndarray dimension does not exceed 2.
+
+        Examples
+        ========
+
+        >>> from sympy.tensor.tensor import TensorIndexType, tensorsymmetry, TensorType
+        >>> from sympy import ones
+        >>> Lorentz = TensorIndexType('Lorentz', dummy_fmt='L')
+        >>> sym2 = tensorsymmetry([1]*2)
+        >>> S2 = TensorType([Lorentz]*2, sym2)
+        >>> A = S2('A')
+
+        The tensor ``A`` is symmetric in its indices, as can be deduced by the
+        ``[1, 1]`` Young tableau when constructing `sym2`. One has to be
+        careful to assign symmetric component data to ``A``, as the symmetry
+        properties of data are currently not checked to be compatible with the
+        defined tensor symmetry.
+
+        >>> from sympy.tensor.tensor import tensor_indices, tensorhead
+        >>> Lorentz.data = [1, -1, -1, -1]
+        >>> i0, i1 = tensor_indices('i0:2', Lorentz)
+        >>> A.data = [[j+i for j in range(4)] for i in range(4)]
+        >>> A(i0, i1).get_matrix()
+        Matrix([
+        [0, 1, 2, 3],
+        [1, 2, 3, 4],
+        [2, 3, 4, 5],
+        [3, 4, 5, 6]])
+
+        It is possible to perform usual operation on matrices, such as the
+        matrix multiplication:
+
+        >>> A(i0, i1).get_matrix()*ones(4, 1)
+        Matrix([
+        [ 6],
+        [10],
+        [14],
+        [18]])
         """
         from sympy import Matrix
-        deprecate_data()
         if 0 < self.rank <= 2:
             rows = self.data.shape[0]
             columns = self.data.shape[1] if self.rank == 2 else 1
@@ -2303,18 +2387,21 @@ class TensAdd(TensExpr, AssocOp):
 
     Examples with components data added to the tensor expression:
 
-    >>> from sympy import symbols, diag
-    >>> x, y, z, t = symbols("x y z t")
-    >>> repl = {}
-    >>> repl[Lorentz] = diag(1, -1, -1, -1)
-    >>> repl[p(a)] = [1, 2, 3, 4]
-    >>> repl[q(a)] = [x, y, z, t]
+    >>> Lorentz.data = [1, -1, -1, -1]
+    >>> a, b = tensor_indices('a, b', Lorentz)
+    >>> p.data = [2, 3, -2, 7]
+    >>> q.data = [2, 3, -2, 7]
+    >>> t = p(a) + q(a); t
+    p(a) + q(a)
+    >>> t(b)
+    p(b) + q(b)
 
     The following are: 2**2 - 3**2 - 2**2 - 7**2 ==> -58
 
-    >>> expr = p(a) + q(a)
-    >>> expr.replace_with_arrays(repl, [a])
-    [x + 1, y + 2, z + 3, t + 4]
+    >>> (p(a)*p(-a)).data
+    -58
+    >>> p(a)**2
+    -58
     """
 
     def __new__(cls, *args, **kw_args):
@@ -2526,7 +2613,6 @@ class TensAdd(TensExpr, AssocOp):
                 return all(x.coeff == 0 for x in t.args)
 
     def __getitem__(self, item):
-        deprecate_data()
         return self.data[item]
 
     def contract_delta(self, delta):
@@ -2572,39 +2658,20 @@ class TensAdd(TensExpr, AssocOp):
         s = s.replace('+ -', '- ')
         return s
 
-    def _extract_data(self, replacement_dict):
-        from sympy.tensor.array import Array, permutedims
-        args_indices, arrays = zip(*[
-            arg._extract_data(replacement_dict) if
-            isinstance(arg, TensExpr) else ([], arg) for arg in self.args
-        ])
-        arrays = [Array(i) for i in arrays]
-        ref_indices = args_indices[0]
-        for i in range(1, len(args_indices)):
-            indices = args_indices[i]
-            array = arrays[i]
-            permutation = TensMul._get_indices_permutation(indices, ref_indices)
-            arrays[i] = permutedims(array, permutation)
-        return ref_indices, sum(arrays, Array.zeros(*array.shape))
-
     @property
     def data(self):
-        deprecate_data()
         return _tensor_data_substitution_dict[self.expand()]
 
     @data.setter
     def data(self, data):
-        deprecate_data()
         _tensor_data_substitution_dict[self] = data
 
     @data.deleter
     def data(self):
-        deprecate_data()
         if self in _tensor_data_substitution_dict:
             del _tensor_data_substitution_dict[self]
 
     def __iter__(self):
-        deprecate_data()
         if not self.data:
             raise ValueError("No iteration on abstract tensors")
         return self.data.flatten().__iter__()
@@ -2900,72 +2967,23 @@ class Tensor(TensExpr):
 
     # TODO: put this into TensExpr?
     def __iter__(self):
-        deprecate_data()
         return self.data.__iter__()
 
     # TODO: put this into TensExpr?
     def __getitem__(self, item):
-        deprecate_data()
         return self.data[item]
-
-    def _extract_data(self, replacement_dict):
-        from .array import Array
-        for k, v in replacement_dict.items():
-            if isinstance(k, Tensor) and k.args[0] == self.args[0]:
-                other = k
-                array = v
-                break
-        else:
-            raise ValueError("%s not found in %s" % (self, replacement_dict))
-
-        # TODO: inefficient, this should be done at root level only:
-        replacement_dict = {k: Array(v) for k, v in replacement_dict.items()}
-        array = Array(array)
-
-        dum1 = self.dum
-        dum2 = other.dum
-
-        if len(dum2) > 0:
-            for pair in dum2:
-                # allow `dum2` if the contained values are also in `dum1`.
-                if pair not in dum1:
-                    raise NotImplementedError("%s with contractions is not implemented" % other)
-            # Remove elements in `dum2` from `dum1`:
-            dum1 = [pair for pair in dum1 if pair not in dum2]
-        if len(dum1) > 0:
-            indices1 = self.get_indices()
-            indices2 = other.get_indices()
-            repl = {}
-            for p1, p2 in dum1:
-                repl[indices2[p2]] = -indices2[p1]
-                for pos in (p1, p2):
-                    if indices1[pos].is_up ^ indices2[pos].is_up:
-                        metric = replacement_dict[indices1[pos].tensor_index_type]
-                        if indices1[pos].is_up:
-                            metric = _TensorDataLazyEvaluator.inverse_matrix(metric)
-                        array = self._contract_and_permute_with_metric(metric, array, pos, len(indices2))
-            other = other.xreplace(repl).doit()
-            array = _TensorDataLazyEvaluator.data_contract_dum([array], dum1, len(indices2))
-
-        free_ind1 = self.get_free_indices()
-        free_ind2 = other.get_free_indices()
-
-        return self._match_indices_with_other_tensor(array, free_ind1, free_ind2, replacement_dict)
 
     @property
     def data(self):
-        deprecate_data()
         return _tensor_data_substitution_dict[self]
 
     @data.setter
     def data(self, data):
-        deprecate_data()
         # TODO: check data compatibility with properties of tensor.
         _tensor_data_substitution_dict[self] = data
 
     @data.deleter
     def data(self):
-        deprecate_data()
         if self in _tensor_data_substitution_dict:
             del _tensor_data_substitution_dict[self]
         if self.metric in _tensor_data_substitution_dict:
@@ -3161,11 +3179,23 @@ class TensMul(TensExpr, AssocOp):
     ext_rank = property(lambda self: self._ext_rank)
 
     @staticmethod
-    def _indices_to_free_dum(args_indices):
+    def _tensMul_contract_indices(args, replace_indices=True):
+        args_indices = [get_indices(arg) for arg in args]
+        replacements = [{} for arg in args]
         free2pos1 = {}
         free2pos2 = {}
         dummy_data = []
         indices = []
+
+        #_index_order = all([_has_index_order(arg) for arg in args])
+
+        cdt = defaultdict(int)
+
+        def dummy_fmt_gen(tensor_index_type):
+            fmt = tensor_index_type.dummy_fmt
+            nd = cdt[tensor_index_type]
+            cdt[tensor_index_type] += 1
+            return fmt % nd
 
         # Notation for positions (to better understand the code):
         # `pos1`: position in the `args`.
@@ -3179,9 +3209,11 @@ class TensMul(TensExpr, AssocOp):
         # Counter for the index position wrt the whole expression:
         pos2 = 0
 
-        for pos1, arg_indices in enumerate(args_indices):
+        for pos1, arg in enumerate(args):
+            if not isinstance(arg, TensExpr):
+                continue
 
-            for index_pos, index in enumerate(arg_indices):
+            for index_pos, index in enumerate(args_indices[pos1]):
                 if not isinstance(index, TensorIndex):
                     raise TypeError("expected TensorIndex")
                 if -index in free2pos1:
@@ -3205,33 +3237,12 @@ class TensMul(TensExpr, AssocOp):
         free_names = [i.name for i in free2pos2.keys()]
 
         dummy_data.sort(key=lambda x: x[3])
-        return indices, free, free_names, dummy_data
-
-    @staticmethod
-    def _dummy_data_to_dum(dummy_data):
-        return [(p2a, p2b) for (i, p1a, p1b, p2a, p2b) in dummy_data]
-
-    @staticmethod
-    def _tensMul_contract_indices(args, replace_indices=True):
-        replacements = [{} for _ in args]
-
-        #_index_order = all([_has_index_order(arg) for arg in args])
-
-        args_indices = [get_indices(arg) for arg in args]
-        indices, free, free_names, dummy_data = TensMul._indices_to_free_dum(args_indices)
-
-        cdt = defaultdict(int)
-
-        def dummy_name_gen(tensor_index_type):
-            nd = str(cdt[tensor_index_type])
-            cdt[tensor_index_type] += 1
-            return tensor_index_type.dummy_name + '_' + nd
 
         if replace_indices:
             for old_index, pos1cov, pos1contra, pos2cov, pos2contra in dummy_data:
                 index_type = old_index.tensor_index_type
                 while True:
-                    dummy_name = dummy_name_gen(index_type)
+                    dummy_name = dummy_fmt_gen(index_type)
                     if dummy_name not in free_names:
                         break
                 dummy = TensorIndex(dummy_name, index_type, True)
@@ -3239,12 +3250,10 @@ class TensMul(TensExpr, AssocOp):
                 replacements[pos1contra][-old_index] = -dummy
                 indices[pos2cov] = dummy
                 indices[pos2contra] = -dummy
-            args = [
-                arg._replace_indices(repl) if isinstance(arg, TensExpr) else arg
-                for arg, repl in zip(args, replacements)]
+            args = [arg.xreplace(repl) for arg, repl in zip(args, replacements)]
 
-        dum = TensMul._dummy_data_to_dum(dummy_data)
-        return args, indices, free, dum
+        dummy_pairs2 = [(p2a, p2b) for (i, p1a, p1b, p2a, p2b) in dummy_data]
+        return args, indices, free, dummy_pairs2
 
     @staticmethod
     def _get_components_from_args(args):
@@ -3491,7 +3500,6 @@ class TensMul(TensExpr, AssocOp):
         return TensMul(S.NegativeOne, self, is_canon_bp=self._is_canon_bp).doit()
 
     def __getitem__(self, item):
-        deprecate_data()
         return self.data[item]
 
     def _get_args_for_traditional_printer(self):
@@ -3818,34 +3826,20 @@ class TensMul(TensExpr, AssocOp):
             return t.func(*t.args)
         return t
 
-    def _extract_data(self, replacement_dict):
-        args_indices, arrays = zip(*[arg._extract_data(replacement_dict) for arg in self.args if isinstance(arg, TensExpr)])
-        coeff = reduce(operator.mul, [a for a in self.args if not isinstance(a, TensExpr)], S.One)
-        indices, free, free_names, dummy_data = TensMul._indices_to_free_dum(args_indices)
-        dum = TensMul._dummy_data_to_dum(dummy_data)
-        ext_rank = self.ext_rank
-        free.sort(key=lambda x: x[1])
-        free_indices = [i[0] for i in free]
-        return free_indices, coeff*_TensorDataLazyEvaluator.data_contract_dum(arrays, dum, ext_rank)
-
     @property
     def data(self):
-        deprecate_data()
         dat = _tensor_data_substitution_dict[self.expand()]
         return dat
 
     @data.setter
     def data(self, data):
-        deprecate_data()
         raise ValueError("Not possible to set component data to a tensor expression")
 
     @data.deleter
     def data(self):
-        deprecate_data()
         raise ValueError("Not possible to delete component data to a tensor expression")
 
     def __iter__(self):
-        deprecate_data()
         if self.data is None:
             raise ValueError("No iteration on abstract tensors")
         return self.data.__iter__()
