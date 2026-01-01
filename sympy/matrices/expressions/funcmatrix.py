@@ -2,8 +2,7 @@ from .matexpr import MatrixExpr
 from sympy.core.function import FunctionClass, Lambda
 from sympy.core.symbol import Dummy
 from sympy.core.sympify import _sympify, sympify
-from sympy.matrices import Matrix
-from sympy.functions.elementary.complexes import re, im
+from sympy import Basic, sympify
 
 
 class FunctionMatrix(MatrixExpr):
@@ -111,8 +110,4 @@ class FunctionMatrix(MatrixExpr):
 
     def _eval_trace(self):
         from sympy.matrices.expressions.trace import Trace
-        from sympy import Sum
-        return Trace(self).rewrite(Sum).doit()
-
-    def as_real_imag(self):
-        return (re(Matrix(self)), im(Matrix(self)))
+        return Trace._eval_rewrite_as_Sum(Trace(self)).doit()
