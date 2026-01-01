@@ -336,28 +336,22 @@ class sign(Function):
         if arg.is_Mul:
             c, args = arg.as_coeff_mul()
             unk = []
-            s = sign(c)
-            for a in args:
-                if a.is_extended_negative:
-                    s = -s
-                elif a.is_extended_positive:
-                    pass
-                else:
-                    if a.is_imaginary:
-                        ai = im(a)
-                        if ai.is_comparable:  # i.e. a = I*real
-                            s *= S.ImaginaryUnit
-                            if ai.is_extended_negative:
-                                # can't use sign(ai) here since ai might not be
-                                # a Number
-                                s = -s
-                        else:
-                            unk.append(a)
-                    else:
-                        unk.append(a)
+            is_imag = c.is_imaginary
+            is_neg = c.is_negative
+            for ai in args:
+                ai2 = -S.ImaginaryUnit * ai
+                if ai.is_negative:
+                    is_neg = not is_neg
+                elif ai.is_imaginary and ai2.is_positive:
+                    is_imag = not is_imag
+                elif ai.is_negative is None or \
+                        (ai.is_imaginary is None or ai2.is_positive is None):
+                    unk.append(ai)
             if c is S.One and len(unk) == len(args):
                 return None
-            return s * cls(arg._new_rawargs(*unk))
+            return (S.NegativeOne if is_neg else S.One) \
+                * (S.ImaginaryUnit if is_imag else S.One) \
+                * cls(arg._new_rawargs(*unk))
         if arg is S.NaN:
             return S.NaN
         if arg.is_zero:  # it may be an Expr that is zero
