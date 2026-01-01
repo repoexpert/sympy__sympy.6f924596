@@ -261,7 +261,7 @@ class Symbol(AtomicExpr, Boolean):
         False
 
         """
-        cls._sanitize(assumptions, cls)
+        _sanitize(assumptions)
         return Symbol.__xnew_cached_(cls, name, **assumptions)
 
     def __new_stage2__(cls, name, **assumptions):
@@ -397,7 +397,7 @@ class Dummy(Symbol):
             dummy_index = Dummy._base_dummy_index + Dummy._count
             Dummy._count += 1
 
-        cls._sanitize(assumptions, cls)
+        _sanitize(assumptions)
         obj = Symbol.__xnew__(cls, name, **assumptions)
 
         obj.dummy_index = dummy_index
@@ -512,7 +512,11 @@ class Wild(Symbol):
     def __new__(cls, name, exclude=(), properties=(), **assumptions):
         exclude = tuple([sympify(x) for x in exclude])
         properties = tuple(properties)
-        cls._sanitize(assumptions, cls)
+        is_commutative = fuzzy_bool(assumptions.get('commutative', True))
+        if is_commutative is None:
+            raise ValueError(
+                '''Wild's commutativity must be True or False.''')
+        assumptions['commutative'] = is_commutative
         return Wild.__xnew__(cls, name, exclude, properties, **assumptions)
 
     def __getnewargs__(self):
@@ -881,3 +885,21 @@ def disambiguate(*iter):
             ki = mapping[k][i]
             reps[ki] = Symbol(name, **ki.assumptions0)
     return new_iter.xreplace(reps)
+
+def _sanitize(assumptions):
+    """Remove None, covert values to bool, make sure commutativity is T/F"""
+
+    # be strict about commutativity
+    is_commutative = fuzzy_bool(assumptions.get('commutative', True))
+    if is_commutative is None:
+        raise ValueError(
+            '%s commutativity must be True or False.' % cls.__name__)
+    assumptions['commutative'] = is_commutative
+
+    # sanitize other assumptions so 1 -> True and 0 -> False
+    for key in list(assumptions.keys()):
+        v = assumptions[key]
+        if v is None:
+            assumptions.pop(key)
+            continue
+        assumptions[key] = bool(v)
