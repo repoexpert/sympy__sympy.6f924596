@@ -166,17 +166,26 @@ class Quantity(AtomicExpr):
         return unit_system.get_dimensional_expr(expr)
 
     @staticmethod
-    def _collect_factor_and_dimension(expr, unit_system="SI"):
+    def _collect_factor_and_dimension(expr):
         """Return tuple with scale factor expression and dimension expression."""
-        SymPyDeprecationWarning(
-            deprecated_since_version="1.5",
-            issue=17765,
-            feature="This method has been moved to the UnitSystem class.",
-            useinstead="unit_system._collect_factor_and_dimension",
-        ).warn()
-        from sympy.physics.units import UnitSystem
-        unit_system = UnitSystem.get_unit_system(unit_system)
-        return unit_system._collect_factor_and_dimension(expr)
+
+        if isinstance(expr, Quantity):
+            return expr.scale_factor, expr.dimension
+        elif isinstance(expr, Mul):
+            factor = 1
+            dimension = 1
+            for arg in expr.args:
+                arg_factor, arg_dim = Quantity._collect_factor_and_dimension(arg)
+                factor *= arg_factor
+                dimension *= arg_dim
+            return factor, dimension
+        elif isinstance(expr, Pow):
+            factor, dim = Quantity._collect_factor_and_dimension(expr.base)
+            return factor ** expr.exp, dim ** expr.exp
+        elif isinstance(expr, Add):
+            raise NotImplementedError
+        else:
+            return 1, 1
 
     def _latex(self, printer):
         if self._latex_repr:
