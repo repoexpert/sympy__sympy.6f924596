@@ -1,4 +1,5 @@
-import numbers
+from __future__ import print_function, division
+
 import decimal
 import fractions
 import math
@@ -3947,11 +3948,3 @@ from .mul import Mul
 Mul.identity = One()
 from .add import Add
 Add.identity = Zero()
-
-def _register_classes():
-    numbers.Number.register(Number)
-    numbers.Real.register(Float)
-    numbers.Rational.register(Rational)
-    numbers.Rational.register(Integer)
-
-_register_classes()
