@@ -1882,24 +1882,6 @@ class MathMLPresentationPrinter(MathMLPrinterBase):
         x.appendChild(mrow)
         return x
 
-    def _print_tuple(self, e):
-        x = self.dom.createElement('mfenced')
-        for i in e:
-            x.appendChild(self._print(i))
-        return x
-
-    def _print_IndexedBase(self, e):
-        return self._print(e.label)
-
-    def _print_Indexed(self, e):
-        x = self.dom.createElement('msub')
-        x.appendChild(self._print(e.base))
-        if len(e.indices) == 1:
-            x.appendChild(self._print(e.indices[0]))
-            return x
-        x.appendChild(self._print(e.indices))
-        return x
-
     def _print_MatrixElement(self, e):
         x = self.dom.createElement('msub')
         x.appendChild(self.parenthesize(e.parent, PRECEDENCE["Atom"], strict = True))
