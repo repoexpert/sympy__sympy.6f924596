@@ -690,10 +690,10 @@ class Vector(Printable, EvalfMixin):
         if not callable(f):
             raise TypeError("`f` must be callable.")
 
-        d = {}
+        ov = Vector(0)
         for v in self.args:
-            d[v[1]] = v[0].applyfunc(f)
-        return Vector(d)
+            ov += Vector([(v[0].applyfunc(f), v[1])])
+        return ov
 
     def free_symbols(self, reference_frame):
         """
