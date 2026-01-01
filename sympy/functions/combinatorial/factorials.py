@@ -50,6 +50,7 @@ class factorial(CombinatorialFunction):
        small arguments a precomputed look up table is used. However for bigger
        input algorithm Prime-Swing is used. It is the fastest algorithm
        known and computes `n!` via prime factorization of special class
+
        of numbers, called here the 'Swing Numbers'.
 
        Examples
@@ -147,8 +148,6 @@ class factorial(CombinatorialFunction):
         if n.is_Number:
             if n.is_zero:
                 return S.One
-            elif n is S.Infinity:
-                return S.Infinity
             elif n.is_Integer:
                 if n.is_negative:
                     return S.ComplexInfinity
