@@ -16,12 +16,10 @@ class Literal:
     """
 
     def __new__(cls, lit, is_Not=False):
+        obj = super().__new__(cls)
         if isinstance(lit, Not):
             lit = lit.args[0]
             is_Not = True
-        elif isinstance(lit, (AND, OR, Literal)):
-            return ~lit if is_Not else lit
-        obj = super().__new__(cls)
         obj.lit = lit
         obj.is_Not = is_Not
         return obj
@@ -29,16 +27,6 @@ class Literal:
     @property
     def arg(self):
         return self.lit
-
-    def rcall(self, expr):
-        if callable(self.lit):
-            lit = self.lit(expr)
-        else:
-            try:
-                lit = self.lit.apply(expr)
-            except AttributeError:
-                lit = self.lit.rcall(expr)
-        return type(self)(lit, self.is_Not)
 
     def __invert__(self):
         is_Not = not self.is_Not
@@ -67,11 +55,6 @@ class OR:
     @property
     def args(self):
         return sorted(self._args, key=str)
-
-    def rcall(self, expr):
-        return type(self)(*[arg.rcall(expr)
-                            for arg in self._args
-                            ])
 
     def __invert__(self):
         return AND(*[~arg for arg in self._args])
@@ -103,11 +86,6 @@ class AND:
     def args(self):
         return sorted(self._args, key=str)
 
-    def rcall(self, expr):
-        return type(self)(*[arg.rcall(expr)
-                            for arg in self._args
-                            ])
-
     def __hash__(self):
         return hash((type(self).__name__,) + tuple(self.args))
 
@@ -126,6 +104,8 @@ def to_NNF(expr):
     Generates the Negation Normal Form of any boolean expression in terms
     of AND, OR, and Literal objects.
     """
+    if not isinstance(expr, BooleanFunction):
+        return Literal(expr)
 
     if isinstance(expr, Not):
         arg = expr.args[0]
@@ -183,7 +163,7 @@ def to_NNF(expr):
         return AND(OR(~L, M), OR(L, R))
 
     else:
-        return Literal(expr)
+        raise NotImplementedError('NNF conversion not implemented for %s class' % type(expr).__name__)
 
 
 def distribute_AND_over_OR(expr):
@@ -281,14 +261,6 @@ class CNF:
                 p.add(frozenset((~x,)))
             ll = ll._or(CNF(p))
         return ll
-
-    def rcall(self, expr):
-        clause_list = list()
-        for clause in self.clauses:
-            lits = [arg.rcall(expr) for arg in clause]
-            clause_list.append(OR(*lits))
-        expr = AND(*clause_list)
-        return distribute_AND_over_OR(expr)
 
 
 
