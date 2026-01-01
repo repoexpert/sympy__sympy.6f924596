@@ -1,8 +1,6 @@
 from sympy.core import S, Add, Mul, sympify, Symbol, Dummy, Basic
 from sympy.core.expr import Expr
-from sympy.core.exprtools import factor_terms
-from sympy.core.function import (Function, Derivative, ArgumentIndexError,
-    AppliedUndef)
+from sympy.core.function import (Function, Derivative, ArgumentIndexError)
 from sympy.core.logic import fuzzy_not, fuzzy_or
 from sympy.core.numbers import pi, I, oo
 from sympy.core.relational import Eq
@@ -736,24 +734,10 @@ class arg(Function):
 
     @classmethod
     def eval(cls, arg):
-        if isinstance(arg, exp_polar):
-            return periodic_argument(arg, oo)
-        if not arg.is_Atom:
-            c, arg_ = factor_terms(arg).as_coeff_Mul()
-            if arg_.is_Mul:
-                arg_ = Mul(*[a if (sign(a) not in (-1, 1)) else
-                    sign(a) for a in arg_.args])
-            arg_ = sign(c)*arg_
-        else:
-            arg_ = arg
-        if arg_.atoms(AppliedUndef):
-            return
-        x, y = arg_.as_real_imag()
-        rv = atan2(y, x)
-        if rv.is_number:
-            return rv
-        if arg_ != arg:
-            return cls(arg_, evaluate=False)
+        x, y = re(arg), im(arg)
+        arg = atan2(y, x)
+        if arg.is_number:
+            return arg
 
     def _eval_derivative(self, t):
         x, y = self.args[0].as_real_imag()
