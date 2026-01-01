@@ -222,9 +222,6 @@ class fibonacci(Function):
 
     @classmethod
     def eval(cls, n, sym=None):
-        if n is S.Infinity:
-            return S.Infinity
-
         if n.is_Integer:
             if sym is None:
                 n = int(n)
@@ -286,9 +283,6 @@ class lucas(Function):
 
     @classmethod
     def eval(cls, n):
-        if n is S.Infinity:
-            return S.Infinity
-
         if n.is_Integer:
             return fibonacci(n + 1) + fibonacci(n - 1)
 
