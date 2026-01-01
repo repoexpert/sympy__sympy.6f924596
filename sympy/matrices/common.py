@@ -2640,14 +2640,12 @@ class MatrixArithmetic(MatrixRequired):
         if getattr(other, 'is_MatrixLike', False):
             return MatrixArithmetic._eval_matrix_mul(self, other)
 
-        # if 'other' is not iterable then scalar multiplication.
-        if not isinstance(other, Iterable):
-            try:
-                return self._eval_scalar_mul(other)
-            except TypeError:
-                pass
+        try:
+            return self._eval_scalar_mul(other)
+        except TypeError:
+            pass
 
-        return NotImplemented
+        raise TypeError('Cannot multiply %s and %s' % (type(self), type(other)))
 
     def multiply_elementwise(self, other):
         """Return the Hadamard product (elementwise product) of A and B
@@ -2824,14 +2822,12 @@ class MatrixArithmetic(MatrixRequired):
         if getattr(other, 'is_MatrixLike', False):
             return MatrixArithmetic._eval_matrix_rmul(self, other)
 
-        # if 'other' is not iterable then scalar multiplication.
-        if not isinstance(other, Iterable):
-            try:
-                return self._eval_scalar_rmul(other)
-            except TypeError:
-                pass
+        try:
+            return self._eval_scalar_rmul(other)
+        except TypeError:
+            pass
 
-        return NotImplemented
+        raise TypeError('Cannot multiply %s and %s' % (type(self), type(other)))
 
     @call_highest_priority('__sub__')
     def __rsub__(self, a):
