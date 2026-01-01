@@ -71,15 +71,11 @@ class ExpectationMatrix(Expectation, MatrixExpr):
             return expr
 
         if isinstance(expr, Add):
-            return Add.fromiter(Expectation(a, condition=condition).expand()
-                    for a in expr.args)
-
-        expand_expr = _expand(expr)
-        if isinstance(expand_expr, Add):
-            return Add.fromiter(Expectation(a, condition=condition).expand()
-                    for a in expand_expr.args)
+            return Add(*[Expectation(a, condition=condition).expand() for a in expr.args])
 
         elif isinstance(expr, (Mul, MatMul)):
+            if isinstance(_expand(expr), Add):
+                return Expectation(_expand(expr)).expand()
             rv = []
             nonrv = []
             postnon = []
@@ -268,7 +264,7 @@ class CrossCovarianceMatrix(Covariance, MatrixExpr):
 
         addends = [a*CrossCovarianceMatrix(r1, r2, condition=condition)*b.transpose()
                    for (a, r1) in coeff_rv_list1 for (b, r2) in coeff_rv_list2]
-        return Add.fromiter(addends)
+        return Add(*addends)
 
     @classmethod
     def _expand_single_argument(cls, expr):
@@ -298,4 +294,4 @@ class CrossCovarianceMatrix(Covariance, MatrixExpr):
                 rv.append(a)
             else:
                 nonrv.append(a)
-        return (Mul.fromiter(nonrv), Mul.fromiter(rv))
+        return (Mul(*nonrv), Mul(*rv))
