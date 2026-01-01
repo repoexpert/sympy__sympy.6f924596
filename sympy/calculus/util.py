@@ -115,7 +115,7 @@ def function_range(f, symbol, domain):
     >>> function_range(tan(x), x, Interval(-pi/2, pi/2))
     Interval(-oo, oo)
     >>> function_range(1/x, x, S.Reals)
-    Union(Interval.open(-oo, 0), Interval.open(0, oo))
+    Interval(-oo, oo)
     >>> function_range(exp(x), x, S.Reals)
     Interval.open(0, oo)
     >>> function_range(log(x), x, S.Reals)
@@ -138,13 +138,11 @@ def function_range(f, symbol, domain):
         is continuous are not finite or real,
         OR if the critical points of the function on the domain can't be found.
     """
-    from sympy.solvers.solveset import solveset
+    from sympy.solvers.solveset import solveset, ConditionSet
 
-    if isinstance(domain, EmptySet):
-        return S.EmptySet
-
+    vals = S.EmptySet
     period = periodicity(f, symbol)
-    if period == S.Zero:
+    if period is S.Zero:
         # the expression is constant wrt symbol
         return FiniteSet(f.expand())
 
@@ -160,65 +158,46 @@ def function_range(f, symbol, domain):
 
     intervals = continuous_domain(f, symbol, domain)
     range_int = S.EmptySet
-    if isinstance(intervals,(Interval, FiniteSet)):
+    if isinstance(intervals, Interval):
         interval_iter = (intervals,)
 
-    elif isinstance(intervals, Union):
+    else:
         interval_iter = intervals.args
 
-    else:
-            raise NotImplementedError(filldedent('''
-                Unable to find range for the given domain.
-                '''))
-
     for interval in interval_iter:
-        if isinstance(interval, FiniteSet):
-            for singleton in interval:
-                if singleton in domain:
-                    range_int += FiniteSet(f.subs(symbol, singleton))
-        elif isinstance(interval, Interval):
-            vals = S.EmptySet
-            critical_points = S.EmptySet
-            critical_values = S.EmptySet
-            bounds = ((interval.left_open, interval.inf, '+'),
-                   (interval.right_open, interval.sup, '-'))
+        critical_points = S.EmptySet
+        critical_values = S.EmptySet
+        bounds = ((interval.left_open, interval.inf, '+'),
+                  (interval.right_open, interval.sup, '-'))
 
-            for is_open, limit_point, direction in bounds:
-                if is_open:
-                    critical_values += FiniteSet(limit(f, symbol, limit_point, direction))
-                    vals += critical_values
+        for is_open, limit_point, direction in bounds:
+            if is_open:
+                critical_values += FiniteSet(limit(f, symbol, limit_point, direction))
+                vals += critical_values
 
-                else:
-                    vals += FiniteSet(f.subs(symbol, limit_point))
+            else:
+                vals += FiniteSet(f.subs(symbol, limit_point))
 
-            solution = solveset(f.diff(symbol), symbol, interval)
+        solution = solveset(f.diff(symbol), symbol, domain)
 
-            if not iterable(solution):
-                raise NotImplementedError(
-                        'Unable to find critical points for {}'.format(f))
-            if isinstance(solution, ImageSet):
-                raise NotImplementedError(
-                        'Infinite number of critical points for {}'.format(f))
+        if isinstance(solution, ConditionSet):
+            raise NotImplementedError('Unable to find critical points for %s'.format(f))
 
-            critical_points += solution
+        critical_points += solution
 
-            for critical_point in critical_points:
-                vals += FiniteSet(f.subs(symbol, critical_point))
+        for critical_point in critical_points:
+            vals += FiniteSet(f.subs(symbol, critical_point))
 
-            left_open, right_open = False, False
+        left_open, right_open = False, False
 
-            if critical_values is not S.EmptySet:
-                if critical_values.inf == vals.inf:
-                    left_open = True
+        if critical_values is not S.EmptySet:
+            if critical_values.inf == vals.inf:
+                left_open = True
 
-                if critical_values.sup == vals.sup:
-                    right_open = True
+            if critical_values.sup == vals.sup:
+                right_open = True
 
-            range_int += Interval(vals.inf, vals.sup, left_open, right_open)
-        else:
-            raise NotImplementedError(filldedent('''
-                Unable to find range for the given domain.
-                '''))
+        range_int += Interval(vals.inf, vals.sup, left_open, right_open)
 
     return range_int
 
