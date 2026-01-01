@@ -1961,7 +1961,7 @@ def solveset(f, symbol=None, domain=S.Complexes):
 
     Set
         A set of values for `symbol` for which `f` is True or is equal to
-        zero. An `EmptySet` is returned if `f` is False or nonzero.
+        zero. An `EmptySet` is returned if no solution is found.
         A `ConditionSet` is returned as unsolved object if algorithms
         to evaluate complete solution are not yet implemented.
 
@@ -1977,16 +1977,6 @@ def solveset(f, symbol=None, domain=S.Complexes):
         The input is not valid.
     RuntimeError
         It is a bug, please report to the github issue tracker.
-
-
-    Notes
-    =====
-
-    Python interprets 0 and 1 as False and True, respectively, but
-    in this function they refer to solutions of an expression. So 0 and 1
-    return the Domain and EmptySet, respectively, while True and False
-    return the opposite (as they are assumed to be solutions of relational
-    expressions).
 
 
     See Also
@@ -2044,47 +2034,26 @@ def solveset(f, symbol=None, domain=S.Complexes):
     Interval.open(0, oo)
 
     """
-    f = sympify(f)
-    symbol = sympify(symbol)
-
-    if f is S.true:
-        return domain
-
-    if f is S.false:
-        return S.EmptySet
-
-    if not isinstance(f, (Expr, Relational, Number)):
-        raise ValueError("%s is not a valid SymPy expression" % f)
-
-    if not isinstance(symbol, (Expr, Relational)) and  symbol is not None:
-        raise ValueError("%s is not a valid SymPy symbol" % symbol)
-
-    if not isinstance(domain, Set):
-        raise ValueError("%s is not a valid domain" %(domain))
-
-    free_symbols = f.free_symbols
-
-    if symbol is None and not free_symbols:
-        b = Eq(f, 0)
-        if b is S.true:
-            return domain
-        elif b is S.false:
-            return S.EmptySet
-        else:
-            raise NotImplementedError(filldedent('''
-                relationship between value and 0 is unknown: %s''' % b))
+    from sympy.solvers.inequalities import solve_univariate_inequality
 
     if symbol is None:
+        free_symbols = f.free_symbols
         if len(free_symbols) == 1:
             symbol = free_symbols.pop()
-        elif free_symbols:
+        else:
             raise ValueError(filldedent('''
                 The independent variable must be specified for a
                 multivariate equation.'''))
-    elif not isinstance(symbol, Symbol):
-        f, s, swap = recast_to_symbols([f], [symbol])
-        # the xreplace will be needed if a ConditionSet is returned
-        return solveset(f[0], s[0], domain).xreplace(swap)
+    elif not symbol.is_Symbol:
+        raise ValueError('A Symbol must be given, not type %s: %s' % (type(symbol), symbol))
+
+    f = sympify(f)
+
+    if f is S.false:
+        return EmptySet()
+
+    if f is S.true:
+        return domain
 
     # solveset should ignore assumptions on symbols
     if symbol not in _rc:
