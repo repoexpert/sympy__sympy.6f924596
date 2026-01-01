@@ -43,7 +43,7 @@ class RealField(Field, CharacteristicZero, SimpleDomain):
         return self._context.tolerance
 
     def __init__(self, prec=_default_precision, dps=None, tol=None):
-        context = MPContext(prec, dps, tol, True)
+        context = MPContext(prec, dps, tol)
         context._parent = self
         self._context = context
 
