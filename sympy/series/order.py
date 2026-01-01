@@ -224,33 +224,9 @@ class Order(Expr):
                     expr = expand_power_base(expr)
                     expr = expand_log(expr)
 
-                    if len(args) == 1:
-                        # The definition of O(f(x)) symbol explicitly stated that
-                        # the argument of f(x) is irrelevant.  That's why we can
-                        # combine some power exponents (only "on top" of the
-                        # expression tree for f(x)), e.g.:
-                        # x**p * (-x)**q -> x**(p+q) for real p, q.
-                        x = args[0]
-                        margs = list(Mul.make_args(
-                            expr.as_independent(x, as_Add=False)[1]))
-
-                        for i, t in enumerate(margs):
-                            if t.is_Pow:
-                                b, q = t.args
-                                if b in (x, -x) and q.is_real and not q.has(x):
-                                    margs[i] = x**q
-                                elif b.is_Pow and not b.exp.has(x):
-                                    b, r = b.args
-                                    if b in (x, -x) and r.is_real:
-                                        margs[i] = x**(r*q)
-                                elif b.is_Mul and b.args[0] is S.NegativeOne:
-                                    b = -b
-                                    if b.is_Pow and not b.exp.has(x):
-                                        b, r = b.args
-                                        if b in (x, -x) and r.is_real:
-                                            margs[i] = x**(r*q)
-
-                        expr = Mul(*margs)
+                    terms = expr.as_coeff_mul(*args)[1]
+                    s = set(args)
+                    expr = Mul(*[t for t in terms if s & t.free_symbols])
 
             expr = expr.subs(rs)
 
