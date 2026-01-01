@@ -2438,7 +2438,7 @@ class AlgebraicNumber(Expr):
     # expect that it be an instance of Expr.
     free_symbols = set()
 
-    def __new__(cls, expr, coeffs=None, alias=None, **args):
+    def __new__(cls, expr, coeffs=Tuple(), alias=None, **args):
         """Construct a new algebraic number. """
         from sympy import Poly
         from sympy.polys.polyclasses import ANP, DMP
@@ -2460,7 +2460,7 @@ class AlgebraicNumber(Expr):
 
         dom = minpoly.get_domain()
 
-        if coeffs is not None:
+        if coeffs != Tuple():
             if not isinstance(coeffs, ANP):
                 rep = DMP.from_sympy_list(sympify(coeffs), 0, dom)
                 scoeffs = Tuple(*coeffs)
@@ -2471,11 +2471,15 @@ class AlgebraicNumber(Expr):
             if rep.degree() >= minpoly.degree():
                 rep = rep.rem(minpoly.rep)
 
+            sargs = (root, scoeffs)
+
         else:
             rep = DMP.from_list([1, 0], 0, dom)
-            scoeffs = Tuple(1, 0)
 
-        sargs = (root, scoeffs)
+            if root.is_negative:
+                rep = -rep
+
+            sargs = (root, coeffs)
 
         if alias is not None:
             if not isinstance(alias, Symbol):
