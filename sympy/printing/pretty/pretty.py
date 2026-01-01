@@ -2131,11 +2131,8 @@ class PrettyPrinter(Printer):
                 cond = prettyForm(*cond.parens())
 
         bar = self._print("|")
-
-        if ts.base_set is S.UniversalSet:
-            return self._print_seq((variables, bar, cond), "{", "}", ' ')
-
         base = self._print(ts.base_set)
+
         return self._print_seq((variables, bar, variables, inn,
                                 base, _and, cond), "{", "}", ' ')
 

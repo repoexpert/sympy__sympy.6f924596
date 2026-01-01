@@ -1,17 +1,16 @@
+from __future__ import print_function, division
+
 from sympy import S
 from sympy.core.basic import Basic
 from sympy.core.containers import Tuple
 from sympy.core.function import Lambda
 from sympy.core.logic import fuzzy_bool
-from sympy.core.relational import Eq
-from sympy.core.symbol import Dummy
+from sympy.core.symbol import Symbol, Dummy
 from sympy.core.sympify import _sympify
-from sympy.logic.boolalg import And, as_Boolean
+from sympy.sets.sets import (Set, Interval, Intersection, EmptySet, Union,
+                             FiniteSet)
 from sympy.utilities.iterables import sift
-from sympy.utilities.exceptions import SymPyDeprecationWarning
-
-from .contains import Contains
-from .sets import Set, EmptySet, Union, FiniteSet
+from sympy.multipledispatch import dispatch
 
 
 adummy = Dummy('conditionset')
@@ -27,8 +26,7 @@ class ConditionSet(Set):
     ========
 
     >>> from sympy import Symbol, S, ConditionSet, pi, Eq, sin, Interval
-    >>> from sympy.abc import x, y, z
-
+    >>> x = Symbol('x')
     >>> sin_sols = ConditionSet(x, Eq(sin(x), 0), Interval(0, 2*pi))
     >>> 2*pi in sin_sols
     True
@@ -38,185 +36,104 @@ class ConditionSet(Set):
     False
     >>> 5 in ConditionSet(x, x**2 > 4, S.Reals)
     True
-
-    If the value is not in the base set, the result is false:
-
-    >>> 5 in ConditionSet(x, x**2 > 4, Interval(2, 4))
-    False
-
-    Notes
-    =====
-
-    Symbols with assumptions should be avoided or else the
-    condition may evaluate without consideration of the set:
-
-    >>> n = Symbol('n', negative=True)
-    >>> cond = (n > 0); cond
-    False
-    >>> ConditionSet(n, cond, S.Integers)
-    EmptySet
-
-    Only free symbols can be changed by using `subs`:
-
-    >>> c = ConditionSet(x, x < 1, {x, z})
-    >>> c.subs(x, y)
-    ConditionSet(x, x < 1, FiniteSet(y, z))
-
-    To check if ``pi`` is in ``c`` use:
-
-    >>> pi in c
-    False
-
-    If no base set is specified, the universal set is implied:
-
-    >>> ConditionSet(x, x < 1).base_set
-    UniversalSet
-
-    Only symbols or symbol-like expressions can be used:
-
-    >>> ConditionSet(x + 1, x + 1 < 1, S.Integers)
-    Traceback (most recent call last):
-    ...
-    ValueError: non-symbol dummy not recognized in condition
-
-    When the base set is a ConditionSet, the symbols will be
-    unified if possible with preference for the outermost symbols:
-
-    >>> ConditionSet(x, x < y, ConditionSet(z, z + y < 2, S.Integers))
-    ConditionSet(x, (x < y) & (x + y < 2), Integers)
-
     """
-    def __new__(cls, sym, condition, base_set=S.UniversalSet):
-        from sympy.core.function import BadSignatureError
-        from sympy.utilities.iterables import flatten, has_dups
-        sym = _sympify(sym)
-        flat = flatten([sym])
-        if has_dups(flat):
-            raise BadSignatureError("Duplicate symbols detected")
-        base_set = _sympify(base_set)
-        if not isinstance(base_set, Set):
-            raise TypeError(
-                'base set should be a Set object, not %s' % base_set)
-        condition = _sympify(condition)
-
-        if isinstance(condition, FiniteSet):
-            condition_orig = condition
-            temp = (Eq(lhs, 0) for lhs in condition)
-            condition = And(*temp)
-            SymPyDeprecationWarning(
-                feature="Using {} for condition".format(condition_orig),
-                issue=17651,
-                deprecated_since_version='1.5',
-                useinstead="{} for condition".format(condition)
-                ).warn()
-
-        condition = as_Boolean(condition)
-
-        if condition is S.true:
-            return base_set
-
-        if condition is S.false:
+    def __new__(cls, sym, condition, base_set):
+        # nonlinsolve uses ConditionSet to return an unsolved system
+        # of equations (see _return_conditionset in solveset) so until
+        # that is changed we do minimal checking of the args
+        unsolved = isinstance(sym, (Tuple, tuple))
+        if unsolved:
+            sym = Tuple(*sym)
+            condition = FiniteSet(*condition)
+        else:
+            condition = as_Boolean(condition)
+        if isinstance(base_set, set):
+            base_set = FiniteSet(*base_set)
+        elif not isinstance(base_set, Set):
+            raise TypeError('expecting set for base_set')
+        if condition == S.false:
             return S.EmptySet
-
+        if condition == S.true:
+            return base_set
         if isinstance(base_set, EmptySet):
             return base_set
-
-        # no simple answers, so now check syms
-        for i in flat:
-            if not getattr(i, '_diff_wrt', False):
-                raise ValueError('`%s` is not symbol-like' % i)
-
-        if base_set.contains(sym) is S.false:
-            raise TypeError('sym `%s` is not in base_set `%s`' % (sym, base_set))
-
-        know = None
-        if isinstance(base_set, FiniteSet):
-            sifted = sift(
-                base_set, lambda _: fuzzy_bool(condition.subs(sym, _)))
-            if sifted[None]:
-                know = FiniteSet(*sifted[True])
-                base_set = FiniteSet(*sifted[None])
-            else:
-                return FiniteSet(*sifted[True])
-
-        if isinstance(base_set, cls):
-            s, c, b = base_set.args
-            def sig(s):
-                return cls(s, Eq(adummy, 0)).as_dummy().sym
-            sa, sb = map(sig, (sym, s))
-            if sa != sb:
-                raise BadSignatureError('sym does not match sym of base set')
-            reps = dict(zip(flatten([sym]), flatten([s])))
-            if s == sym:
-                condition = And(condition, c)
-                base_set = b
-            elif not c.free_symbols & sym.free_symbols:
-                reps = {v: k for k, v in reps.items()}
-                condition = And(condition, c.xreplace(reps))
-                base_set = b
-            elif not condition.free_symbols & s.free_symbols:
-                sym = sym.xreplace(reps)
-                condition = And(condition.xreplace(reps), c)
-                base_set = b
-
-        rv = Basic.__new__(cls, sym, condition, base_set)
-        return rv if know is None else Union(know, rv)
+        if not unsolved:
+            if isinstance(base_set, FiniteSet):
+                sifted = sift(
+                    base_set, lambda _: fuzzy_bool(
+                        condition.subs(sym, _)))
+                if sifted[None]:
+                    return Union(FiniteSet(*sifted[True]),
+                        Basic.__new__(cls, sym, condition,
+                        FiniteSet(*sifted[None])))
+                else:
+                    return FiniteSet(*sifted[True])
+            if isinstance(base_set, cls):
+                s, c, base_set = base_set.args
+                if sym == s:
+                    condition = And(condition, c)
+                elif sym not in c.free_symbols:
+                    condition = And(condition, c.xreplace({s: sym}))
+                elif s not in condition.free_symbols:
+                    condition = And(condition.xreplace({sym: s}), c)
+                    sym = s
+                else:
+                    # user will have to use cls.sym to get symbol
+                    dum = Symbol('lambda')
+                    if dum in condition.free_symbols or \
+                            dum in c.free_symbols:
+                        dum = Dummy(str(dum))
+                    condition = And(
+                        condition.xreplace({sym: dum}),
+                        c.xreplace({s: dum}))
+                    sym = dum
+            if sym in base_set.free_symbols or \
+                    not isinstance(sym, Symbol):
+                s = Symbol('lambda')
+                if s in base_set.free_symbols:
+                    s = Dummy('lambda')
+                condition = condition.xreplace({sym: s})
+                sym = s
+        return Basic.__new__(cls, sym, condition, base_set)
 
     sym = property(lambda self: self.args[0])
     condition = property(lambda self: self.args[1])
     base_set = property(lambda self: self.args[2])
 
-    @property
-    def free_symbols(self):
-        cond_syms = self.condition.free_symbols - self.sym.free_symbols
-        return cond_syms | self.base_set.free_symbols
-
-    @property
-    def bound_symbols(self):
-        from sympy.utilities.iterables import flatten
-        return flatten([self.sym])
-
     def _contains(self, other):
-        def ok_sig(a, b):
-            tuples = [isinstance(i, Tuple) for i in (a, b)]
-            c = tuples.count(True)
-            if c == 1:
-                return False
-            if c == 0:
-                return True
-            return len(a) == len(b) and all(
-                ok_sig(i, j) for i, j in zip(a, b))
-        if not ok_sig(self.sym, other):
-            return S.false
-        try:
-            return And(
-                Contains(other, self.base_set),
-                Lambda((self.sym,), self.condition)(other))
-        except TypeError:
-            return Contains(other, self, evaluate=False)
-
-    def as_relational(self, other):
-        f = Lambda(self.sym, self.condition)
-        if isinstance(self.sym, Tuple):
-            f = f(*other)
-        else:
-            f = f(other)
-        return And(f, self.base_set.contains(other))
+        return And(Lambda((self.sym,), self.condition)(
+            other), self.base_set.contains(other))
 
     def _eval_subs(self, old, new):
-        sym, cond, base = self.args
-        dsym = sym.subs(old, adummy)
-        insym = dsym.has(adummy)
-        # prioritize changing a symbol in the base
-        newbase = base.subs(old, new)
-        if newbase != base:
-            if not insym:
-                cond = cond.subs(old, new)
-            return self.func(sym, cond, newbase)
-        if insym:
-            pass  # no change of bound symbols via subs
-        elif getattr(new, '_diff_wrt', False):
-            cond = cond.subs(old, new)
-        else:
-            pass  # let error about the symbol raise from __new__
-        return self.func(sym, cond, base)
+        if not isinstance(self.sym, Symbol):
+            # Don't do anything with the equation set syntax;
+            # that should go away, eventually.
+            return self
+        if old == self.sym:
+            if new not in self.free_symbols:
+                if isinstance(new, Symbol):
+                    return self.func(*[i.subs(old, new) for i in self.args])
+            return self.func(self.sym, self.condition, self.base_set.subs(old, new))
+        return self.func(*([self.sym] + [i.subs(old, new) for i in self.args[1:]]))
+
+    def dummy_eq(self, other, symbol=None):
+        if not isinstance(other, self.func):
+            return False
+        if symbol:
+            raise NotImplementedError(
+                'symbol replacement is not yet implemented')
+        return self.func(symbol, self.condition, self.base_set) == \
+            self.func(symbol, other.condition, other.base_set)
+
+@dispatch(ConditionSet, Set)
+def union_sets(a, b):
+    return None
+
+@dispatch(ConditionSet, ConditionSet)
+def union_sets(a, b):
+    if a.sym == b.sym and a.base_set == b.base_set:
+        return ConditionSet(a.sym, a.condition | b.condition, a.base_set)
+
+@dispatch(ConditionSet, Set)
+def intersect_sets(a, b):
+    return ConditionSet(a.sym, a.condition, Intersection(a.base_set, b))
