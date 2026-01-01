@@ -19,8 +19,8 @@ from sympy.functions.elementary.trigonometric import (
 from sympy.ntheory.factor_ import perfect_power
 from sympy.polys.polytools import factor
 from sympy.simplify.simplify import bottom_up
-from sympy.strategies.tree import greedy
-from sympy.strategies.core import identity, debug
+from sympy.strategies import minimize, chain, debug
+from sympy.strategies.core import identity
 
 from sympy import SYMPY_DEBUG
 
@@ -335,10 +335,8 @@ def _TR56(rv, f, g, h, max, pow):
     return bottom_up(rv, _f)
 
 
-def TR5(rv, max=4, pow=False):
+def TR5(rv):
     """Replacement of sin**2 with 1 - cos(x)**2.
-
-    See _TR56 docstring for advanced use of ``max`` and ``pow``.
 
     Examples
     ========
@@ -351,15 +349,13 @@ def TR5(rv, max=4, pow=False):
     >>> TR5(sin(x)**-2)  # unchanged
     sin(x)**(-2)
     >>> TR5(sin(x)**4)
-    (1 - cos(x)**2)**2
+    (-cos(x)**2 + 1)**2
     """
-    return _TR56(rv, sin, cos, lambda x: 1 - x, max=max, pow=pow)
+    return _TR56(rv, sin, cos, lambda x: 1 - x, max=4, pow=False)
 
 
-def TR6(rv, max=4, pow=False):
+def TR6(rv):
     """Replacement of cos**2 with 1 - sin(x)**2.
-
-    See _TR56 docstring for advanced use of ``max`` and ``pow``.
 
     Examples
     ========
@@ -372,9 +368,9 @@ def TR6(rv, max=4, pow=False):
     >>> TR6(cos(x)**-2)  #unchanged
     cos(x)**(-2)
     >>> TR6(cos(x)**4)
-    (1 - sin(x)**2)**2
+    (-sin(x)**2 + 1)**2
     """
-    return _TR56(rv, cos, sin, lambda x: 1 - x, max=max, pow=pow)
+    return _TR56(rv, cos, sin, lambda x: 1 - x, max=4, pow=False)
 
 
 def TR7(rv):
@@ -1338,10 +1334,8 @@ def TR14(rv, first=True):
     return bottom_up(rv, f)
 
 
-def TR15(rv, max=4, pow=False):
-    """Convert sin(x)*-2 to 1 + cot(x)**2.
-
-    See _TR56 docstring for advanced use of ``max`` and ``pow``.
+def TR15(rv):
+    """Convert sin(x)*-2 to 1 + cot(x)**2
 
     Examples
     ========
@@ -1359,7 +1353,7 @@ def TR15(rv, max=4, pow=False):
             return rv
 
         ia = 1/rv
-        a = _TR56(ia, sin, cot, lambda x: 1 + x, max=max, pow=pow)
+        a = _TR56(ia, sin, cot, lambda x: 1 + x, max=4, pow=False)
         if a != ia:
             rv = a
         return rv
@@ -1367,10 +1361,8 @@ def TR15(rv, max=4, pow=False):
     return bottom_up(rv, f)
 
 
-def TR16(rv, max=4, pow=False):
-    """Convert cos(x)*-2 to 1 + tan(x)**2.
-
-    See _TR56 docstring for advanced use of ``max`` and ``pow``.
+def TR16(rv):
+    """Convert cos(x)*-2 to 1 + tan(x)**2
 
     Examples
     ========
@@ -1388,7 +1380,7 @@ def TR16(rv, max=4, pow=False):
             return rv
 
         ia = 1/rv
-        a = _TR56(ia, cos, tan, lambda x: 1 + x, max=max, pow=pow)
+        a = _TR56(ia, cos, tan, lambda x: 1 + x, max=4, pow=False)
         if a != ia:
             rv = a
         return rv
@@ -1428,10 +1420,8 @@ def TR111(rv):
     return bottom_up(rv, f)
 
 
-def TR22(rv, max=4, pow=False):
-    """Convert tan(x)**2 to sec(x)**2 - 1 and cot(x)**2 to csc(x)**2 - 1.
-
-    See _TR56 docstring for advanced use of ``max`` and ``pow``.
+def TR22(rv):
+    """Convert tan(x)**2 to sec(x)**2 - 1 and cot(x)**2 to csc(x)**2 - 1
 
     Examples
     ========
@@ -1450,8 +1440,8 @@ def TR22(rv, max=4, pow=False):
         if not (isinstance(rv, Pow) and rv.base.func in (cot, tan)):
             return rv
 
-        rv = _TR56(rv, tan, sec, lambda x: x - 1, max=max, pow=pow)
-        rv = _TR56(rv, cot, csc, lambda x: x - 1, max=max, pow=pow)
+        rv = _TR56(rv, tan, sec, lambda x: x - 1, max=4, pow=False)
+        rv = _TR56(rv, cot, csc, lambda x: x - 1, max=4, pow=False)
         return rv
 
     return bottom_up(rv, f)
@@ -1528,18 +1518,23 @@ if SYMPY_DEBUG:
     TR2i, TRmorrie, TR14, TR15, TR16, TR12i, TR111, TR22)))
 
 
-# tuples are chains  --  (f, g) -> lambda x: g(f(x))
-# lists are choices  --  [f, g] -> lambda x: min(f(x), g(x), key=objective)
+_CTR1 = [TR5, TR0], [TR6, TR0], [identity]
 
-CTR1 = [(TR5, TR0), (TR6, TR0), identity]
+_CTR2 = [TR11, TR5, TR0], [TR11, TR6, TR0], [TR11, TR0]
 
-CTR2 = (TR11, [(TR5, TR0), (TR6, TR0), TR0])
 
-CTR3 = [(TRmorrie, TR8, TR0), (TRmorrie, TR8, TR10i, TR0), identity]
+_CTR3 = [TRmorrie, TR8, TR0], [TRmorrie, TR8, TR10i, TR0], [identity]
 
-CTR4 = [(TR4, TR10i), identity]
+_CTR4 = [TR4, TR10i], [identity]
 
-RL1 = (TR4, TR3, TR4, TR12, TR4, TR13, TR4, TR0)
+
+def CTRstrat(lists):
+    return minimize(*[chain(*list) for list in lists],
+        **dict(objective=lambda x: (L(x), x.count_ops())))
+
+CTR1, CTR2, CTR3, CTR4 = map(CTRstrat, (_CTR1, _CTR2, _CTR3, _CTR4))
+
+_RL1 = [TR4, TR3, TR4, TR12, TR4, TR13, TR4, TR0]
 
 
 # XXX it's a little unclear how this one is to be implemented
@@ -1547,21 +1542,24 @@ RL1 = (TR4, TR3, TR4, TR12, TR4, TR13, TR4, TR0)
 # The diagram shows all these as one chain of transformations, but the
 # text refers to them being applied independently. Also, a break
 # if L starts to increase has not been implemented.
-RL2 = [
-    (TR4, TR3, TR10, TR4, TR3, TR11),
-    (TR5, TR7, TR11, TR4),
-    (CTR3, CTR1, TR9, CTR2, TR4, TR9, TR9, CTR4),
-    identity,
+_RL2 = [
+    [TR4, TR3, TR10, TR4, TR3, TR11],
+    [TR5, TR7, TR11, TR4],
+    [CTR3, CTR1, TR9, CTR2, TR4, TR9, TR9, CTR4],
+    [identity],
     ]
 
 
-def fu(rv, measure=lambda x: (L(x), x.count_ops())):
+def RLstrat(rls):
+    return chain(*rls)
+
+RL1 = RLstrat(_RL1)
+RL2 = CTRstrat(_RL2)
+
+
+def fu(rv):
     """Attempt to simplify expression by using transformation rules given
     in the algorithm by Fu et al.
-
-    :func:`fu` will try to minimize the objective function ``measure``.
-    By default this first minimizes the number of trig terms and then minimizes
-    the number of total operations.
 
     Examples
     ========
@@ -1613,37 +1611,28 @@ def fu(rv, measure=lambda x: (L(x), x.count_ops())):
     >>> fu(tan(7*pi/18)+tan(5*pi/18)-sqrt(3)*tan(5*pi/18)*tan(7*pi/18))
     -sqrt(3)
 
-    Objective function example
-
-    >>> fu(sin(x)/cos(x))  # default objective function
-    tan(x)
-    >>> fu(sin(x)/cos(x), measure=lambda x: -x.count_ops()) # maximize op count
-    sin(x)/cos(x)
-
     References
     ==========
-
-    .. [1] https://citeseerx.ist.psu.edu/viewdoc/download?doi=10.1.1.657.2478&rep=rep1&type=pdf
+    http://rfdz.ph-noe.ac.at/fileadmin/Mathematik_Uploads/ACDCA/
+    DESTIME2006/DES_contribs/Fu/simplification.pdf
     """
-    fRL1 = greedy(RL1, measure)
-    fRL2 = greedy(RL2, measure)
-
     was = rv
     rv = sympify(rv)
-    if not isinstance(rv, Expr):
-        return rv.func(*[fu(a, measure=measure) for a in rv.args])
     rv = TR1(rv)
     if rv.has(tan, cot):
-        rv1 = fRL1(rv)
-        if (measure(rv1) < measure(rv)):
+        rv1 = RL1(rv)
+        if (_L(rv1) < _L(rv)):
             rv = rv1
         if rv.has(tan, cot):
             rv = TR2(rv)
     if rv.has(sin, cos):
-        rv1 = fRL2(rv)
+        rv1 = RL2(rv)
         rv2 = TR8(TRmorrie(rv1))
-        rv = min([was, rv, rv1, rv2], key=measure)
-    return min(TR2i(rv), rv, key=measure)
+        rv = ordered(
+            [was, rv, rv1, rv2], keys=(L, count_ops), default=False).next()
+    return min(TR2i(rv), rv, key=lambda x: (L(x), x.count_ops()))
+
+_L = lambda x: (L(x), x.count_ops())
 
 
 def process_common_addends(rv, do, key2=None, key1=True):
@@ -1688,11 +1677,13 @@ def process_common_addends(rv, do, key2=None, key1=True):
     return rv
 
 
-fufuncs = '''
+FU = dict(zip('''
     TR0 TR1 TR2 TR3 TR4 TR5 TR6 TR7 TR8 TR9 TR10 TR10i TR11
-    TR12 TR13 L TR2i TRmorrie TR12i
-    TR14 TR15 TR16 TR111 TR22'''.split()
-FU = dict(list(zip(fufuncs, list(map(locals().get, fufuncs)))))
+    TR12 TR13 CTR1 CTR2 CTR3 CTR4 RL1 RL2 L TR2i TRmorrie TR12i
+    TR14 TR15 TR16 TR111 TR22'''.split(),
+    (TR0, TR1, TR2, TR3, TR4, TR5, TR6, TR7, TR8, TR9, TR10, TR10i, TR11,
+    TR12, TR13, CTR1, CTR2, CTR3, CTR4, RL1, RL2, L, TR2i, TRmorrie, TR12i,
+    TR14, TR15, TR16, TR111, TR22)))
 
 
 def _roots():
