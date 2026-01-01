@@ -754,8 +754,8 @@ class LinearEntity(GeometrySet):
         True
 
         """
-        p = Point(p, dim=self.ambient_dimension)
-        return Line(p, p + self.direction)
+        d = self.p1 - self.p2
+        return Line(p, p + d)
 
     def perpendicular_line(self, p):
         """Create a new Line perpendicular to this linear entity which passes
@@ -797,10 +797,17 @@ class LinearEntity(GeometrySet):
         True
 
         """
-        p = Point(p, dim=self.ambient_dimension)
-        if p in self:
-            p = p + self.direction.orthogonal_direction
-        return Line(p, self.projection(p))
+        d1, d2 = (self.p1 - self.p2).args
+        if d2 == 0:  # If a horizontal line
+            if p.y == self.p1.y:  # if p is on this linear entity
+                return Line(p, slope=oo)
+            return Line(p, Point(p.x, p.y + 1))
+        if d1 == 0:  # If a vertical line
+            if p.x == self.p1.x:  # if p is on this linear entity
+                return Line(p, slope=0)
+            return Line(p, Point(p.x + 1, p.y))
+        s = -d1/d2
+        return Line(p, slope=s)
 
     def perpendicular_segment(self, p):
         """Create a perpendicular line segment from `p` to this line.
@@ -854,14 +861,16 @@ class LinearEntity(GeometrySet):
         Segment3D(Point3D(4, 0, 0), Point3D(4/3, 4/3, 4/3))
 
         """
-        p = Point(p, dim=self.ambient_dimension)
         if p in self:
             return p
-        l = self.perpendicular_line(p)
-        # The intersection should be unique, so unpack the singleton
-        p2, = Intersection(Line(self.p1, self.p2), l)
-
-        return Segment(p, p2)
+        a, b, c = self.coefficients
+        if b == 0:
+            return Segment(p, Point(self.p1.x, p.y))
+        if a == 0:
+            return Segment(p, Point(p.x, self.p1.y))
+        x = (b**2*p.x - a*b*p.y - a*c)/(a**2 + b**2)
+        y = (a**2*p.y - a*b*p.x - b*c)/(a**2 + b**2)
+        return Segment(p, Point(x, y))
 
     @property
     def points(self):
@@ -1803,12 +1812,11 @@ class Segment(LinearEntity):
         Segment2D(Point2D(5, 1), Point2D(3, 3))
 
         """
-        l = self.perpendicular_line(self.midpoint)
-        if p is not None:
-            p2 = Point(p, dim=self.ambient_dimension)
-            if p2 in l:
-                return Segment(p2, self.midpoint)
-        return l
+        l = LinearEntity.perpendicular_line(self, self.midpoint)
+        if p is None or p not in l:
+            return l
+        else:
+            return Segment(self.midpoint, p)
 
     def plot_interval(self, parameter='t'):
         """The plot interval for the default geometric plot of the Segment gives
@@ -1907,10 +1915,17 @@ class LinearEntity2D(LinearEntity):
         True
 
         """
-        p = Point(p, dim=self.ambient_dimension)
-        # any two lines in R^2 intersect, so blindly making
-        # a line through p in an orthogonal direction will work
-        return Line(p, p + self.direction.orthogonal_direction)
+        d1, d2 = (self.p1 - self.p2).args
+        if d2 == 0:  # If a horizontal line
+            if p.y == self.p1.y:  # if p is on this linear entity
+                return Line(p, slope=oo)
+            return Line(p, Point(p.x, p.y + 1))
+        if d1 == 0:  # If a vertical line
+            if p.x == self.p1.x:  # if p is on this linear entity
+                return Line(p, slope=0)
+            return Line(p, Point(p.x + 1, p.y))
+        s = -d1/d2
+        return Line(p, slope=s)
 
     @property
     def slope(self):
