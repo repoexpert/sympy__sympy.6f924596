@@ -1586,7 +1586,7 @@ class Rational(Number):
     is_Rational = True
 
     @cacheit
-    def __new__(cls, p, q=None, gcd=None):
+    def __new__(cls, p, q=None):
         if q is None:
             if isinstance(p, Rational):
                 return p
@@ -1617,13 +1617,12 @@ class Rational(Number):
                     except ValueError:
                         pass  # error will raise below
                     else:
-                        return Rational(p.numerator, p.denominator, 1)
+                        return Rational(p.numerator, p.denominator)
 
                 if not isinstance(p, Rational):
                     raise TypeError('invalid input: %s' % p)
 
             q = 1
-            gcd = 1
         else:
             p = Rational(p)
             q = Rational(q)
@@ -1642,15 +1641,16 @@ class Rational(Number):
                     raise ValueError("Indeterminate 0/0")
                 else:
                     return S.NaN
-            return S.ComplexInfinity
+            if p < 0:
+                return S.NegativeInfinity
+            return S.Infinity
         if q < 0:
             q = -q
             p = -p
-        if not gcd:
-            gcd = igcd(abs(p), q)
-        if gcd > 1:
-            p //= gcd
-            q //= gcd
+        n = igcd(abs(p), q)
+        if n > 1:
+            p //= n
+            q //= n
         if q == 1:
             return Integer(p)
         if p == 1 and q == 2:
@@ -1694,83 +1694,49 @@ class Rational(Number):
     @_sympifyit('other', NotImplemented)
     def __add__(self, other):
         if global_parameters.evaluate:
-            if isinstance(other, Integer):
-                return Rational(self.p + self.q*other.p, self.q, 1)
-            elif isinstance(other, Rational):
-                #TODO: this can probably be optimized more
+            if isinstance(other, Rational):
                 return Rational(self.p*other.q + self.q*other.p, self.q*other.q)
             elif isinstance(other, Float):
                 return other + self
             else:
                 return Number.__add__(self, other)
         return Number.__add__(self, other)
-    __radd__ = __add__
 
     @_sympifyit('other', NotImplemented)
     def __sub__(self, other):
         if global_parameters.evaluate:
-            if isinstance(other, Integer):
-                return Rational(self.p - self.q*other.p, self.q, 1)
-            elif isinstance(other, Rational):
+            if isinstance(other, Rational):
                 return Rational(self.p*other.q - self.q*other.p, self.q*other.q)
             elif isinstance(other, Float):
                 return -other + self
             else:
                 return Number.__sub__(self, other)
         return Number.__sub__(self, other)
-    @_sympifyit('other', NotImplemented)
-    def __rsub__(self, other):
-        if global_parameters.evaluate:
-            if isinstance(other, Integer):
-                return Rational(self.q*other.p - self.p, self.q, 1)
-            elif isinstance(other, Rational):
-                return Rational(self.q*other.p - self.p*other.q, self.q*other.q)
-            elif isinstance(other, Float):
-                return -self + other
-            else:
-                return Number.__rsub__(self, other)
-        return Number.__rsub__(self, other)
+
     @_sympifyit('other', NotImplemented)
     def __mul__(self, other):
         if global_parameters.evaluate:
-            if isinstance(other, Integer):
-                return Rational(self.p*other.p, self.q, igcd(other.p, self.q))
-            elif isinstance(other, Rational):
-                return Rational(self.p*other.p, self.q*other.q, igcd(self.p, other.q)*igcd(self.q, other.p))
+            if isinstance(other, Rational):
+                return Rational(self.p*other.p, self.q*other.q)
             elif isinstance(other, Float):
                 return other*self
             else:
                 return Number.__mul__(self, other)
         return Number.__mul__(self, other)
-    __rmul__ = __mul__
 
     @_sympifyit('other', NotImplemented)
     def __truediv__(self, other):
         if global_parameters.evaluate:
-            if isinstance(other, Integer):
+            if isinstance(other, Rational):
                 if self.p and other.p == S.Zero:
                     return S.ComplexInfinity
                 else:
-                    return Rational(self.p, self.q*other.p, igcd(self.p, other.p))
-            elif isinstance(other, Rational):
-                return Rational(self.p*other.q, self.q*other.p, igcd(self.p, other.p)*igcd(self.q, other.q))
+                    return Rational(self.p*other.q, self.q*other.p)
             elif isinstance(other, Float):
                 return self*(1/other)
             else:
                 return Number.__truediv__(self, other)
         return Number.__truediv__(self, other)
-    @_sympifyit('other', NotImplemented)
-    def __rtruediv__(self, other):
-        if global_parameters.evaluate:
-            if isinstance(other, Integer):
-                return Rational(other.p*self.q, self.p, igcd(self.p, other.p))
-            elif isinstance(other, Rational):
-                return Rational(other.p*self.q, other.q*self.p, igcd(self.p, other.p)*igcd(self.q, other.q))
-            elif isinstance(other, Float):
-                return other*(1/self)
-            else:
-                return Number.__rtruediv__(self, other)
-        return Number.__rtruediv__(self, other)
 
     @_sympifyit('other', NotImplemented)
     def __mod__(self, other):
@@ -1814,7 +1780,7 @@ class Rational(Number):
                 return S.Zero
             if isinstance(expt, Integer):
                 # (4/3)**2 -> 4**2 / 3**2
-                return Rational(self.p**expt.p, self.q**expt.p, 1)
+                return Rational(self.p**expt.p, self.q**expt.p)
             if isinstance(expt, Rational):
                 if self.p != 1:
                     # (4/3)**(5/6) -> 4**(5/6)*3**(-5/6)
@@ -2157,8 +2123,6 @@ class Integer(Rational):
                 return Integer(self.p + other)
             elif isinstance(other, Integer):
                 return Integer(self.p + other.p)
-            elif isinstance(other, Rational):
-                return Rational(self.p*other.q + other.p, other.q, 1)
             return Rational.__add__(self, other)
         else:
             return Add(self, other)
@@ -2167,10 +2131,8 @@ class Integer(Rational):
         if global_parameters.evaluate:
             if isinstance(other, int):
                 return Integer(other + self.p)
-            elif isinstance(other, Rational):
-                return Rational(other.p + self.p*other.q, other.q, 1)
-            return Rational.__radd__(self, other)
-        return Rational.__radd__(self, other)
+            return Rational.__add__(self, other)
+        return Rational.__add__(self, other)
 
     def __sub__(self, other):
         if global_parameters.evaluate:
@@ -2178,8 +2140,6 @@ class Integer(Rational):
                 return Integer(self.p - other)
             elif isinstance(other, Integer):
                 return Integer(self.p - other.p)
-            elif isinstance(other, Rational):
-                return Rational(self.p*other.q - other.p, other.q, 1)
             return Rational.__sub__(self, other)
         return Rational.__sub__(self, other)
 
@@ -2187,8 +2147,6 @@ class Integer(Rational):
         if global_parameters.evaluate:
             if isinstance(other, int):
                 return Integer(other - self.p)
-            elif isinstance(other, Rational):
-                return Rational(other.p - self.p*other.q, other.q, 1)
             return Rational.__rsub__(self, other)
         return Rational.__rsub__(self, other)
 
@@ -2198,8 +2156,6 @@ class Integer(Rational):
                 return Integer(self.p*other)
             elif isinstance(other, Integer):
                 return Integer(self.p*other.p)
-            elif isinstance(other, Rational):
-                return Rational(self.p*other.p, other.q, igcd(self.p, other.q))
             return Rational.__mul__(self, other)
         return Rational.__mul__(self, other)
 
@@ -2207,10 +2163,8 @@ class Integer(Rational):
         if global_parameters.evaluate:
             if isinstance(other, int):
                 return Integer(other*self.p)
-            elif isinstance(other, Rational):
-                return Rational(other.p*self.p, other.q, igcd(self.p, other.q))
-            return Rational.__rmul__(self, other)
-        return Rational.__rmul__(self, other)
+            return Rational.__mul__(self, other)
+        return Rational.__mul__(self, other)
 
     def __mod__(self, other):
         if global_parameters.evaluate:
