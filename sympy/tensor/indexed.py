@@ -160,10 +160,7 @@ class Indexed(Expr):
                 """))
         args = list(map(sympify, args))
         if isinstance(base, (NDimArray, Iterable, Tuple, MatrixBase)) and all([i.is_number for i in args]):
-            if len(args) == 1:
-                return base[args[0]]
-            else:
-                return base[args]
+            return base[args]
 
         obj = Expr.__new__(cls, base, *args, **kw_args)
 
@@ -433,17 +430,12 @@ class IndexedBase(Expr, NotIterable):
         obj._assumptions._generator = tmp_asm_copy  # Issue #8873
 
     def __new__(cls, label, shape=None, *, offset=S.Zero, strides=None, **kw_args):
-        from sympy import MatrixBase, NDimArray
 
         assumptions, kw_args = _filter_assumptions(kw_args)
         if isinstance(label, str):
             label = Symbol(label, **assumptions)
         elif isinstance(label, Symbol):
             assumptions = label._merge(assumptions)
-        elif isinstance(label, (MatrixBase, NDimArray)):
-            return label
-        elif isinstance(label, Iterable):
-            return _sympify(label)
         else:
             label = _sympify(label)
 
