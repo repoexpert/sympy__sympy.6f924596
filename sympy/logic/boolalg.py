@@ -69,13 +69,9 @@ class Boolean(Basic):
     def __and__(self, other):
         return And(self, other)
 
-    __rand__ = __and__
-
     @sympify_return([('other', 'Boolean')], NotImplemented)
     def __or__(self, other):
         return Or(self, other)
-
-    __ror__ = __or__
 
     def __invert__(self):
         """Overloading for ~"""
@@ -89,14 +85,9 @@ class Boolean(Basic):
     def __lshift__(self, other):
         return Implies(other, self)
 
-    __rrshift__ = __lshift__
-    __rlshift__ = __rshift__
-
     @sympify_return([('other', 'Boolean')], NotImplemented)
     def __xor__(self, other):
         return Xor(self, other)
-
-    __rxor__ = __xor__
 
     def equals(self, other):
         """
