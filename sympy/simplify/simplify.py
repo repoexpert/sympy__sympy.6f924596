@@ -3,7 +3,7 @@ from collections import defaultdict
 from sympy.core import (Basic, S, Add, Mul, Pow, Symbol, sympify,
                         expand_func, Function, Dummy, Expr, factor_terms,
                         expand_power_exp, Eq)
-from sympy.core.compatibility import iterable, ordered, as_int
+from sympy.core.compatibility import iterable, ordered
 from sympy.core.parameters import global_parameters
 from sympy.core.function import (expand_log, count_ops, _mexpand, _coeff_isneg,
     nfloat, expand_mul)
@@ -1470,10 +1470,9 @@ def nsimplify(expr, constants=(), tolerance=None, full=False, rational=None,
     sympy.core.function.nfloat
 
     """
-    try:
-        return sympify(as_int(expr))
-    except (TypeError, ValueError):
-        pass
+    expr = sympify(expr)
+    if rational or expr.free_symbols:
+        return _real_to_rational(expr, tolerance)
     expr = sympify(expr).xreplace({
         Float('inf'): S.Infinity,
         Float('-inf'): S.NegativeInfinity,
