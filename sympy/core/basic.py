@@ -1,7 +1,7 @@
 """Base class for all the objects in SymPy"""
-from collections import defaultdict
-from collections.abc import Mapping
-from itertools import chain, zip_longest
+from __future__ import print_function, division
+from collections import Mapping, defaultdict
+from itertools import zip_longest
 
 from .assumptions import BasicMeta, ManagedProperties
 from .cache import cacheit
@@ -1795,13 +1795,12 @@ class Basic(Printable, metaclass=ManagedProperties):
         postprocessors = defaultdict(list)
         for i in obj.args:
             try:
-                postprocessor_mappings = (
-                    Basic._constructor_postprocessor_mapping[cls].items()
-                    for cls in type(i).mro()
-                    if cls in Basic._constructor_postprocessor_mapping
-                )
-                for k, v in chain.from_iterable(postprocessor_mappings):
-                    postprocessors[k].extend([j for j in v if j not in postprocessors[k]])
+                if i in Basic._constructor_postprocessor_mapping:
+                    for k, v in Basic._constructor_postprocessor_mapping[i].items():
+                        postprocessors[k].extend([j for j in v if j not in postprocessors[k]])
+                elif type(i) in Basic._constructor_postprocessor_mapping:
+                    for k, v in Basic._constructor_postprocessor_mapping[type(i)].items():
+                        postprocessors[k].extend([j for j in v if j not in postprocessors[k]])
             except TypeError:
                 pass
 
