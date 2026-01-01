@@ -425,7 +425,7 @@ class AssocOp(Basic):
         if isinstance(expr, cls):
             return expr.args
         else:
-            return (sympify(expr),)
+            return (expr,)
 
     def doit(self, **hints):
         if hints.get('deep', True):
@@ -517,12 +517,23 @@ class LatticeOp(AssocOp):
     @classmethod
     def make_args(cls, expr):
         """
-        Return a set of args such that cls(*arg_set) == expr.
+        Return a sequence of elements `args` such that cls(*args) == expr
+
+        >>> from sympy import Symbol, Mul, Add
+        >>> x, y = map(Symbol, 'xy')
+
+        >>> Mul.make_args(x*y)
+        (x, y)
+        >>> Add.make_args(x*y)
+        (x*y,)
+        >>> set(Add.make_args(x*y + y)) == set([y, x*y])
+        True
+
         """
         if isinstance(expr, cls):
             return expr._argset
         else:
-            return frozenset([sympify(expr)])
+            return frozenset([expr])
 
     # XXX: This should be cached on the object rather than using cacheit
     # Maybe _argset can just be sorted in the constructor?
