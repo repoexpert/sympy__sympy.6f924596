@@ -3,7 +3,7 @@ from functools import cmp_to_key, reduce
 from .basic import Basic
 from .compatibility import is_sequence
 from .parameters import global_parameters
-from .logic import _fuzzy_group, fuzzy_or, fuzzy_not
+from .logic import _fuzzy_group
 from .singleton import S
 from .operations import AssocOp, AssocOpDispatcher
 from .cache import cacheit
@@ -558,27 +558,22 @@ class Add(Expr, AssocOp):
         return sawinf
 
     def _eval_is_imaginary(self):
-        nz = []
-        im_I = []
+        from sympy import im
+        ret = _fuzzy_group(a.is_imaginary for a in self.args)
+        if not ret:
+            return ret
+        newarg = []
         for a in self.args:
-            if a.is_extended_real:
-                if a.is_zero:
-                    pass
-                elif a.is_zero is False:
-                    nz.append(a)
-                else:
-                    return
-            elif a.is_imaginary:
-                im_I.append(a*S.ImaginaryUnit)
-            elif (S.ImaginaryUnit*a).is_extended_real:
-                im_I.append(a*S.ImaginaryUnit)
+            t = im(a)
+            if t.is_positive:
+                newarg.append(t)
+            elif t.is_negative:
+                newarg.append(t)
             else:
                 return
-        b = self.func(*nz)
-        if b.is_zero:
-            return fuzzy_not(self.func(*im_I).is_zero)
-        elif b.is_zero is False:
-            return False
+        i = self.func(*newarg)
+        if i.is_zero is False:
+            return True
 
     def _eval_is_zero(self):
         if self.is_commutative is False:
@@ -653,15 +648,15 @@ class Add(Expr, AssocOp):
                         return True
         pos = nonneg = nonpos = unknown_sign = False
         saw_INF = set()
-        args = [a for a in self.args if not a.is_zero]
+        args = self.args
         if not args:
             return False
         for a in args:
             ispos = a.is_extended_positive
             infinite = a.is_infinite
             if infinite:
-                saw_INF.add(fuzzy_or((ispos, a.is_extended_nonnegative)))
-                if True in saw_INF and False in saw_INF:
+                saw_INF.add(ispos)
+                if len(saw_INF) > 1:
                     return
             if ispos:
                 pos = True
@@ -672,14 +667,14 @@ class Add(Expr, AssocOp):
             elif a.is_extended_nonpositive:
                 nonpos = True
                 continue
+            elif a.is_zero:
+                continue
 
             if infinite is None:
                 return
             unknown_sign = True
 
         if saw_INF:
-            if len(saw_INF) > 1:
-                return
             return saw_INF.pop()
         elif unknown_sign:
             return
@@ -737,15 +732,15 @@ class Add(Expr, AssocOp):
                         return True
         neg = nonpos = nonneg = unknown_sign = False
         saw_INF = set()
-        args = [a for a in self.args if not a.is_zero]
+        args = self.args
         if not args:
             return False
         for a in args:
             isneg = a.is_extended_negative
             infinite = a.is_infinite
             if infinite:
-                saw_INF.add(fuzzy_or((isneg, a.is_extended_nonpositive)))
-                if True in saw_INF and False in saw_INF:
+                saw_INF.add(isneg)
+                if len(saw_INF) > 1:
                     return
             if isneg:
                 neg = True
@@ -756,14 +751,14 @@ class Add(Expr, AssocOp):
             elif a.is_extended_nonnegative:
                 nonneg = True
                 continue
+            elif a.is_zero:
+                continue
 
             if infinite is None:
                 return
             unknown_sign = True
 
         if saw_INF:
-            if len(saw_INF) > 1:
-                return
             return saw_INF.pop()
         elif unknown_sign:
             return
