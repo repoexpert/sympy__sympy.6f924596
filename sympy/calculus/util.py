@@ -393,7 +393,6 @@ def periodicity(f, symbol, check=False):
     pi
     >>> periodicity(exp(x), x)
     """
-    from sympy.core.mod import Mod
     from sympy.core.relational import Relational
     from sympy.functions.elementary.exponential import exp
     from sympy.functions.elementary.complexes import Abs
@@ -498,18 +497,6 @@ def periodicity(f, symbol, check=False):
             return periodicity(g, symbol)
 
         period = _periodicity(g.args, symbol)
-
-    elif isinstance(f, Mod):
-        a, n = f.args
-
-        if a == symbol:
-            period = n
-        elif isinstance(a, TrigonometricFunction):
-            period = periodicity(a, symbol)
-        #check if 'f' is linear in 'symbol'
-        elif (a.is_polynomial(symbol) and degree(a, symbol) == 1 and
-            symbol not in n.free_symbols):
-                period = Abs(n / a.diff(symbol))
 
     elif period is None:
         from sympy.solvers.decompogen import compogen
