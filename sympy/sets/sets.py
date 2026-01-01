@@ -43,12 +43,12 @@ class Set(Basic):
     Explanation
     ===========
 
-    This is not meant to be used directly as a container of items. It does not
-    behave like the builtin ``set``; see :class:`FiniteSet` for that.
+    This is not meant to be used directly as a container of items.
+    It does not behave like the builtin ``set``; see :class:`FiniteSet` for that.
 
-    Real intervals are represented by the :class:`Interval` class and unions of
-    sets by the :class:`Union` class. The empty set is represented by the
-    :class:`EmptySet` class and available as a singleton as ``S.EmptySet``.
+    Real intervals are represented by the :class:`Interval` class and unions of sets
+    by the :class:`Union` class. The empty set is represented by the :class:`EmptySet` class
+    and available as a singleton as ``S.EmptySet``.
     """
     is_number = False
     is_iterable = False
@@ -496,8 +496,7 @@ class Set(Basic):
         A power set of a finite set:
 
         >>> A = FiniteSet(1, 2)
-        >>> a, b, c = FiniteSet(1), FiniteSet(2), FiniteSet(1, 2)
-        >>> A.powerset() == FiniteSet(a, b, c, EmptySet)
+        >>> A.powerset() == FiniteSet(FiniteSet(1), FiniteSet(2), FiniteSet(1, 2), EmptySet())
         True
 
         A power set of an interval:
@@ -917,21 +916,20 @@ class Interval(Set, EvalfMixin):
         left_open = _sympify(left_open)
         right_open = _sympify(right_open)
 
-        if not all(isinstance(a, (type(true), type(false)))
-            for a in [left_open, right_open]):
+        if not all(isinstance(a, (type(true), type(false))) for a in [left_open, right_open]):
             raise NotImplementedError(
                 "left_open and right_open can have only true/false values, "
                 "got %s and %s" % (left_open, right_open))
 
-        # Only allow real intervals
-        if fuzzy_not(fuzzy_and(i.is_extended_real for i in (start, end, end-start))):
-            raise ValueError("Non-real intervals are not supported")
+        inftys = [S.Infinity, S.NegativeInfinity]
+        # Only allow real intervals (use symbols with 'is_real=True').
+        if not (start.is_real or start in inftys) or not (end.is_real or end in inftys):
+            raise ValueError("Only real intervals are supported")
 
-        # evaluate if possible
-        if is_lt(end, start):
-            return S.EmptySet
-        elif (end - start).is_negative:
-            return S.EmptySet
+        # Make sure that the created interval will be valid.
+        if end.is_comparable and start.is_comparable:
+            if end < start:
+                return S.EmptySet
 
         if end == start and (left_open or right_open):
             return S.EmptySet
@@ -1081,17 +1079,22 @@ class Interval(Set, EvalfMixin):
         d = Dummy()
         return self.as_relational(d).subs(d, other)
 
-    def as_relational(self, x):
-        """Rewrite an interval in terms of inequalities and logic operators."""
-        x = sympify(x)
+    def as_relational(self, symbol):
+        """Rewrite an interval in terms of inequalities and logic operators. """
+        other = sympify(symbol)
         if self.right_open:
-            right = x < self.end
+            right = other < self.end
         else:
-            right = x <= self.end
+            right = other <= self.end
+        if right == True:
+            if self.left_open:
+                return other > self.start
+            else:
+                return other >= self.start
         if self.left_open:
-            left = self.start < x
+            left = self.start < other
         else:
-            left = self.start <= x
+            left = self.start <= other
         return And(left, right)
 
     @property
@@ -1099,11 +1102,11 @@ class Interval(Set, EvalfMixin):
         return self.end - self.start
 
     def to_mpi(self, prec=53):
-        return mpi(mpf(self.start._eval_evalf(prec)),
-            mpf(self.end._eval_evalf(prec)))
+        return mpi(mpf(self.start.evalf(prec)),
+            mpf(self.end.evalf(prec)))
 
     def _eval_evalf(self, prec):
-        return Interval(self.left._evalf(prec), self.right._evalf(prec),
+        return Interval(self.left.evalf(), self.right.evalf(),
             left_open=self.left_open, right_open=self.right_open)
 
     def _is_comparable(self, other):
@@ -1295,12 +1298,9 @@ class Union(Set, LatticeOp, EvalfMixin):
 
     def _eval_evalf(self, prec):
         try:
-            return Union(*(set._eval_evalf(prec) for set in self.args))
-        except (TypeError, ValueError, NotImplementedError):
-            import sys
-            raise (TypeError("Not all sets are evalf-able"),
-                   None,
-                   sys.exc_info()[2])
+            return Union(set.evalf() for set in self.args)
+        except Exception:
+            raise TypeError("Not all sets are evalf-able")
 
     def __iter__(self):
         return roundrobin(*(iter(arg) for arg in self.args))
@@ -1527,8 +1527,8 @@ class Intersection(Set, LatticeOp):
 
 
 class Complement(Set, EvalfMixin):
-    r"""Represents the set difference or relative complement of a set with
-    another set.
+    r"""
+    Represents the set difference or relative complement of a set with another set.
 
     `A - B = \{x \in A \mid x \notin B\}`
 
@@ -1812,13 +1812,12 @@ class FiniteSet(Set, EvalfMixin):
                 intervals = []  # Build up a list of intervals between the elements
                 intervals += [Interval(S.NegativeInfinity, nums[0], True, True)]
                 for a, b in zip(nums[:-1], nums[1:]):
-                    intervals.append(Interval(a, b, True, True))  # both open
+                    intervals.append(Interval(a, b, True, True))  # open intervals
                 intervals.append(Interval(nums[-1], S.Infinity, True, True))
                 if syms != []:
-                    return Complement(Union(*intervals, evaluate=False),
-                            FiniteSet(*syms), evaluate=False)
+                    return Complement(Union(intervals, evaluate=False), FiniteSet(*syms), evaluate=False)
                 else:
-                    return Union(*intervals, evaluate=False)
+                    return Union(intervals, evaluate=False)
             elif nums == []:  # no splitting necessary or possible:
                 if syms:
                     return Complement(other, FiniteSet(*syms), evaluate=False)
