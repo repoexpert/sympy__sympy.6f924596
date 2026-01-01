@@ -865,8 +865,7 @@ class PrettyPrinter(Printer):
             if s is None:
                 s = pform     # First element
             else:
-                coeff = item.as_coeff_mmul()[0]
-                if _coeff_isneg(S(coeff)):
+                if S(item.args[0]).is_negative:
                     s = prettyForm(*stringPict.next(s, ' '))
                     pform = self._print(item)
                 else:
