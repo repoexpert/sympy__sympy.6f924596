@@ -2027,11 +2027,8 @@ class PrettyPrinter(Printer):
             else:
                 printset = dots, 1, 0, -1, dots
         elif s.start.is_infinite:
-            printset = dots, s[-1] - s.step, s[-1]
-        elif s.stop.is_infinite:
-            it = iter(s)
-            printset = next(it), next(it), dots
-        elif len(s) > 4:
+            printset = s.start, dots, s[-1] - s.step, s[-1]
+        elif s.stop.is_infinite or len(s) > 4:
             it = iter(s)
             printset = next(it), next(it), dots, s[-1]
         else:
