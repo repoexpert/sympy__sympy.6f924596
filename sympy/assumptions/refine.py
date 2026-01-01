@@ -32,7 +32,7 @@ def refine(expr, assumptions=True):
     if not expr.is_Atom:
         args = [refine(arg, assumptions) for arg in expr.args]
         # TODO: this will probably not work with Integral or Polynomial
-        expr = expr.func(*args)
+        expr = type(expr)(*args)
     if hasattr(expr, '_eval_refine'):
         ref_expr = expr._eval_refine(assumptions)
         if ref_expr is not None:
