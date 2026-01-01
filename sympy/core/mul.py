@@ -1878,7 +1878,7 @@ class Mul(Expr, AssocOp):
             s *= x._sage_()
         return s
 
-    def as_content_primitive(self, radical=False, clear=True):
+    def as_content_primitive(self):
         """Return the tuple (R, self/R) where R is the positive Rational
         extracted from self.
 
@@ -1895,7 +1895,7 @@ class Mul(Expr, AssocOp):
         coef = S.One
         args = []
         for i, a in enumerate(self.args):
-            c, p = a.as_content_primitive(radical=radical, clear=clear)
+            c, p = a.as_content_primitive()
             coef *= c
             if p is not S.One:
                 args.append(p)

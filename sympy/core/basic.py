@@ -747,7 +747,7 @@ class Basic(Printable, metaclass=ManagedProperties):
         """
         return self.args
 
-    def as_content_primitive(self, radical=False, clear=True):
+    def as_content_primitive(self):
         """A stub to allow Basic args (like Tuple) to be skipped when computing
         the content and primitive components of an expression.
 

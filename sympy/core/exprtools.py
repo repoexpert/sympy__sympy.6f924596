@@ -1160,17 +1160,13 @@ def _factor_sum_int(expr, **kwargs):
         return i * expr.func(d, *limits)
 
 
-def factor_terms(expr, radical=False, clear=False, fraction=False, sign=True):
+def factor_terms(expr, clear=False, fraction=False, sign=True):
     """Remove common factors from terms in all arguments without
     changing the underlying structure of the expr. No expansion or
-    simplification (and no processing of non-commutatives) is performed.
+    simplification (and no processing of non-commutative) is performed.
 
     Parameters
     ==========
-
-    radical: bool, optional
-        If radical=True then a radical common to all terms will be factored
-        out of any Add sub-expressions of the expr.
 
     clear : bool, optional
         If clear=False (default) then coefficients will not be separated
@@ -1241,10 +1237,10 @@ def factor_terms(expr, radical=False, clear=False, fraction=False, sign=True):
 
         if isinstance(expr, (Sum, Integral)):
             return _factor_sum_int(expr,
-                radical=radical, clear=clear,
+                clear=clear,
                 fraction=fraction, sign=sign)
 
-        cont, p = expr.as_content_primitive(radical=radical, clear=clear)
+        cont, p = expr.as_content_primitive(clear=clear)
         if p.is_Add:
             list_args = [do(a) for a in Add.make_args(p)]
             # get a common negative (if there) which gcd_terms does not remove
