@@ -121,9 +121,6 @@ class re(Function):
     def _eval_rewrite_as_im(self, arg, **kwargs):
         return self.args[0] - S.ImaginaryUnit*im(self.args[0])
 
-    def _eval_is_algebraic(self):
-        return self.args[0].is_algebraic
-
     def _eval_is_zero(self):
         # is_imaginary implies nonzero
         return fuzzy_or([self.args[0].is_imaginary, self.args[0].is_zero])
@@ -247,9 +244,6 @@ class im(Function):
 
     def _eval_rewrite_as_re(self, arg, **kwargs):
         return -S.ImaginaryUnit*(self.args[0] - re(self.args[0]))
-
-    def _eval_is_algebraic(self):
-        return self.args[0].is_algebraic
 
     def _eval_is_zero(self):
         return self.args[0].is_extended_real
@@ -637,9 +631,6 @@ class Abs(Function):
         if self.args[0].is_extended_real:
             return self.args[0].is_odd
 
-    def _eval_is_algebraic(self):
-        return self.args[0].is_algebraic
-
     def _eval_power(self, exponent):
         if self.args[0].is_extended_real and exponent.is_integer:
             if exponent.is_even:
@@ -834,9 +825,6 @@ class conjugate(Function):
 
     def _eval_transpose(self):
         return adjoint(self.args[0])
-
-    def _eval_is_algebraic(self):
-        return self.args[0].is_algebraic
 
 
 class transpose(Function):
