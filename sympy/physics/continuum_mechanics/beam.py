@@ -1948,29 +1948,6 @@ class Beam3D(Beam):
         """
         return self._boundary_conditions
 
-    def polar_moment(self):
-        """
-        Returns the polar moment of area of the beam
-        about the X axis with respect to the centroid.
-
-        Examples
-        ========
-
-        >>> from sympy.physics.continuum_mechanics.beam import Beam3D
-        >>> from sympy import symbols
-        >>> l, E, G, I, A = symbols('l, E, G, I, A')
-        >>> b = Beam3D(l, E, G, I, A)
-        >>> b.polar_moment()
-        2*I
-        >>> I1 = [9, 15]
-        >>> b = Beam3D(l, E, G, I1, A)
-        >>> b.polar_moment()
-        24
-        """
-        if not iterable(self.second_moment):
-            return 2*self.second_moment
-        return sum(self.second_moment)
-
     def apply_load(self, value, start, order, dir="y"):
         """
         This method adds up the force load to a particular beam object.
