@@ -936,7 +936,6 @@ class UndefinedFunction(FunctionClass):
         # do this for pickling
         __dict__['__module__'] = None
         obj = super().__new__(mcl, name, bases, __dict__)
-        obj.name = name
         obj._sage_ = _undef_sage_helper
         return obj
 
