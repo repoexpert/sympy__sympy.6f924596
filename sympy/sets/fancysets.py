@@ -1275,10 +1275,11 @@ class ComplexRegion(Set):
             if theta.is_real and theta.is_number:
                 # angles in psets are normalized to [0, 2pi)
                 theta %= 2*S.Pi
-                return fuzzy_or(fuzzy_and([
-                    pset.args[0]._contains(r),
-                    pset.args[1]._contains(theta)])
-                    for pset in self.psets)
+                for element in self.psets:
+                    if And(element.args[0]._contains(r),
+                            element.args[1]._contains(theta)):
+                        return True
+                    return False
 
 
 class CartesianComplexRegion(ComplexRegion):
