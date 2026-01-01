@@ -452,10 +452,6 @@ class PythonCodePrinter(AbstractPythonCodePrinter):
     def _print_Half(self, expr):
         return self._print_Rational(expr)
 
-    def _print_frac(self, expr):
-        from sympy import Mod
-        return self._print_Mod(Mod(expr.args[0], 1))
-
     _print_lowergamma = CodePrinter._print_not_supported
     _print_uppergamma = CodePrinter._print_not_supported
     _print_fresnelc = CodePrinter._print_not_supported
@@ -503,11 +499,9 @@ _not_in_mpmath = 'log1p log2'.split()
 _in_mpmath = [(k, v) for k, v in _known_functions_math.items() if k not in _not_in_mpmath]
 _known_functions_mpmath = dict(_in_mpmath, **{
     'beta': 'beta',
-    'frac': 'frac',
     'fresnelc': 'fresnelc',
     'fresnels': 'fresnels',
     'sign': 'sign',
-    'loggamma': 'loggamma',
 })
 _known_constants_mpmath = {
     'Exp1': 'e',
@@ -586,14 +580,6 @@ class MpmathPrinter(PythonCodePrinter):
             self._module_format('mpmath.gammainc'),
             self._print(e.args[0]),
             self._print(e.args[1]))
-
-    def _print_log2(self, e):
-        return '{0}({1})/{0}(2)'.format(
-            self._module_format('mpmath.log'), self._print(e.args[0]))
-
-    def _print_log1p(self, e):
-        return '{}({}+1)'.format(
-            self._module_format('mpmath.log'), self._print(e.args[0]))
 
     def _print_Pow(self, expr, rational=False):
         return self._hprint_Pow(expr, rational=rational, sqrt='mpmath.sqrt')
@@ -980,30 +966,6 @@ class SciPyPrinter(NumPyPrinter):
             self._print(expr.args[0]),
             self._print(expr.args[1]),
             self._print(expr.args[2]))
-
-    def _print_lowergamma(self, expr):
-        return "{0}({2})*{1}({2}, {3})".format(
-            self._module_format('scipy.special.gamma'),
-            self._module_format('scipy.special.gammainc'),
-            self._print(expr.args[0]),
-            self._print(expr.args[1]))
-
-    def _print_uppergamma(self, expr):
-        return "{0}({2})*{1}({2}, {3})".format(
-            self._module_format('scipy.special.gamma'),
-            self._module_format('scipy.special.gammaincc'),
-            self._print(expr.args[0]),
-            self._print(expr.args[1]))
-
-    def _print_fresnels(self, expr):
-        return "{}({})[0]".format(
-                self._module_format("scipy.special.fresnel"),
-                self._print(expr.args[0]))
-
-    def _print_fresnelc(self, expr):
-        return "{}({})[1]".format(
-                self._module_format("scipy.special.fresnel"),
-                self._print(expr.args[0]))
 
     def _print_airyai(self, expr):
         return "{}({})[0]".format(
