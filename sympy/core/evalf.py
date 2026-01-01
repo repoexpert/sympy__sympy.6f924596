@@ -780,9 +780,9 @@ def evalf_pow(v, prec, options):
 #----------------------------------------------------------------------------#
 def evalf_trig(v, prec, options):
     """
-    This function handles sin and cos of complex arguments.
+    This function handles sin and cos of real arguments.
 
-    TODO: should also handle tan of complex arguments.
+    TODO: should also handle tan and complex arguments.
     """
     from sympy import cos, sin
     if isinstance(v, cos):
@@ -797,9 +797,7 @@ def evalf_trig(v, prec, options):
     xprec = prec + 20
     re, im, re_acc, im_acc = evalf(arg, xprec, options)
     if im:
-        if 'subs' in options:
-            v = v.subs(options['subs'])
-        return evalf(v._eval_evalf(prec), prec, options)
+        raise NotImplementedError
     if not re:
         if isinstance(v, cos):
             return fone, None, prec, None
