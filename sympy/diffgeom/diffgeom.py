@@ -848,17 +848,17 @@ class BaseVectorField(Expr):
 
     >>> v = BaseVectorField(R2_r, 1)
     >>> pprint(v(s_field))
-    / d           \|
-    |---(g(x, xi))||
-    \dxi          /|xi=y
+    /  d              \|
+    |-----(g(x, xi_2))||
+    \dxi_2            /|xi_2=y
     >>> pprint(v(s_field).rcall(point_r).doit())
     d
     --(g(x, y))
     dy
     >>> pprint(v(s_field).rcall(point_p))
-    / d                        \|
-    |---(g(rho*cos(theta), xi))||
-    \dxi                       /|xi=rho*sin(theta)
+    /  d                           \|
+    |-----(g(rho*cos(theta), xi_2))||
+    \dxi_2                         /|xi_2=rho*sin(theta)
 
     """
 
@@ -1041,13 +1041,13 @@ class Differential(Expr):
     >>> dg
     d(g(x, y))
     >>> pprint(dg(e_x))
-    / d           \|
-    |---(g(xi, y))||
-    \dxi          /|xi=x
+    /  d              \|
+    |-----(g(xi_1, y))||
+    \dxi_1            /|xi_1=x
     >>> pprint(dg(e_y))
-    / d           \|
-    |---(g(x, xi))||
-    \dxi          /|xi=y
+    /  d              \|
+    |-----(g(x, xi_2))||
+    \dxi_2            /|xi_2=y
 
     Applying the exterior derivative operator twice always results in:
 
