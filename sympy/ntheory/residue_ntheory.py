@@ -5,7 +5,7 @@ from sympy.core.numbers import igcd, igcdex, mod_inverse
 from sympy.core.power import isqrt
 from sympy.core.singleton import S
 from .primetest import isprime
-from .factor_ import factorint, trailing, totient, multiplicity
+from .factor_ import factorint, trailing, totient
 from random import randint, Random
 
 
@@ -637,51 +637,15 @@ def is_nthpow_residue(a, n, m):
         return a == 1
     if a == 0:
         return True
+    if( primitive_root(m) == None ):
+        raise NotImplementedError("Not implemented for m which do not have any primitive root")
     if n == 1:
         return True
     if n == 2:
         return is_quad_residue(a, m)
-    return _is_nthpow_residue_bign(a, n, m)
-
-
-def _is_nthpow_residue_bign(a, n, m):
-    """Returns True if ``x**n == a (mod m)`` has solutions for n > 2."""
-    # assert n > 2
-    # assert a > 0 and m > 0
-    if primitive_root(m) is None or igcd(a, m) != 1:
-        # assert m >= 8
-        for prime, power in factorint(m).items():
-            if not _is_nthpow_residue_bign_prime_power(a, n, prime, power):
-                return False
-        return True
     f = totient(m)
     k = f // igcd(f, n)
     return pow(a, k, m) == 1
-
-
-def _is_nthpow_residue_bign_prime_power(a, n, p, k):
-    """Returns True/False if a solution for ``x**n == a (mod(p**k))``
-    does/doesn't exist."""
-    # assert a > 0
-    # assert n > 2
-    # assert p is prime
-    # assert k > 0
-    if a % p:
-        if p != 2:
-            return _is_nthpow_residue_bign(a, n, pow(p, k))
-        if n & 1:
-            return True
-        c = trailing(n)
-        return a % pow(2, min(c + 2, k)) == 1
-    else:
-        a %= pow(p, k)
-        if not a:
-            return True
-        mu = multiplicity(p, a)
-        if mu % n:
-            return False
-        pm = pow(p, mu)
-        return _is_nthpow_residue_bign_prime_power(a//pm, n, p, k - mu)
 
 
 def _nthroot_mod2(s, q, p):
