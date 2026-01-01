@@ -978,24 +978,6 @@ def lambdastr(args, expr, printer=None, dummify=None):
     # Transform args
     def isiter(l):
         return iterable(l, exclude=(str, DeferredVector, NotIterable))
-
-    def flat_indexes(iterable):
-        n = 0
-
-        for el in iterable:
-            if isiter(el):
-                for ndeep in flat_indexes(el):
-                    yield (n,) + ndeep
-            else:
-                yield (n,)
-
-            n += 1
-
-    if dummify is None:
-        dummify = any(isinstance(a, Basic) and
-            a.atoms(Function, Derivative) for a in (
-            args if isiter(args) else [args]))
-
     if isiter(args) and any(isiter(i) for i in args):
         dum_args = [str(Dummy(str(i))) for i in range(len(args))]
 
