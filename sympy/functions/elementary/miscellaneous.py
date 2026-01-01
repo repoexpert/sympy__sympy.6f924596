@@ -13,7 +13,7 @@ from sympy.core.relational import Eq, Relational
 from sympy.core.singleton import Singleton
 from sympy.core.symbol import Dummy
 from sympy.core.rules import Transform
-from sympy.core.logic import fuzzy_and, fuzzy_or, _torf
+from sympy.core.logic import fuzzy_and, _torf
 from sympy.logic.boolalg import And, Or
 
 def _minmax_as_Piecewise(op, *args):
@@ -790,15 +790,6 @@ class Max(MinMaxBase, Application):
     def _eval_rewrite_as_Piecewise(self, *args, **kwargs):
         return _minmax_as_Piecewise('>=', *args)
 
-    def _eval_is_positive(self):
-        return fuzzy_or(a.is_positive for a in self.args)
-
-    def _eval_is_nonnegative(self):
-        return fuzzy_or(a.is_nonnegative for a in self.args)
-
-    def _eval_is_negative(self):
-        return fuzzy_and(a.is_negative for a in self.args)
-
 
 class Min(MinMaxBase, Application):
     """
@@ -852,12 +843,3 @@ class Min(MinMaxBase, Application):
 
     def _eval_rewrite_as_Piecewise(self, *args, **kwargs):
         return _minmax_as_Piecewise('<=', *args)
-
-    def _eval_is_positive(self):
-        return fuzzy_and(a.is_positive for a in self.args)
-
-    def _eval_is_nonnegative(self):
-        return fuzzy_and(a.is_nonnegative for a in self.args)
-
-    def _eval_is_negative(self):
-        return fuzzy_or(a.is_negative for a in self.args)
