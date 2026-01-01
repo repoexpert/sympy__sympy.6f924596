@@ -24,8 +24,8 @@ class AskFiniteHandler(CommonHandler):
     >>> from sympy.assumptions.handlers.calculus import AskFiniteHandler
     >>> from sympy.abc import x
     >>> a = AskFiniteHandler()
-    >>> a.Symbol(x, Q.positive(x)) is None
-    True
+    >>> a.Symbol(x, Q.positive(x))
+    False
     >>> a.Symbol(x, Q.finite(x))
     True
 
@@ -43,8 +43,8 @@ class AskFiniteHandler(CommonHandler):
         >>> from sympy.assumptions.handlers.calculus import AskFiniteHandler
         >>> from sympy.abc import x
         >>> a = AskFiniteHandler()
-        >>> a.Symbol(x, Q.positive(x)) is None
-        True
+        >>> a.Symbol(x, Q.positive(x))
+        False
         >>> a.Symbol(x, Q.finite(x))
         True
 
@@ -53,7 +53,7 @@ class AskFiniteHandler(CommonHandler):
             return expr.is_finite
         if Q.finite(expr) in conjuncts(assumptions):
             return True
-        return None
+        return False
 
     @staticmethod
     def Add(expr, assumptions):
@@ -200,27 +200,20 @@ class AskFiniteHandler(CommonHandler):
     @staticmethod
     def Pow(expr, assumptions):
         """
-        Unbounded ** NonZero -> Unbounded
-        Bounded ** Bounded -> Bounded
-        Abs()<=1 ** Positive -> Bounded
-        Abs()>=1 ** Negative -> Bounded
-        Otherwise unknown
+        Unbounded ** Whatever -> Unbounded
+        Bounded ** Unbounded -> Unbounded if base > 1
+        Bounded ** Unbounded -> Unbounded if base < 1
         """
         base_bounded = ask(Q.finite(expr.base), assumptions)
-        exp_bounded = ask(Q.finite(expr.exp), assumptions)
-        if base_bounded is None and exp_bounded is None:  # Common Case
-            return None
-        if base_bounded is False and ask(Q.nonzero(expr.exp), assumptions):
+        if not base_bounded:
             return False
-        if base_bounded and exp_bounded:
+        if ask(Q.finite(expr.exp), assumptions):# and base_bounded:
             return True
-        if (abs(expr.base) <= 1) == True and ask(Q.positive(expr.exp), assumptions):
-            return True
-        if (abs(expr.base) >= 1) == True and ask(Q.negative(expr.exp), assumptions):
-            return True
-        if (abs(expr.base) >= 1) == True and exp_bounded is False:
-            return False
-        return None
+        if expr.base.is_number:# and base_bounded and not exp_bounded:
+            # We need to implement relations for this
+            if abs(expr.base) > 1:
+                return False
+            return ask(~Q.negative(expr.exp), assumptions)
 
     @staticmethod
     def log(expr, assumptions):
