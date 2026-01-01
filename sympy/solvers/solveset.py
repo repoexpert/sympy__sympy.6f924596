@@ -32,7 +32,7 @@ from sympy.functions.elementary.trigonometric import (TrigonometricFunction,
 from sympy.functions.elementary.miscellaneous import real_root
 from sympy.logic.boolalg import And
 from sympy.sets import (FiniteSet, EmptySet, imageset, Interval, Intersection,
-                        Union, ConditionSet, ImageSet, Complement, Contains)
+                        Union, ImageSet, Complement, Contains)
 from sympy.sets.sets import Set, ProductSet
 from sympy.matrices import Matrix, MatrixBase
 from sympy.ntheory import totient
@@ -524,7 +524,7 @@ def _solve_as_rational(f, symbol, domain):
             # The polynomial formed from g could end up having
             # coefficients in a ring over which finding roots
             # isn't implemented yet, e.g. ZZ[a] for some symbol a
-            return ConditionSet(symbol, Eq(f, 0), domain)
+            raise NotImplementedError("Polynomial roots finding failed")
         except CoercionFailed:
             # contained oo, zoo or nan
             return S.EmptySet
@@ -667,7 +667,7 @@ def _solve_trig2(f, symbol, domain):
     # analogous change of variable to tanh (instead of tan)
     # is used.
     if not trig_functions:
-        return ConditionSet(symbol, Eq(f_original, 0), domain)
+        raise NotImplementedError
 
     # todo: The pre-processing below (extraction of numerators, denominators,
     # gcd, lcm, mu, etc.) should be updated to the enhanced version in
@@ -686,7 +686,7 @@ def _solve_trig2(f, symbol, domain):
             numerators.append(Rational(c).p)
             denominators.append(Rational(c).q)
         except TypeError:
-            return ConditionSet(symbol, Eq(f_original, 0), domain)
+            raise NotImplementedError
 
     x = Dummy('x')
 
@@ -708,7 +708,7 @@ def _solve_trig2(f, symbol, domain):
     g, h = g.subs(tan(x), y), h.subs(tan(x), y)
 
     if g.has(x) or h.has(x):
-        return ConditionSet(symbol, Eq(f_original, 0), domain)
+        raise NotImplementedError
     solns = solveset(g, y, S.Reals) - solveset(h, y, S.Reals)
 
     if isinstance(solns, FiniteSet):
@@ -721,7 +721,7 @@ def _solve_trig2(f, symbol, domain):
     elif solns is S.EmptySet:
         return S.EmptySet
     else:
-        return ConditionSet(symbol, Eq(f_original, 0), S.Reals)
+        raise NotImplementedError
 
 
 def _solve_as_poly(f, symbol, domain=S.Complexes):
@@ -742,11 +742,11 @@ def _solve_as_poly(f, symbol, domain=S.Complexes):
             if poly.degree() <= len(solns):
                 result = FiniteSet(*solns)
             else:
-                result = ConditionSet(symbol, Eq(f, 0), domain)
+                raise NotImplementedError("Couldn't find all roots of the equation %s" % f)
     else:
         poly = Poly(f)
         if poly is None:
-            result = ConditionSet(symbol, Eq(f, 0), domain)
+            raise NotImplementedError("Could not convert %s to Poly" % f)
         gens = [g for g in poly.gens if g.has(symbol)]
 
         if len(gens) == 1:
@@ -758,7 +758,7 @@ def _solve_as_poly(f, symbol, domain=S.Complexes):
                                           quintics=True).keys())
 
             if len(poly_solns) < deg:
-                result = ConditionSet(symbol, Eq(f, 0), domain)
+                raise NotImplementedError("Couldn't find all the roots of the equation %s" % f)
 
             if gen != symbol:
                 y = Dummy('y')
@@ -767,9 +767,9 @@ def _solve_as_poly(f, symbol, domain=S.Complexes):
                 if lhs == symbol:
                     result = Union(*[rhs_s.subs(y, s) for s in poly_solns])
                 else:
-                    result = ConditionSet(symbol, Eq(f, 0), domain)
+                    raise NotImplementedError("inversion of %s not handled" % gen)
         else:
-            result = ConditionSet(symbol, Eq(f, 0), domain)
+            raise NotImplementedError("multiple generators not handled by solveset")
 
     if result is not None:
         if isinstance(result, FiniteSet):
@@ -787,7 +787,7 @@ def _solve_as_poly(f, symbol, domain=S.Complexes):
             result = result.intersection(domain)
         return result
     else:
-        return ConditionSet(symbol, Eq(f, 0), domain)
+        raise NotImplementedError
 
 
 def _has_rational_power(expr, symbol):
@@ -881,7 +881,7 @@ def _solve_abs(f, symbol, domain):
                                            symbol).intersect(q_neg_cond)
         return Union(sols_q_pos, sols_q_neg)
     else:
-        return ConditionSet(symbol, Eq(f, 0), domain)
+        raise NotImplementedError
 
 
 def solve_decomposition(f, symbol, domain):
@@ -954,7 +954,7 @@ def solve_decomposition(f, symbol, domain):
                     result += ImageSet(Lambda(dummy_var, new_expr), base_set)
 
         if result is S.EmptySet:
-            return ConditionSet(symbol, Eq(f, 0), domain)
+            raise NotImplementedError
 
         y_s = result
 
@@ -1025,12 +1025,8 @@ def _solveset(f, symbol, domain, _check=False):
                 Inequalities in the complex domain are
                 not supported. Try the real domain by
                 setting domain=S.Reals'''))
-        try:
-            result = solve_univariate_inequality(
-            f, symbol, domain=domain, relational=False)
-        except NotImplementedError:
-            result = ConditionSet(symbol, f, domain)
-        return result
+        return solve_univariate_inequality(
+            f, symbol, relational=False).intersection(domain)
     elif _is_modular(f, symbol):
         result = _solve_modular(f, symbol, domain)
     else:
@@ -1061,7 +1057,10 @@ def _solveset(f, symbol, domain, _check=False):
                     elif equation.has(Abs):
                         result += _solve_abs(f, symbol, domain)
                     else:
-                        result_rational = _solve_as_rational(equation, symbol, domain)
+                        try:
+                            result_rational = _solve_as_rational(equation, symbol, domain)
+                        except NotImplementedError:
+                            result_rational = ConditionSet(symbol, Eq(equation, 0), domain)
                         if isinstance(result_rational, ConditionSet):
                             # may be a transcendental type equation
                             result += _transolve(equation, symbol, domain)
@@ -1071,7 +1070,7 @@ def _solveset(f, symbol, domain, _check=False):
                     result += solver(equation, symbol)
 
         elif rhs_s is not S.EmptySet:
-            result = ConditionSet(symbol, Eq(f, 0), domain)
+            raise NotImplementedError
 
     if isinstance(result, ConditionSet):
         if isinstance(f, Expr):
@@ -1962,8 +1961,6 @@ def solveset(f, symbol=None, domain=S.Complexes):
     Set
         A set of values for `symbol` for which `f` is True or is equal to
         zero. An `EmptySet` is returned if `f` is False or nonzero.
-        A `ConditionSet` is returned as unsolved object if algorithms
-        to evaluate complete solution are not yet implemented.
 
     `solveset` claims to be complete in the solution set that it returns.
 
@@ -1971,7 +1968,7 @@ def solveset(f, symbol=None, domain=S.Complexes):
     ======
 
     NotImplementedError
-        The algorithms to solve inequalities in complex domain  are
+        The algorithms for to find the solution of the given equation are
         not yet implemented.
     ValueError
         The input is not valid.
