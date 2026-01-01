@@ -662,6 +662,7 @@ class PrettyPrinter(Printer):
         return prettyF
 
     def _print_Limit(self, l):
+        # XXX we do not print dir ...
         e, z, z0, dir = l.args
 
         E = self._print(e)
@@ -675,14 +676,6 @@ class PrettyPrinter(Printer):
         else:
             LimArg = prettyForm(*LimArg.right('->'))
         LimArg = prettyForm(*LimArg.right(self._print(z0)))
-
-        if str(dir) == '+-' or z0 in (S.Infinity, S.NegativeInfinity):
-            dir = ""
-        else:
-            if self._use_unicode:
-                dir = '\N{SUPERSCRIPT PLUS SIGN}' if str(dir) == "+" else '\N{SUPERSCRIPT MINUS}'
-
-        LimArg = prettyForm(*LimArg.right(self._print(dir)))
 
         Lim = prettyForm(*Lim.below(LimArg))
         Lim = prettyForm(*Lim.right(E), binding=prettyForm.MUL)
