@@ -1022,13 +1022,6 @@ class loggamma(Function):
 
         return self
 
-    def _eval_nseries(self, x, n, logx=None, cdir=0):
-        x0 = self.args[0].limit(x, 0)
-        if x0.is_zero:
-            f = self._eval_rewrite_as_intractable(*self.args)
-            return f._eval_nseries(x, n, logx)
-        return super()._eval_nseries(x, n, logx)
-
     def _eval_aseries(self, n, args0, x, logx):
         from sympy import Order
         if args0[0] != oo:

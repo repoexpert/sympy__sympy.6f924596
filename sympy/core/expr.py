@@ -2934,7 +2934,8 @@ class Expr(Basic, EvalfMixin):
             s = self.subs(x, sgn/x).series(x, n=n, dir='+', cdir=cdir)
             if n is None:
                 return (si.subs(x, sgn/x) for si in s)
-            return s.subs(x, sgn/x)
+            # don't include the order term since it will eat the larger terms
+            return s.removeO().subs(x, sgn/x)
 
         # use rep to shift origin to x0 and change sign (if dir is negative)
         # and undo the process with rep2
