@@ -1512,17 +1512,8 @@ class Derivative(Expr):
             *Derivative._sort_variable_count(cls.variable_count))
 
     @classmethod
-    def _sort_variable_count(cls, vc):
-        """
-        Sort (variable, count) pairs into canonical order while
-        retaining order of variables that do not commute during
-        differentiation:
-
-        * symbols and functions commute with each other
-        * derivatives commute with each other
-        * a derivative doesn't commute with anything it contains
-        * any other object is not allowed to commute if it has
-          free symbols in common with another object
+    def _sort_variable_count(cls, varcounts):
+        """Like ``_sort_variables``, but acting on variable-count pairs.
 
         Examples
         ========
@@ -1532,81 +1523,77 @@ class Derivative(Expr):
         >>> x, y, z = symbols('x y z')
         >>> f, g, h = symbols('f g h', cls=Function)
 
-        Contiguous items are collapsed into one pair:
+        >>> vsort([(x, 1), (y, 2), (z, 1)])
+        [(x, 1), (y, 2), (z, 1)]
 
-        >>> vsort([(x, 1), (x, 1)])
-        [(x, 2)]
-        >>> vsort([(y, 1), (f(x), 1), (y, 1), (f(x), 1)])
-        [(y, 2), (f(x), 2)]
-
-        Ordering is canonical.
-
-        >>> def vsort0(*v):
-        ...     # docstring helper to
-        ...     # change vi -> (vi, 0), sort, and return vi vals
-        ...     return [i[0] for i in vsort([(i, 0) for i in v])]
-
-        >>> vsort0(y, x)
-        [x, y]
-        >>> vsort0(g(y), g(x), f(y))
-        [f(y), g(x), g(y)]
-
-        Symbols are sorted as far to the left as possible but never
-        move to the left of a derivative having the same symbol in
-        its variables; the same applies to AppliedUndef which are
-        always sorted after Symbols:
-
-        >>> dfx = f(x).diff(x)
-        >>> assert vsort0(dfx, y) == [y, dfx]
-        >>> assert vsort0(dfx, x) == [dfx, x]
+        >>> vsort([(z, 1), (y, 1), (x, 1), (h(x), 1), (g(x), 1), (f(x), 1)])
+        [(x, 1), (y, 1), (z, 1), (f(x), 1), (g(x), 1), (h(x), 1)]
         """
-        from sympy.utilities.iterables import uniq, topological_sort
-        if not vc:
-            return []
-        vc = list(vc)
-        if len(vc) == 1:
-            return [Tuple(*vc[0])]
-        V = list(range(len(vc)))
-        E = []
-        v = lambda i: vc[i][0]
-        D = Dummy()
-        def _block(d, v, wrt=False):
-            # return True if v should not come before d else False
-            if d == v:
-                return wrt
-            if d.is_Symbol:
-                return False
-            if isinstance(d, Derivative):
-                # a derivative blocks if any of it's variables contain
-                # v; the wrt flag will return True for an exact match
-                # and will cause an AppliedUndef to block if v is in
-                # the arguments
-                if any(_block(k, v, wrt=True)
-                        for k in d._wrt_variables):
-                    return True
-                return False
-            if not wrt and isinstance(d, AppliedUndef):
-                return False
-            if v.is_Symbol:
-                return v in d.free_symbols
-            if isinstance(v, AppliedUndef):
-                return _block(d.xreplace({v: D}), D)
-            return d.free_symbols & v.free_symbols
-        for i in range(len(vc)):
-            for j in range(i):
-                if _block(v(j), v(i)):
-                    E.append((j,i))
-        # this is the default ordering to use in case of ties
-        O = dict(zip(ordered(uniq([i for i, c in vc])), range(len(vc))))
-        ix = topological_sort((V, E), key=lambda i: O[v(i)])
-        # merge counts of contiguously identical items
-        merged = []
-        for v, c in [vc[i] for i in ix]:
-            if merged and merged[-1][0] == v:
-                merged[-1][1] += c
+        d = dict(varcounts)
+        varsorted = cls._sort_variables([i for i, j in varcounts])
+        return [Tuple(var, d[var]) for var in varsorted]
+
+    @classmethod
+    def _sort_variables(cls, vars):
+        """Sort variables, but disallow sorting of non-symbols.
+
+        When taking derivatives, the following rules usually hold:
+
+        * a symbol is 'smaller' than a function
+        * a function is 'smaller' than a function with arguments
+
+        Examples
+        ========
+
+        >>> from sympy import Derivative, Function, symbols
+        >>> vsort = Derivative._sort_variables
+        >>> x, y, z = symbols('x y z')
+        >>> f, g, h = symbols('f g h', cls=Function)
+
+        >>> vsort((x,y,z))
+        [x, y, z]
+
+        >>> vsort((h(x),g(x),f(x)))
+        [f(x), g(x), h(x)]
+
+        >>> vsort((z,y,x,h(x),g(x),f(x)))
+        [x, y, z, f(x), g(x), h(x)]
+
+        >>> vsort((x,f(x),y,f(y)))
+        [x, f(x), y, f(y)]
+
+        >>> vsort((y,x,g(x),f(x),z,h(x),y,x))
+        [x, y, f(x), g(x), z, h(x), x, y]
+
+        >>> vsort((z,y,f(x),x,f(x),g(x)))
+        [y, z, f(x), x, f(x), g(x)]
+
+        >>> vsort((z,y,f(x),x,f(x),g(x),z,z,y,x))
+        [y, z, f(x), x, f(x), g(x), x, y, z, z]
+        """
+        sorted_vars = []
+        symbol_part = []
+        non_symbol_part = []
+        for v in vars:
+            if not v.is_symbol:
+                if len(symbol_part) > 0:
+                    sorted_vars.extend(sorted(symbol_part,
+                                              key=default_sort_key))
+                    symbol_part = []
+                non_symbol_part.append(v)
             else:
-                merged.append([v, c])
-        return [Tuple(*i) for i in merged]
+                if len(non_symbol_part) > 0:
+                    sorted_vars.extend(sorted(non_symbol_part,
+                                              key=default_sort_key))
+                    non_symbol_part = []
+                symbol_part.append(v)
+        if len(non_symbol_part) > 0:
+            sorted_vars.extend(sorted(non_symbol_part,
+                                      key=default_sort_key))
+        if len(symbol_part) > 0:
+            sorted_vars.extend(sorted(symbol_part,
+                                      key=default_sort_key))
+        return sorted_vars
 
     def _eval_is_commutative(self):
         return self.expr.is_commutative
