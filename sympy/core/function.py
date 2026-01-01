@@ -1636,10 +1636,7 @@ class Derivative(Expr):
         if hints.get('deep', True):
             expr = expr.doit(**hints)
         hints['evaluate'] = True
-        rv = self.func(expr, *self.variable_count, **hints)
-        if rv!= self and rv.has(Derivative):
-            rv =  rv.doit(**hints)
-        return rv
+        return self.func(expr, *self.variable_count, **hints)
 
     @_sympifyit('z0', NotImplementedError)
     def doit_numerically(self, z0):
@@ -1857,7 +1854,7 @@ class Derivative(Expr):
         ========
 
         >>> from sympy import symbols, Function, exp, sqrt, Symbol
-        >>> x, h = symbols('x h')
+        >>> from sympy.abc import x, h
         >>> f = Function('f')
         >>> f(x).diff(x).as_finite_difference()
         -f(x - 1/2) + f(x + 1/2)
