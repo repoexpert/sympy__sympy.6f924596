@@ -156,7 +156,6 @@ class LatexPrinter(Printer):
         "mat_symbol_style": "plain",
         "imaginary_unit": "i",
         "gothic_re_im": False,
-        "decimal_separator": "period",
         "perm_cyclic": True,
         "parenthesize_super": True,
         "min": None,
@@ -454,8 +453,6 @@ class LatexPrinter(Printer):
 
             if exp[0] == '+':
                 exp = exp[1:]
-            if self._settings['decimal_separator'] == 'comma':
-                mant = mant.replace('.','{,}')
 
             return r"%s%s10^{%s}" % (mant, separator, exp)
         elif str_real == "+inf":
@@ -463,8 +460,6 @@ class LatexPrinter(Printer):
         elif str_real == "-inf":
             return r"- \infty"
         else:
-            if self._settings['decimal_separator'] == 'comma':
-                str_real = str_real.replace('.','{,}')
             return str_real
 
     def _print_Cross(self, expr):
@@ -1888,19 +1883,12 @@ class LatexPrinter(Printer):
                     self._print(expr.args[0]), exp)
 
     def _print_tuple(self, expr):
-        if self._settings['decimal_separator'] == 'comma':
-            sep = ";"
-        elif self._settings['decimal_separator'] == 'period':
-            sep = ","
-        else:
-            raise ValueError('Unknown Decimal Separator')
-
         if len(expr) == 1:
             # 1-tuple needs a trailing separator
-            return self._add_parens_lspace(self._print(expr[0]) + sep)
+            return self._add_parens_lspace(self._print(expr[0]) + ",")
         else:
             return self._add_parens_lspace(
-                (sep + r" \  ").join([self._print(i) for i in expr]))
+                ("," + r" \  ").join([self._print(i) for i in expr]))
 
     def _print_TensorProduct(self, expr):
         elements = [self._print(a) for a in expr.args]
@@ -1914,14 +1902,8 @@ class LatexPrinter(Printer):
         return self._print_tuple(expr)
 
     def _print_list(self, expr):
-        if self._settings['decimal_separator'] == 'comma':
-            return r"\left[ %s\right]" % \
-                r"; \  ".join([self._print(i) for i in expr])
-        elif self._settings['decimal_separator'] == 'period':
-            return r"\left[ %s\right]" % \
-                r", \  ".join([self._print(i) for i in expr])
-        else:
-            raise ValueError('Unknown Decimal Separator')
+        return r"\left[ %s\right]" % \
+            r", \  ".join([self._print(i) for i in expr])
 
 
     def _print_dict(self, d):
@@ -1997,12 +1979,7 @@ class LatexPrinter(Printer):
 
     def _print_set(self, s):
         items = sorted(s, key=default_sort_key)
-        if self._settings['decimal_separator'] == 'comma':
-            items = "; ".join(map(self._print, items))
-        elif self._settings['decimal_separator'] == 'period':
-            items = ", ".join(map(self._print, items))
-        else:
-            raise ValueError('Unknown Decimal Separator')
+        items = ", ".join(map(self._print, items))
         return r"\left\{%s\right\}" % items
 
 
