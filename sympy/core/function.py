@@ -3148,6 +3148,9 @@ def count_ops(expr, visual=False):
         while args:
             a = args.pop()
 
+            if isinstance(a, str):
+                continue
+
             if a.is_Rational:
                 #-1/3 = NEG + DIV
                 if a is not S.One:

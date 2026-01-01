@@ -409,7 +409,6 @@ def opt_cse(exprs, order='canonical'):
     >>> print((k, v.as_unevaluated_basic()))
     (x**(-2), 1/(x**2))
     """
-    from sympy.matrices.expressions import MatAdd, MatMul, MatPow
     opt_subs = dict()
 
     adds = OrderedSet()
@@ -442,16 +441,16 @@ def opt_cse(exprs, order='canonical'):
                 seen_subexp.add(neg_expr)
                 expr = neg_expr
 
-        if isinstance(expr, (Mul, MatMul)):
+        if expr.is_Mul:
             muls.add(expr)
 
-        elif isinstance(expr, (Add, MatAdd)):
+        elif expr.is_Add:
             adds.add(expr)
 
-        elif isinstance(expr, (Pow, MatPow)):
-            base, exp = expr.base, expr.exp
-            if _coeff_isneg(exp):
-                opt_subs[expr] = Unevaluated(Pow, (Pow(base, -exp), -1))
+        elif expr.is_Pow:
+            if _coeff_isneg(expr.exp):
+                opt_subs[expr] = Pow(Pow(expr.base, -expr.exp), S.NegativeOne,
+                                     evaluate=False)
 
     for e in exprs:
         if isinstance(e, (Basic, Unevaluated)):
@@ -497,7 +496,6 @@ def tree_cse(exprs, symbols, opt_subs=None, order='canonical', ignore=()):
     ignore : iterable of Symbols
         Substitutions containing any Symbol from ``ignore`` will be ignored.
     """
-    from sympy.matrices.expressions import MatrixExpr, MatrixSymbol, MatMul, MatAdd
     from sympy.polys.rootoftools import RootOf
 
     if opt_subs is None:
@@ -577,13 +575,10 @@ def tree_cse(exprs, symbols, opt_subs=None, order='canonical', ignore=()):
         # If enabled, parse Muls and Adds arguments by order to ensure
         # replacement order independent from hashes
         if order != 'none':
-            if isinstance(expr, (Mul, MatMul)):
+            if expr.is_Mul:
                 c, nc = expr.args_cnc()
-                if c == [1]:
-                    args = nc
-                else:
-                    args = list(ordered(c)) + nc
-            elif isinstance(expr, (Add, MatAdd)):
+                args = list(ordered(c)) + nc
+            elif expr.is_Add:
                 args = list(ordered(expr.args))
             else:
                 args = expr.args
@@ -601,10 +596,6 @@ def tree_cse(exprs, symbols, opt_subs=None, order='canonical', ignore=()):
                 sym = next(symbols)
             except StopIteration:
                 raise ValueError("Symbols iterator ran out of symbols.")
-
-            if isinstance(orig_expr, MatrixExpr):
-                sym = MatrixSymbol(sym.name, orig_expr.rows,
-                    orig_expr.cols)
 
             subs[orig_expr] = sym
             replacements.append((sym, new_expr))

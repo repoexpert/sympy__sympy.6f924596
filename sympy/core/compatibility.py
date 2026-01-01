@@ -157,15 +157,6 @@ def iterable(i, exclude=(str, dict, NotIterable)):
     by default. If you want a pure Python definition, make exclude=None. To
     exclude multiple items, pass them as a tuple.
 
-    You can also set the _iterable attribute to True or False on your class,
-    which will override the checks here, including the exclude test.
-
-    As a rule of thumb, some SymPy functions use this to check if they should
-    recursively map over an object. If an object is technically iterable in
-    the Python sense but does not desire this behavior (e.g., because its
-    iteration is not finite, or because iteration might induce an unwanted
-    computation), it should disable it by setting the _iterable attribute to False.
-
     See also: is_sequence
 
     Examples
@@ -193,8 +184,6 @@ def iterable(i, exclude=(str, dict, NotIterable)):
     False
 
     """
-    if hasattr(i, '_iterable'):
-        return i._iterable
     try:
         iter(i)
     except TypeError:

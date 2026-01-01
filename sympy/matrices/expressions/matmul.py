@@ -44,6 +44,8 @@ class MatMul(MatrixExpr, Mul):
         if _sympify:
             args = list(map(sympify, args))
         obj = Basic.__new__(cls, *args)
+        if evaluate:
+            return canonicalize(obj)
         factor, matrices = obj.as_coeff_matrices()
 
         if check:
@@ -54,9 +56,6 @@ class MatMul(MatrixExpr, Mul):
             #
             # return Basic.__neq__(cls, factor, GenericIdentity()) ?
             return factor
-
-        if evaluate:
-            return canonicalize(obj)
 
         return obj
 
@@ -178,9 +177,12 @@ class MatMul(MatrixExpr, Mul):
 
     # Needed for partial compatibility with Mul
     def args_cnc(self, **kwargs):
-        coeff_c = [x for x in self.args if x.is_commutative]
-        coeff_nc = [x for x in self.args if not x.is_commutative]
-        return [coeff_c, coeff_nc]
+        coeff, matrices = self.as_coeff_matrices()
+        # I don't know how coeff could have noncommutative factors, but this
+        # handles it.
+        coeff_c, coeff_nc = coeff.args_cnc(**kwargs)
+
+        return coeff_c, coeff_nc + matrices
 
     def _eval_derivative_matrix_lines(self, x):
         from .transpose import Transpose
