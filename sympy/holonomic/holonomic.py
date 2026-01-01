@@ -834,7 +834,7 @@ class HolonomicFunction:
                     return indefinite
                 else:
                     return s.limit(self.x, b)
-            except (NotHyperSeriesError, NotPowerSeriesError):
+            except (NotHyperSeriesError, NotPower-SeriesError):
                 return HolonomicFunction(self.annihilator * D, self.x, a, y0).evalf(b)
 
         return HolonomicFunction(self.annihilator * D, self.x)
@@ -966,10 +966,10 @@ class HolonomicFunction:
         R = ann_self.parent.base
         K = R.get_field()
 
-        for j in ann_self.listofpoly:
+        for i, j in enumerate(ann_self.listofpoly):
             list_self.append(K.new(j.rep))
 
-        for j in ann_other.listofpoly:
+        for i, j in enumerate(ann_other.listofpoly):
             list_other.append(K.new(j.rep))
 
         # will be used to reduce the degree
@@ -1014,7 +1014,7 @@ class HolonomicFunction:
             for j in range(b):
                 if not coeff_mul[a][j] == 0:
                     for i in range(a):
-                        coeff_mul[i][j] += self_red[i] * \
+                        coeffmul[i][j] += self_red[i] * \
                             coeff_mul[a][j]
                     coeff_mul[a][j] = S.Zero
 
@@ -1774,20 +1774,10 @@ class HolonomicFunction:
 
         return roots(R.to_sympy(s), x)
 
-    def evalf(self, points, method='RK4', h=0.05, derivatives=False):
-        r"""
-        Finds numerical value of a holonomic function using numerical methods.
-        (RK4 by default). A set of points (real or complex) must be provided
-        which will be the path for the numerical integration.
-
-        Explanation
-        ===========
-
-        The path should be given as a list :math:`[x_1, x_2, ... x_n]`. The numerical
-        values will be computed at each point in this order
-        :math:`x_1 --> x_2 --> x_3 ... --> x_n`.
-
-        Returns values of the function at :math:`x_1, x_2, ... x_n` in a list.
+    def evalf(self, *args, **kwargs):
+        """
+        Find numerical value of a holonomic function. The substitution must be
+        done here.
 
         Examples
         ========
@@ -1798,56 +1788,11 @@ class HolonomicFunction:
         >>> x = symbols('x')
         >>> R, Dx = DifferentialOperators(QQ.old_poly_ring(x),'Dx')
 
-        A straight line on the real axis from (0 to 1)
-
-        >>> r = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]
-
-        Runge-Kutta 4th order on e^x from 0.1 to 1.
-        Exact solution at 1 is 2.71828182845905
-
-        >>> HolonomicFunction(Dx - 1, x, 0, [1]).evalf(r)
-        [1.10517083333333, 1.22140257085069, 1.34985849706254, 1.49182424008069,
-        1.64872063859684, 1.82211796209193, 2.01375162659678, 2.22553956329232,
-        2.45960141378007, 2.71827974413517]
-
-        Euler's method for the same
-
-        >>> HolonomicFunction(Dx - 1, x, 0, [1]).evalf(r, method='Euler')
-        [1.1, 1.21, 1.331, 1.4641, 1.61051, 1.771561, 1.9487171, 2.14358881,
-        2.357947691, 2.5937424601]
-
-        One can also observe that the value obtained using Runge-Kutta 4th order
-        is much more accurate than Euler's method.
+        >>> HolonomicFunction(Dx - 1, x, 0, [1]).evalf(subs={x:1})  # e^1
+        2.71828182845905
         """
 
-        from sympy.holonomic.numerical import _evalf
-        lp = False
-
-        # if a point `b` is given instead of a mesh
-        if not hasattr(points, "__iter__"):
-            lp = True
-            b = S(points)
-            if self.x0 == b:
-                return _evalf(self, [b], method=method, derivatives=derivatives)[-1]
-
-            if not b.is_Number:
-                raise NotImplementedError
-
-            a = self.x0
-            if a > b:
-                h = -h
-            n = int((b - a) / h)
-            points = [a + h]
-            for i in range(n - 1):
-                points.append(points[-1] + h)
-
-        for i in roots(self.annihilator.parent.base.to_sympy(self.annihilator.listofpoly[-1]), self.x):
-            if i == self.x0 or i in points:
-                raise SingularityError(self, i)
-
-        if lp:
-            return _evalf(self, points, method=method, derivatives=derivatives)[-1]
-        return _evalf(self, points, method=method, derivatives=derivatives)
+        return self.series(n=50, order=False).evalf(*args, **kwargs)
 
     def change_x(self, z):
         """
@@ -2198,7 +2143,7 @@ def from_hyper(func, x0=0, evalf=False):
             else:
                 val = simp.subs(x, x0)
             # return None if it is Infinite or NaN
-            if val.is_finite is False or isinstance(val, NaN):
+            if isinstance(val, Infinity) or isinstance(val, NaN):
                 return None
             y0.append(val)
             simp = simp.diff(x)
@@ -2888,8 +2833,8 @@ def _find_conditions(func, x, x0, order):
         val = func.subs(x, x0)
         if isinstance(val, NaN):
             val = limit(func, x, x0)
-        if val.is_finite is False or isinstance(val, NaN):
+        if isinstance(val, Infinity) or isinstance(val, NaN):
             return None
         y0.append(val)
-        func = func.diff(x)
+        func = func.diff()
     return y0
