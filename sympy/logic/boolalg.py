@@ -1048,60 +1048,25 @@ class Xor(BooleanFunction):
     x
 
     """
-    def __new__(cls, *args, remove_true=True, **kwargs):
-        argset = set()
-        obj = super().__new__(cls, *args, **kwargs)
-        for arg in obj._args:
-            if isinstance(arg, Number) or arg in (True, False):
-                if arg:
-                    arg = true
-                else:
-                    continue
-            if isinstance(arg, Xor):
-                for a in arg.args:
-                    argset.remove(a) if a in argset else argset.add(a)
-            elif arg in argset:
-                argset.remove(arg)
-            else:
-                argset.add(arg)
-        rel = [(r, r.canonical, r.negated.canonical)
-               for r in argset if r.is_Relational]
-        odd = False  # is number of complimentary pairs odd? start 0 -> False
-        remove = []
-        for i, (r, c, nc) in enumerate(rel):
-            for j in range(i + 1, len(rel)):
-                rj, cj = rel[j][:2]
-                if cj == nc:
-                    odd = ~odd
-                    break
-                elif cj == c:
-                    break
-            else:
-                continue
-            remove.append((r, rj))
-        if odd:
-            argset.remove(true) if true in argset else argset.add(true)
-        for a, b in remove:
-            argset.remove(a)
-            argset.remove(b)
-        if len(argset) == 0:
+    @classmethod
+    def eval(cls, *args):
+        if not args:
             return false
-        elif len(argset) == 1:
-            return argset.pop()
-        elif True in argset and remove_true:
-            argset.remove(True)
-            return Not(Xor(*argset))
+        args = list(args)
+        t = 0  # number of trues
+        f = 0  # number of falses
+        newargs = []
+        for arg in args:
+            if arg == true:
+                t += 1
+            elif arg == false:
+                f += 1
+            else:
+                newargs.append(arg)
+        if t % 2:
+            return Not(Xor(*newargs))
         else:
-            obj._args = tuple(ordered(argset))
-            obj._argset = frozenset(argset)
-            return obj
-
-    # XXX: This should be cached on the object rather than using cacheit
-    # Maybe it can be computed in __new__?
-    @property  # type: ignore
-    @cacheit
-    def args(self):
-        return tuple(ordered(self._argset))
+            return Xor(*newargs)
 
     def to_nnf(self, simplify=True):
         args = []
