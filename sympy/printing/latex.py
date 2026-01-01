@@ -2345,11 +2345,8 @@ class LatexPrinter(Printer):
             tex = r"%s\left(%s\right)" % (tex, self._print(x))
         return tex
 
-    def _print_catalan(self, expr, exp=None):
-        tex = r"C_{%s}" % self._print(expr.args[0])
-        if exp is not None:
-            tex = r"%s^{%s}" % (tex, exp)
-        return tex
+    def _print_catalan(self, expr):
+        return r"C_{%s}" % self._print(expr.args[0])
 
     def _print_UnifiedTransform(self, expr, s, inverse=False):
         return r"\mathcal{{{}}}{}_{{{}}}\left[{}\right]\left({}\right)".format(s, '^{-1}' if inverse else '', self._print(expr.args[1]), self._print(expr.args[0]), self._print(expr.args[2]))
