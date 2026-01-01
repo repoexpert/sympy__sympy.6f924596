@@ -1106,11 +1106,7 @@ class binomial(CombinatorialFunction):
             return ff(n, k) / factorial(k)
 
     def _eval_is_integer(self):
-        n, k = self.args
-        if n.is_integer and k.is_integer:
-            return True
-        elif k.is_integer is False:
-            return False
+        return self.args[0].is_integer and self.args[1].is_integer
 
     def _eval_is_nonnegative(self):
         n, k = self.args
