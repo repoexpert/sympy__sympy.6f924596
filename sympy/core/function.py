@@ -1500,7 +1500,7 @@ class Derivative(Expr):
                 expr = expr.expr
             expr = Expr.__new__(cls, expr, *unhandled)
 
-        if (nderivs > 1) == True and kwargs.get('simplify', True):
+        if nderivs > 1 and kwargs.get('simplify', True):
             from sympy.core.exprtools import factor_terms
             from sympy.simplify.simplify import signsimp
             expr = factor_terms(signsimp(expr))
@@ -1636,7 +1636,7 @@ class Derivative(Expr):
         if hints.get('deep', True):
             expr = expr.doit(**hints)
         hints['evaluate'] = True
-        rv = self.func(expr, *self.variable_count, **hints)
+        rv = self.func(expr, *self.variables, **hints)
         if rv!= self and rv.has(Derivative):
             rv =  rv.doit(**hints)
         return rv
@@ -2936,7 +2936,7 @@ def expand_trig(expr, deep=True):
     docstring for more information.
 
     Examples
-    ========
+========
 
     >>> from sympy import expand_trig, sin
     >>> from sympy.abc import x, y
