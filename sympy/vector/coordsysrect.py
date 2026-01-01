@@ -3,13 +3,12 @@ from collections.abc import Callable
 from sympy.utilities.exceptions import SymPyDeprecationWarning
 from sympy.core.basic import Basic
 from sympy.core.cache import cacheit
-from sympy.core import S, Dummy, Lambda
+from sympy.core import S, Lambda
 from sympy.core.symbol import Str
 from sympy import symbols, MatrixBase, ImmutableDenseMatrix
-from sympy.solvers import solve
 from sympy.vector.scalar import BaseScalar
 from sympy import eye, trigsimp, ImmutableMatrix as Matrix, sin, cos,\
-    sqrt, diff, Tuple, acos, atan2, simplify
+    sqrt, diff, Tuple, simplify
 import sympy.vector
 from sympy.vector.orienters import (Orienter, AxisOrienter, BodyOrienter,
                                     SpaceOrienter, QuaternionOrienter)
@@ -141,8 +140,6 @@ class CoordSys3D(Basic):
             r, l = transformation
             l = l._projections
             lambda_lame = CoordSys3D._get_lame_coeff('cartesian')
-            lambda_inverse = lambda x, y, z: r.inv()*Matrix(
-                [x-l[0], y-l[1], z-l[2]])
         elif isinstance(transformation, Str):
             trname = transformation.name
             lambda_transformation = CoordSys3D._get_transformation_lambdas(trname)
@@ -151,18 +148,15 @@ class CoordSys3D(Basic):
                     raise ValueError('Parent for pre-defined coordinate '
                                  'system should be Cartesian.')
             lambda_lame = CoordSys3D._get_lame_coeff(trname)
-            lambda_inverse = CoordSys3D._set_inv_trans_equations(trname)
         elif isinstance(transformation, Lambda):
             if not CoordSys3D._check_orthogonality(transformation):
                 raise ValueError("The transformation equation does not "
                                  "create orthogonal coordinate system")
             lambda_transformation = transformation
             lambda_lame = CoordSys3D._calculate_lame_coeff(lambda_transformation)
-            lambda_inverse = None
         else:
             lambda_transformation = lambda x, y, z: transformation(x, y, z)
             lambda_lame = CoordSys3D._get_lame_coeff(transformation)
-            lambda_inverse = None
 
         if variable_names is None:
             if isinstance(transformation, Lambda):
@@ -231,7 +225,6 @@ class CoordSys3D(Basic):
         obj._transformation = transformation
         obj._transformation_lambda = lambda_transformation
         obj._lame_coefficients = lambda_lame(x1, x2, x3)
-        obj._transformation_from_parent_lambda = lambda_inverse
 
         setattr(obj, variable_names[0], x1)
         setattr(obj, variable_names[1], x2)
@@ -294,55 +287,6 @@ class CoordSys3D(Basic):
                 return True
             else:
                 return False
-
-    @staticmethod
-    def _set_inv_trans_equations(curv_coord_name):
-        """
-        Store information about inverse transformation equations for
-        pre-defined coordinate systems.
-
-        Parameters
-        ==========
-
-        curv_coord_name : str
-            Name of coordinate system
-
-        """
-        if curv_coord_name == 'cartesian':
-            return lambda x, y, z: (x, y, z)
-
-        if curv_coord_name == 'spherical':
-            return lambda x, y, z: (
-                sqrt(x**2 + y**2 + z**2),
-                acos(z/sqrt(x**2 + y**2 + z**2)),
-                atan2(y, x)
-            )
-        if curv_coord_name == 'cylindrical':
-            return lambda x, y, z: (
-                sqrt(x**2 + y**2),
-                atan2(y, x),
-                z
-            )
-        raise ValueError('Wrong set of parameters.'
-                         'Type of coordinate system is defined')
-
-    def _calculate_inv_trans_equations(self):
-        """
-        Helper method for set_coordinate_type. It calculates inverse
-        transformation equations for given transformations equations.
-
-        """
-        x1, x2, x3 = symbols("x1, x2, x3", cls=Dummy, reals=True)
-        x, y, z = symbols("x, y, z", cls=Dummy)
-
-        equations = self._transformation(x1, x2, x3)
-
-        solved = solve([equations[0] - x,
-                        equations[1] - y,
-                        equations[2] - z], (x1, x2, x3), dict=True)[0]
-        solved = solved[x1], solved[x2], solved[x3]
-        self._transformation_from_parent_lambda = \
-            lambda x1, x2, x3: tuple(i.subs(list(zip((x, y, z), (x1, x2, x3)))) for i in solved)
 
     @staticmethod
     def _get_lame_coeff(curv_coord_name):
@@ -473,16 +417,6 @@ class CoordSys3D(Basic):
 
     def transformation_to_parent(self):
         return self._transformation_lambda(*self.base_scalars())
-
-    def transformation_from_parent(self):
-        if self._parent is None:
-            raise ValueError("no parent coordinate system, use "
-                             "`transformation_from_parent_function()`")
-        return self._transformation_from_parent_lambda(
-                            *self._parent.base_scalars())
-
-    def transformation_from_parent_function(self):
-        return self._transformation_from_parent_lambda
 
     def rotation_matrix(self, other):
         """
