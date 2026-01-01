@@ -9,7 +9,8 @@ from sympy.core.logic import fuzzy_and
 from sympy.core.numbers import Integer, pi
 from sympy.core.relational import Eq
 from sympy.ntheory import sieve
-from sympy.polys.polytools import Poly
+from sympy.polys.polytools import Poly, poly_from_expr
+from sympy.polys.polyerrors import PolificationFailed
 
 from math import sqrt as _sqrt
 
@@ -506,64 +507,43 @@ class factorial2(CombinatorialFunction):
 
 
 class RisingFactorial(CombinatorialFunction):
-    r"""
-    Rising factorial (also called Pochhammer symbol) is a double valued
-    function arising in concrete mathematics, hypergeometric functions
-    and series expansions. It is defined by:
+    """Rising factorial (also called Pochhammer symbol) is a double valued
+       function arising in concrete mathematics, hypergeometric functions
+       and series expansions. It is defined by:
 
-    .. math:: rf(x,k) = x \cdot (x+1) \cdots (x+k-1)
+                   rf(x, k) = x * (x+1) * ... * (x + k-1)
 
-    where `x` can be arbitrary expression and `k` is an integer. For
-    more information check "Concrete mathematics" by Graham, pp. 66
-    or visit http://mathworld.wolfram.com/RisingFactorial.html page.
+       where 'x' can be arbitrary expression and 'k' is an integer. For
+       more information check "Concrete mathematics" by Graham, pp. 66
+       or visit http://mathworld.wolfram.com/RisingFactorial.html page.
 
-    When `x` is a Poly instance of degree >= 1 with a single variable,
-    `rf(x,k) = x(y) \cdot x(y+1) \cdots x(y+k-1)`, where `y` is the
-    variable of `x`. This is as described in Peter Paule, "Greatest
-    Factorial Factorization and Symbolic Summation", Journal of
-    Symbolic Computation, vol. 20, pp. 235-268, 1995.
+       When x is a polynomial f of a single variable y of order >= 1,
+       rf(x,k) = f(y) * f(y+1) * ... * f(x+k-1) as described in
+       Peter Paule, "Greatest Factorial Factorization and Symbolic Summation",
+       Journal of Symbolic Computation, vol. 20, pp. 235-268, 1995.
 
-    Examples
-    ========
+       Examples
+       ========
 
-    >>> from sympy import rf, Poly
-    >>> from sympy.abc import x
-    >>> rf(x, 0)
-    1
-    >>> rf(1, 5)
-    120
-    >>> rf(x, 5) == x*(1 + x)*(2 + x)*(3 + x)*(4 + x)
-    True
-    >>> rf(Poly(x**3, x), 2)
-    Poly(x**6 + 3*x**5 + 3*x**4 + x**3, x, domain='ZZ')
+       >>> from sympy import rf
+       >>> from sympy.abc import x
 
-    Rewriting is complicated unless the relationship between
-    the arguments is known, but rising factorial can
-    be rewritten in terms of gamma, factorial and binomial
-    and falling factorial.
+       >>> rf(x, 0)
+       1
 
-    >>> from sympy import Symbol, factorial, ff, binomial, gamma
-    >>> n = Symbol('n', integer=True, positive=True)
-    >>> R = rf(n, n + 2)
-    >>> for i in (rf, ff, factorial, binomial, gamma):
-    ...  R.rewrite(i)
-    ...
-    RisingFactorial(n, n + 2)
-    FallingFactorial(2*n + 1, n + 2)
-    factorial(2*n + 1)/factorial(n - 1)
-    binomial(2*n + 1, n + 2)*factorial(n + 2)
-    gamma(2*n + 2)/gamma(n)
+       >>> rf(1, 5)
+       120
 
-    See Also
-    ========
+       >>> rf(x, 5) == x*(1 + x)*(2 + x)*(3 + x)*(4 + x)
+       True
 
-    factorial, factorial2, FallingFactorial
+       >>> rf(x**3, 2)
+       Poly(x**6 + 3*x**5 + 3*x**4 + x**3, x, domain='ZZ')
 
-    References
-    ==========
+       See Also
+       ========
 
-    .. [1] https://en.wikipedia.org/wiki/Pochhammer_symbol
-
+       factorial, factorial2, FallingFactorial
     """
 
     @classmethod
@@ -571,12 +551,14 @@ class RisingFactorial(CombinatorialFunction):
         x = sympify(x)
         k = sympify(k)
 
-        if x is S.NaN or k is S.NaN:
+        if x is S.NaN:
             return S.NaN
         elif x is S.One:
             return factorial(k)
         elif k.is_Integer:
-            if k.is_zero:
+            if k is S.NaN:
+                return S.NaN
+            elif k.is_zero:
                 return S.One
             else:
                 if k.is_positive:
@@ -588,18 +570,15 @@ class RisingFactorial(CombinatorialFunction):
                         else:
                             return S.Infinity
                     else:
-                        if isinstance(x, Poly):
-                            gens = x.gens
-                            if len(gens)!= 1:
-                                raise ValueError("rf only defined for "
-                                            "polynomials on one generator")
-                            else:
-                                return reduce(lambda r, i:
-                                              r*(x.shift(i)),
-                                              range(0, int(k)), 1)
+                        try:
+                            F, opt = poly_from_expr(x)
+                        except PolificationFailed:
+                            return reduce(lambda r, i: r*(x + i), range(0, int(k)), 1)
+                        if len(opt.gens) > 1 or F.degree() <= 1:
+                            return reduce(lambda r, i: r*(x + i), range(0, int(k)), 1)
                         else:
-                            return reduce(lambda r, i: r*(x + i),
-                                        range(0, int(k)), 1)
+                            v = opt.gens[0]
+                            return reduce(lambda r, i: r*(F.subs(v, v + i).expand()), range(0, int(k)), 1)
 
                 else:
                     if x is S.Infinity:
@@ -607,57 +586,23 @@ class RisingFactorial(CombinatorialFunction):
                     elif x is S.NegativeInfinity:
                         return S.Infinity
                     else:
-                        if isinstance(x, Poly):
-                            gens = x.gens
-                            if len(gens)!= 1:
-                                raise ValueError("rf only defined for "
-                                            "polynomials on one generator")
-                            else:
-                                return 1/reduce(lambda r, i:
-                                                r*(x.shift(-i)),
-                                                range(1, abs(int(k)) + 1), 1)
+                        try:
+                            F, opt = poly_from_expr(x)
+                        except PolificationFailed:
+                            return 1/reduce(lambda r, i: r*(x - i), range(1, abs(int(k)) + 1), 1)
+                        if len(opt.gens) > 1 or F.degree() <= 1:
+                            return 1/reduce(lambda r, i: r*(x - i), range(1, abs(int(k)) + 1), 1)
                         else:
-                            return 1/reduce(lambda r, i:
-                                            r*(x - i),
-                                            range(1, abs(int(k)) + 1), 1)
+                            v = opt.gens[0]
+                            return 1/reduce(lambda r, i: r*(F.subs(v, v - i).expand()), range(1, abs(int(k)) + 1), 1)
 
         if k.is_integer == False:
             if x.is_integer and x.is_negative:
                 return S.Zero
 
-    def _eval_rewrite_as_gamma(self, x, k, piecewise=True, **kwargs):
-        from sympy import gamma, Piecewise
-        if not piecewise:
-            if (x <= 0) == True:
-                return (-1)**k*gamma(1 - x) / gamma(-k - x + 1)
-            return gamma(x + k) / gamma(x)
-        return Piecewise(
-            (gamma(x + k) / gamma(x), x > 0),
-            ((-1)**k*gamma(1 - x) / gamma(-k - x + 1), True))
-
-    def _eval_rewrite_as_FallingFactorial(self, x, k, **kwargs):
-        return FallingFactorial(x + k - 1, k)
-
-    def _eval_rewrite_as_factorial(self, x, k, **kwargs):
-        from sympy import Piecewise
-        if x.is_integer and k.is_integer:
-            return Piecewise(
-                (factorial(k + x - 1)/factorial(x - 1), x > 0),
-                ((-1)**k*factorial(-x)/factorial(-k - x), True))
-
-    def _eval_rewrite_as_binomial(self, x, k, **kwargs):
-        if k.is_integer:
-            return factorial(k) * binomial(x + k - 1, k)
-
-    def _eval_rewrite_as_tractable(self, x, k, limitvar=None, **kwargs):
+    def _eval_rewrite_as_gamma(self, x, k):
         from sympy import gamma
-        if limitvar:
-            k_lim = k.subs(limitvar, S.Infinity)
-            if k_lim is S.Infinity:
-                return (gamma(x + k).rewrite('tractable', deep=True) / gamma(x))
-            elif k_lim is S.NegativeInfinity:
-                return ((-1)**k*gamma(1 - x) / gamma(-k - x + 1).rewrite('tractable', deep=True))
-        return self.rewrite(gamma).rewrite('tractable', deep=True)
+        return gamma(x + k) / gamma(x)
 
     def _eval_is_integer(self):
         return fuzzy_and((self.args[0].is_integer, self.args[1].is_integer,
