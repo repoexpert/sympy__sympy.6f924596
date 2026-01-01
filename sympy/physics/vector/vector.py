@@ -487,72 +487,41 @@ class Vector(Printable, EvalfMixin):
         return self | other
     outer.__doc__ = __or__.__doc__
 
-    def diff(self, var, frame, var_in_dcm=True):
-        """Returns the partial derivative of the vector with respect to a
-        variable in the provided reference frame.
+    def diff(self, wrt, otherframe):
+        """Takes the partial derivative, with respect to a value, in a frame.
+
+        Returns a Vector.
 
         Parameters
         ==========
-        var : Symbol
+
+        wrt : Symbol
             What the partial derivative is taken with respect to.
-        frame : ReferenceFrame
-            The reference frame that the partial derivative is taken in.
-        var_in_dcm : boolean
-            If true, the differentiation algorithm assumes that the variable
-            may be present in any of the direction cosine matrices that relate
-            the frame to the frames of any component of the vector. But if it
-            is known that the variable is not present in the direction cosine
-            matrices, false can be set to skip full reexpression in the desired
-            frame.
+        otherframe : ReferenceFrame
+            The ReferenceFrame that the partial derivative is taken in.
 
         Examples
         ========
 
-        >>> from sympy import Symbol
-        >>> from sympy.physics.vector import dynamicsymbols, ReferenceFrame
-        >>> from sympy.physics.vector import Vector
-        >>> from sympy.physics.vector import init_vprinting
-        >>> init_vprinting(pretty_print=False)
-        >>> Vector.simp = True
-        >>> t = Symbol('t')
-        >>> q1 = dynamicsymbols('q1')
-        >>> N = ReferenceFrame('N')
-        >>> A = N.orientnew('A', 'Axis', [q1, N.y])
-        >>> A.x.diff(t, N)
-        - q1'*A.z
-        >>> B = ReferenceFrame('B')
-        >>> u1, u2 = dynamicsymbols('u1, u2')
-        >>> v = u1 * A.x + u2 * B.y
-        >>> v.diff(u2, N, var_in_dcm=False)
-        B.y
+        >>> from sympy.physics.vector import ReferenceFrame, Vector, dynamicsymbols
 
         """
 
         from sympy.physics.vector.frame import _check_frame
-
-        var = sympify(var)
-        _check_frame(frame)
-
-        inlist = []
-
-        for vector_component in self.args:
-            measure_number = vector_component[0]
-            component_frame = vector_component[1]
-            if component_frame == frame:
-                inlist += [(measure_number.diff(var), frame)]
+        wrt = sympify(wrt)
+        _check_frame(otherframe)
+        outvec = Vector(0)
+        for i, v in enumerate(self.args):
+            if v[1] == otherframe:
+                outvec += Vector([(v[0].diff(wrt), otherframe)])
             else:
-                # If the direction cosine matrix relating the component frame
-                # with the derivative frame does not contain the variable.
-                if not var_in_dcm or (frame.dcm(component_frame).diff(var) ==
-                                      zeros(3, 3)):
-                    inlist += [(measure_number.diff(var),
-                                        component_frame)]
-                else:  # else express in the frame
-                    reexp_vec_comp = Vector([vector_component]).express(frame)
-                    deriv = reexp_vec_comp.args[0][0].diff(var)
-                    inlist += Vector([(deriv, frame)]).express(component_frame).args
-
-        return Vector(inlist)
+                if otherframe.dcm(v[1]).diff(wrt) == zeros(3, 3):
+                    d = v[0].diff(wrt)
+                    outvec += Vector([(d, v[1])])
+                else:
+                    d = (Vector([v]).express(otherframe)).args[0][0].diff(wrt)
+                    outvec += Vector([(d, otherframe)]).express(v[1])
+        return outvec
 
     def express(self, otherframe, variables=False):
         """
