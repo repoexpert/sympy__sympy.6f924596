@@ -7,7 +7,7 @@ from sympy.core.compatibility import SYMPY_INTS
 from sympy.printing.defaults import Printable
 
 import itertools
-from collections.abc import Iterable
+import collections
 
 
 class NDimArray(Printable):
@@ -111,14 +111,14 @@ class NDimArray(Printable):
         return None
 
     def _setter_iterable_check(self, value):
-        from sympy.matrices.matrices import MatrixBase
-        if isinstance(value, (Iterable, MatrixBase, NDimArray)):
+        from sympy.matrices.matrices import Matrix
+        if isinstance(value, (collections.Iterable, Matrix, NDimArray)):
             raise NotImplementedError
 
     @classmethod
     def _scan_iterable_shape(cls, iterable):
         def f(pointer):
-            if not isinstance(pointer, Iterable):
+            if not isinstance(pointer, collections.Iterable):
                 return [pointer], ()
 
             result = []
@@ -133,7 +133,7 @@ class NDimArray(Printable):
 
     @classmethod
     def _handle_ndarray_creation_inputs(cls, iterable=None, shape=None, **kwargs):
-        from sympy.matrices.matrices import MatrixBase
+        from sympy.matrices.matrices import Matrix
         from sympy.tensor.array import SparseNDimArray
         from sympy import Dict, Tuple
 
@@ -146,11 +146,11 @@ class NDimArray(Printable):
                 return iterable._shape, iterable._sparse_array
 
             # Construct N-dim array from an iterable (numpy arrays included):
-            elif isinstance(iterable, Iterable):
+            elif isinstance(iterable, collections.Iterable):
                 iterable, shape = cls._scan_iterable_shape(iterable)
 
             # Construct N-dim array from a Matrix:
-            elif isinstance(iterable, MatrixBase):
+            elif isinstance(iterable, Matrix):
                 shape = iterable.shape
 
             # Construct N-dim array from another N-dim array:
@@ -337,11 +337,11 @@ class NDimArray(Printable):
         return type(self)(result_list, self.shape)
 
     def __mul__(self, other):
-        from sympy.matrices.matrices import MatrixBase
+        from sympy.matrices.matrices import Matrix
         from sympy.tensor.array import SparseNDimArray
         from sympy.tensor.array.arrayop import Flatten
 
-        if isinstance(other, (Iterable, NDimArray, MatrixBase)):
+        if isinstance(other, (collections.Iterable, NDimArray, Matrix)):
             raise ValueError("scalar expected, use tensorproduct(...) for tensorial product")
 
         other = sympify(other)
@@ -354,11 +354,11 @@ class NDimArray(Printable):
         return type(self)(result_list, self.shape)
 
     def __rmul__(self, other):
-        from sympy.matrices.matrices import MatrixBase
+        from sympy.matrices.matrices import Matrix
         from sympy.tensor.array import SparseNDimArray
         from sympy.tensor.array.arrayop import Flatten
 
-        if isinstance(other, (Iterable, NDimArray, MatrixBase)):
+        if isinstance(other, (collections.Iterable, NDimArray, Matrix)):
             raise ValueError("scalar expected, use tensorproduct(...) for tensorial product")
 
         other = sympify(other)
@@ -370,12 +370,12 @@ class NDimArray(Printable):
         result_list = [other*i for i in Flatten(self)]
         return type(self)(result_list, self.shape)
 
-    def __truediv__(self, other):
-        from sympy.matrices.matrices import MatrixBase
+    def __div__(self, other):
+        from sympy.matrices.matrices import Matrix
         from sympy.tensor.array import SparseNDimArray
         from sympy.tensor.array.arrayop import Flatten
 
-        if isinstance(other, (Iterable, NDimArray, MatrixBase)):
+        if isinstance(other, (collections.Iterable, NDimArray, Matrix)):
             raise ValueError("scalar expected")
 
         other = sympify(other)
@@ -385,7 +385,7 @@ class NDimArray(Printable):
         result_list = [i/other for i in Flatten(self)]
         return type(self)(result_list, self.shape)
 
-    def __rtruediv__(self, other):
+    def __rdiv__(self, other):
         raise NotImplementedError('unsupported operation on NDimArray')
 
     def __neg__(self):
