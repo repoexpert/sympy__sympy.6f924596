@@ -149,7 +149,6 @@ from .definitions import (
     year, years,
     G, gravitational_constant,
     c, speed_of_light,
-    elementary_charge,
     hbar,
     planck,
     eV, electronvolt, electronvolts,
@@ -227,9 +226,9 @@ def find_unit(quantity, unit_system="SI"):
 
     >>> from sympy.physics import units as u
     >>> u.find_unit('charge')
-    ['C', 'coulomb', 'coulombs', 'planck_charge', 'elementary_charge']
+    ['C', 'coulomb', 'coulombs', 'planck_charge']
     >>> u.find_unit(u.charge)
-    ['C', 'coulomb', 'coulombs', 'planck_charge', 'elementary_charge']
+    ['C', 'coulomb', 'coulombs', 'planck_charge']
     >>> u.find_unit("ampere")
     ['ampere', 'amperes']
     >>> u.find_unit('volt')
@@ -381,7 +380,6 @@ __all__ = [
     'year', 'years',
     'G', 'gravitational_constant',
     'c', 'speed_of_light',
-    'elementary_charge',
     'hbar',
     'planck',
     'eV', 'electronvolt', 'electronvolts',
