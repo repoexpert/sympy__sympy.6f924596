@@ -258,12 +258,6 @@ class Reals(Interval, metaclass=Singleton):
     def __new__(cls):
         return Interval.__new__(cls, S.NegativeInfinity, S.Infinity)
 
-    def __eq__(self, other):
-        return other == Interval(S.NegativeInfinity, S.Infinity)
-
-    def __hash__(self):
-        return hash(Interval(S.NegativeInfinity, S.Infinity))
-
 
 class ImageSet(Set):
     """
