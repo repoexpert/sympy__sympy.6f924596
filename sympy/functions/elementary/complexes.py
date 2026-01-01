@@ -332,7 +332,23 @@ class sign(Function):
 
     @classmethod
     def eval(cls, arg):
-        # handle what we can
+        if arg is S.NaN:
+            return S.NaN
+        if arg.is_zero:  # it may be an Expr that is zero
+            return S.Zero
+        if arg.is_positive:
+            return S.One
+        if arg.is_negative:
+            return S.NegativeOne
+        if arg.is_Function:
+            if arg.func is sign:
+                return arg
+        if arg.is_imaginary:
+            arg2 = -S.ImaginaryUnit * arg
+            if arg2.is_positive:
+                return S.ImaginaryUnit
+            if arg2.is_negative:
+                return -S.ImaginaryUnit
         if arg.is_Mul:
             c, args = arg.as_coeff_mul()
             unk = []
@@ -358,27 +374,14 @@ class sign(Function):
             if c is S.One and len(unk) == len(args):
                 return None
             return s * cls(arg._new_rawargs(*unk))
-        if arg is S.NaN:
-            return S.NaN
-        if arg.is_zero:  # it may be an Expr that is zero
-            return S.Zero
-        if arg.is_extended_positive:
-            return S.One
-        if arg.is_extended_negative:
-            return S.NegativeOne
-        if arg.is_Function:
-            if isinstance(arg, sign):
-                return arg
-        if arg.is_imaginary:
-            if arg.is_Pow and arg.exp is S.Half:
-                # we catch this because non-trivial sqrt args are not expanded
-                # e.g. sqrt(1-sqrt(2)) --x-->  to I*sqrt(sqrt(2) - 1)
-                return S.ImaginaryUnit
-            arg2 = -S.ImaginaryUnit * arg
-            if arg2.is_extended_positive:
-                return S.ImaginaryUnit
-            if arg2.is_extended_negative:
-                return -S.ImaginaryUnit
+        if arg.is_number:
+            s = sign(arg, evaluate=False).n(2)
+            if s.is_Number and s._prec != 1:
+                if s < 0:
+                    return S.NegativeOne
+                elif s > 0:
+                    return S.One
+                return S.Zero
 
     def _eval_Abs(self):
         if fuzzy_not(self.args[0].is_zero):
@@ -576,6 +579,14 @@ class Abs(Function):
                 a, b = log(base).as_real_imag()
                 z = a + I*b
                 return exp(re(exponent*z))
+        if arg.is_number:
+            s = sign(arg)
+            if s.is_Number:
+                if s is S.NegativeOne:
+                    return -arg
+                elif s is S.One:
+                    return arg
+                return S.Zero
         if isinstance(arg, exp):
             return exp(re(arg.args[0]))
         if isinstance(arg, AppliedUndef):
@@ -614,8 +625,8 @@ class Abs(Function):
         if self.args[0].is_extended_real:
             return self.args[0].is_integer
 
-    def _eval_is_extended_nonzero(self):
-        return fuzzy_not(self._args[0].is_zero)
+    def _eval_is_nonzero(self):
+        return self._args[0].is_nonzero
 
     def _eval_is_zero(self):
         return self._args[0].is_zero

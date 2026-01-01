@@ -149,15 +149,12 @@ def comp(z1, z2, tol=None):
 
 def mpf_norm(mpf, prec):
     """Return the mpf tuple normalized appropriately for the indicated
-    precision after doing a check to see if zero should be returned or
-    not when the mantissa is 0. ``mpf_normlize`` always assumes that this
-    is zero, but it may not be since the mantissa for mpf's values "+inf",
-    "-inf" and "nan" have a mantissa of zero, too.
+    precision.
 
-    Note: this is not intended to validate a given mpf tuple, so sending
-    mpf tuples that were not created by mpmath may produce bad results. This
-    is only a wrapper to ``mpf_normalize`` which provides the check for non-
-    zero mpfs that have a 0 for the mantissa.
+    This also contains a portion of code to not return zero if
+    the mantissa is 0; this is a necessary (but not sufficient) test of
+    zero since the mantissa for mpf's values "+inf", "-inf" and "nan" have
+    a mantissa of zero, too.
     """
     sign, man, expt, bc = mpf
     if not man:
@@ -994,14 +991,17 @@ class Float(Number):
     -5.00000000000000
 
     An actual mpf tuple also contains the number of bits in c as the last
-    element of the tuple:
+    element of the tuple, but this is not needed for instantiation:
 
     >>> _._mpf_
     (1, 5, 0, 3)
 
-    This is not needed for instantiation and is not the same thing as the
-    precision. The mpf tuple and the precision are two separate quantities
-    that Float tracks.
+    That last value can be used to create the corresponding Float, however,
+    by passing the tuple and prec='' to Float to copy the precision from the
+    mpf tuple:
+
+    >>> Float(pi.n(5)._mpf_, '')
+    3.1416
 
     In SymPy, a Float is a number that can be computed with arbitrary
     precision. Although floating point 'inf' and 'nan' are not such
@@ -1105,9 +1105,12 @@ class Float(Number):
                     dps = max(15, dps)
                     precision = mlib.libmpf.dps_to_prec(dps)
         elif precision == '' and dps is None or precision is None and dps == '':
-            if not isinstance(num, str):
+            if type(num) is tuple and len(num) == 4:
+                return Float._new(num, num[-1])
+            elif not isinstance(num, str):
                 raise ValueError('The null string can only be used when '
-                'the number to Float is passed as a string or an integer.')
+                'the number to Float is passed as a string or is a tuple '
+                'with length of 4.')
             ok = None
             if _literal_float(num):
                 try:
@@ -1197,8 +1200,27 @@ class Float(Number):
         elif _mpf_ == _mpf_ninf:
             return S.NegativeInfinity
 
+        # the new Float should be normalized unless it is
+        # an integer because Float doesn't return Floats
+        # for Integers. If Integers can become Floats then
+        # all the following (up to the first 'obj =' line
+        # can be replaced with ok = mpf_norm(_mpf_, _prec)
+
+        sign, man, expt, bc = _mpf_
+        if not man:
+            # hack for mpf_normalize which does not do this
+            if not bc:
+                ok = fzero
+            else:
+                ok = (sign % 2, int(man), expt, bc)
+        elif expt < 0:
+            # this is the non-hack normalization
+            ok = mpf_normalize(sign, man, expt, bc, _prec, rnd)
+        else:
+            ok = _mpf_
+
         obj = Expr.__new__(cls)
-        obj._mpf_ = mpf_norm(_mpf_, _prec)
+        obj._mpf_ = ok
         obj._prec = _prec
         return obj
 
