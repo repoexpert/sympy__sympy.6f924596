@@ -53,14 +53,6 @@ class PartialDerivative(TensExpr):
         obj._dum = dum
         return obj
 
-    @property
-    def coeff(self):
-        return S.One
-
-    @property
-    def nocoeff(self):
-        return self
-
     @classmethod
     def _contract_indices_for_derivative(cls, expr, variables):
         variables_opposite_valence = []
