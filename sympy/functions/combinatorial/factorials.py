@@ -1074,7 +1074,7 @@ class binomial(CombinatorialFunction):
             return binomial(*self.args)
 
         k = self.args[1]
-        if (n-k).is_Integer:
+        if k.is_Add and n in k:
             k = n - k
 
         if k.is_Integer:
