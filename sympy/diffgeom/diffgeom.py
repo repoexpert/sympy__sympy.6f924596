@@ -9,12 +9,12 @@ from sympy.core import (
     Pow, Mul, Add, Atom, Lambda, S, Tuple, Dict
 )
 from sympy.core.cache import cacheit
-
+from sympy.core.compatibility import reduce
+from sympy.core.numbers import Zero
 from sympy.core.symbol import Symbol, Dummy
-from sympy.core.symbol import Str
 from sympy.core.sympify import _sympify
 from sympy.functions import factorial
-from sympy.matrices import ImmutableDenseMatrix as Matrix
+from sympy.matrices import Matrix
 from sympy.simplify import simplify
 from sympy.solvers import solve
 
@@ -64,28 +64,17 @@ class Manifold(Atom):
 
     """
 
-    def __new__(cls, name, dim, **kwargs):
-        if not isinstance(name, Str):
-            name = Str(name)
-        dim = _sympify(dim)
-        obj = super().__new__(cls, name, dim)
-
-        obj.patches = _deprecated_list(
-            "Manifold.patches",
-            "external container for registry",
-            19321,
-            "1.7",
-            []
-        )
+    def __new__(cls, name, dim):
+        obj = super().__new__(cls)
+        obj.name = name
+        obj.dim = dim
+        obj.patches = []
+        # The patches list is necessary if a Patch instance needs to enumerate
+        # other Patch instance on the same manifold.
         return obj
 
-    @property
-    def name(self):
-        return self.args[0]
-
-    @property
-    def dim(self):
-        return self.args[1]
+    def _hashable_content(self):
+        return self.name, self.dim
 
 class Patch(Atom):
     """A patch on a manifold.
@@ -128,32 +117,24 @@ class Patch(Atom):
     .. [1] G. Sussman, J. Wisdom, W. Farr, Functional Differential Geometry (2013)
 
     """
-    def __new__(cls, name, manifold, **kwargs):
-        if not isinstance(name, Str):
-            name = Str(name)
-        obj = super().__new__(cls, name, manifold)
-
-        obj.manifold.patches.append(obj) # deprecated
-        obj.coord_systems = _deprecated_list(
-            "Patch.coord_systems",
-            "external container for registry",
-            19321,
-            "1.7",
-            []
-        )
+    # Contains a reference to the parent manifold in order to be able to access
+    # other patches.
+    def __new__(cls, name, manifold):
+        obj = super().__new__(cls)
+        obj.name = name
+        obj.manifold = manifold
+        obj.manifold.patches.append(obj)
+        obj.coord_systems = []
+        # The list of coordinate systems is necessary for an instance of
+        # CoordSystem to enumerate other coord systems on the patch.
         return obj
-
-    @property
-    def name(self):
-        return self.args[0]
-
-    @property
-    def manifold(self):
-        return self.args[1]
 
     @property
     def dim(self):
         return self.manifold.dim
+
+    def _hashable_content(self):
+        return self.name, self.manifold
 
 class CoordSystem(Atom):
     """A coordinate system defined on the patch.
@@ -240,99 +221,33 @@ class CoordSystem(Atom):
     .. [1] https://en.wikipedia.org/wiki/Coordinate_system
 
     """
-    def __new__(cls, name, patch, symbols=None, relations={}, **kwargs):
-        if not isinstance(name, Str):
-            name = Str(name)
-
-        # canonicallize the symbols
-        if symbols is None:
-            names = kwargs.get('names', None)
-            if names is None:
-                symbols = Tuple(
-                    *[Symbol('%s_%s' % (name.name, i), real=True) for i in range(patch.dim)]
-                )
-            else:
-                SymPyDeprecationWarning(
-                    feature="Class signature 'names' of CoordSystem",
-                    useinstead="class signature 'symbols'",
-                    issue=19321,
-                    deprecated_since_version="1.7"
-                ).warn()
-                symbols = Tuple(
-                    *[Symbol(n, real=True) for n in names]
-                )
-        else:
-            syms = []
-            for s in symbols:
-                if isinstance(s, Symbol):
-                    syms.append(Symbol(s.name, **s._assumptions.generator))
-                elif isinstance(s, str):
-                    SymPyDeprecationWarning(
-                        feature="Passing str as coordinate symbol's name",
-                        useinstead="Symbol which contains the name and assumption for coordinate symbol",
-                        issue=19321,
-                        deprecated_since_version="1.7"
-                    ).warn()
-                    syms.append(Symbol(s, real=True))
-            symbols = Tuple(*syms)
-
-        # canonicallize the relations
-        rel_temp = {}
-        for k,v in relations.items():
-            s1, s2 = k
-            if not isinstance(s1, Str):
-                s1 = Str(s1)
-            if not isinstance(s2, Str):
-                s2 = Str(s2)
-            key = Tuple(s1, s2)
-            rel_temp[key] = v
-        relations = Dict(rel_temp)
-
-        # construct the object
-        obj = super().__new__(cls, name, patch, symbols, relations)
-
-        # Add deprecated attributes
-        obj.transforms = _deprecated_dict(
-            "Mutable CoordSystem.transforms",
-            "'relations' parameter in class signature",
-            19321,
-            "1.7",
-            {}
-        )
-        obj._names = [str(n) for n in symbols]
-        obj.patch.coord_systems.append(obj) # deprecated
-        obj._dummies = [Dummy(str(n)) for n in symbols] # deprecated
+    #  Contains a reference to the parent patch in order to be able to access
+    # other coordinate system charts.
+    def __new__(cls, name, patch, names=None):
+        # names is not in args because it is related only to printing, not to
+        # identifying the CoordSystem instance.
+        if not names:
+            names = ['%s_%d' % (name, i) for i in range(patch.dim)]
+        obj = super().__new__(cls)
+        obj.name = name
+        obj._names = tuple(str(i) for i in names)
+        obj.patch = patch
+        obj.patch.coord_systems.append(obj)
+        obj.transforms = {}
+        # All the coordinate transformation logic is in this dictionary in the
+        # form of `to_coord_sys: (from_coords, to_exprs)`.
+        # `from_coords` are dummy variables.
+        # `to_exprs` are expressions in terms of `from_coords`.
+        obj._dummies = [Dummy(n) for n in obj._names]
         obj._dummy = Dummy()
-
         return obj
-
-    @property
-    def name(self):
-        return self.args[0]
-
-    @property
-    def patch(self):
-        return self.args[1]
-
-    @property
-    def manifold(self):
-        return self.patch.manifold
-
-    @property
-    def symbols(self):
-        return [
-            CoordinateSymbol(
-                self, i, **s._assumptions.generator
-            ) for i,s in enumerate(self.args[2])
-        ]
-
-    @property
-    def relations(self):
-        return self.args[3]
 
     @property
     def dim(self):
         return self.patch.dim
+
+    def _hashable_content(self):
+        return self.name, self.patch, self._names
 
     ##########################################################################
     # Finding transformation relation
