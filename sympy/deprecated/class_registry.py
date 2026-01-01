@@ -37,7 +37,7 @@ class ClassRegistry(Registry):
                 issue=9371,
                 deprecated_since_version='1.0').warn(stacklevel=2)
 
-        return any(cls.__name__ == name for cls in all_classes)
+        return any(lambda cls: cls.__name__ == name, all_classes)
 
     @property
     def _sympy_(self):

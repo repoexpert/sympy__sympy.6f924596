@@ -966,7 +966,7 @@ class Not(BooleanFunction):
         >>> Not(x > 0).as_set()
         Interval(-oo, 0)
         """
-        return self.args[0].as_set().complement(S.Reals)
+        return self.args[0].as_set().complement
 
     def to_nnf(self, simplify=True):
         if is_literal(self):
