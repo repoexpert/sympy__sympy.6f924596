@@ -2400,10 +2400,7 @@ class LatexPrinter(Printer):
         return self._print(Symbol(object.name))
 
     def _print_LambertW(self, expr):
-        if len(expr.args) == 1:
-            return r"W\left(%s\right)" % self._print(expr.args[0])
-        return r"W_{%s}\left(%s\right)" % \
-            (self._print(expr.args[1]), self._print(expr.args[0]))
+        return r"W\left(%s\right)" % self._print(expr.args[0])
 
     def _print_Morphism(self, morphism):
         domain = self._print(morphism.domain)
