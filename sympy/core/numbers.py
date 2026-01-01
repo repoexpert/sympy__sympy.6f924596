@@ -1090,8 +1090,6 @@ class Float(Number):
 
         if dps is None and precision is None:
             dps = 15
-            if isinstance(num, Float):
-                return num
             if isinstance(num, str) and _literal_float(num):
                 try:
                     Num = decimal.Decimal(num)
