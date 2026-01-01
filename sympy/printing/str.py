@@ -19,7 +19,6 @@ class StrPrinter(Printer):
     _default_settings = {
         "order": None,
         "full_prec": "auto",
-        "sympy_integers": False,
         "abbrev": False,
         "perm_cyclic": True,
         "min": None,
@@ -636,8 +635,6 @@ class StrPrinter(Printer):
         if expr.q == 1:
             return str(expr.p)
         else:
-            if self._settings.get("sympy_integers", False):
-                return "S(%s)/%s" % (expr.p, expr.q)
             return "%s/%s" % (expr.p, expr.q)
 
     def _print_PythonRational(self, expr):
