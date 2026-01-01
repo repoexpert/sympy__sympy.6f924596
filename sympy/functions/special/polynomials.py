@@ -629,7 +629,7 @@ class chebyshevu(OrthogonalPolynomial):
                 if n == S.NegativeOne:
                     # n can not be -1 here
                     return S.Zero
-                elif not (-n - 2).could_extract_minus_sign():
+                else:
                     return -chebyshevu(-n - 2, x)
             # We can evaluate for some special values of x
             if x.is_zero:
@@ -815,7 +815,7 @@ class legendre(OrthogonalPolynomial):
             if x.could_extract_minus_sign():
                 return S.NegativeOne**n * legendre(n, -x)
             # L_{-n}(x)  --->  L_{n-1}(x)
-            if n.could_extract_minus_sign() and not(-n - 1).could_extract_minus_sign():
+            if n.could_extract_minus_sign():
                 return legendre(-n - S.One, x)
             # We can evaluate for some special values of x
             if x.is_zero:
@@ -1129,14 +1129,12 @@ class laguerre(OrthogonalPolynomial):
 
     @classmethod
     def eval(cls, n, x):
-        if n.is_integer is False:
-            raise ValueError("Error: n should be an integer.")
         if not n.is_Number:
             # Symbolic result L_n(x)
             # L_{n}(-x)  --->  exp(-x) * L_{-n-1}(x)
             # L_{-n}(x)  --->  exp(x) * L_{n-1}(-x)
-            if n.could_extract_minus_sign() and not(-n - 1).could_extract_minus_sign():
-                return exp(x)*laguerre(-n - 1, -x)
+            if n.could_extract_minus_sign():
+                return exp(x) * laguerre(n - 1, -x)
             # We can evaluate for some special values of x
             if x.is_zero:
                 return S.One
@@ -1145,8 +1143,10 @@ class laguerre(OrthogonalPolynomial):
             elif x is S.Infinity:
                 return S.NegativeOne**n * S.Infinity
         else:
+            # n is a given fixed integer, evaluate into polynomial
             if n.is_negative:
-                return exp(x)*laguerre(-n - 1, -x)
+                raise ValueError(
+                    "The index n must be nonnegative integer (got %r)" % n)
             else:
                 return cls._eval_at_order(n, x)
 
@@ -1164,10 +1164,8 @@ class laguerre(OrthogonalPolynomial):
     def _eval_rewrite_as_polynomial(self, n, x, **kwargs):
         from sympy import Sum
         # Make sure n \in N_0
-        if n.is_negative:
-            return exp(x) * self._eval_rewrite_as_polynomial(-n - 1, -x, **kwargs)
-        if n.is_integer is False:
-            raise ValueError("Error: n should be an integer.")
+        if n.is_negative or n.is_integer is False:
+            raise ValueError("Error: n should be a non-negative integer.")
         k = Dummy("k")
         kern = RisingFactorial(-n, k) / factorial(k)**2 * x**k
         return Sum(kern, (k, 0, n))
