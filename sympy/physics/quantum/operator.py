@@ -107,7 +107,7 @@ class Operator(QExpr):
     _label_separator = ','
 
     def _print_operator_name(self, printer, *args):
-        return self.__class__.__name__
+        return printer._print(self.__class__.__name__, *args)
 
     _print_operator_name_latex = _print_operator_name
 

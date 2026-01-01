@@ -60,7 +60,7 @@ class VectorLatexPrinter(LatexPrinter):
                 # we can't call because we only have exp as a string.
                 base = self.parenthesize(expr, PRECEDENCE['Pow'])
                 base = self.parenthesize_super(base)
-                return r"%s^{%s}" % (base, exp)
+                supers += r"^{%s}" % self._print(exp)
             else:
                 return super()._print(expr)
         else:
