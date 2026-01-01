@@ -134,12 +134,6 @@ class Set(Basic):
         """
         return Intersection(self, other)
 
-    def intersection(self, other):
-        """
-        Alias for :meth:`intersect()`
-        """
-        return self.intersect(other)
-
     def is_disjoint(self, other):
         """
         Returns True if ``self`` and ``other`` are disjoint.
@@ -404,12 +398,6 @@ class Set(Basic):
         return None
 
     # This should be deprecated:
-    def issubset(self, other):
-        """
-        Alias for :meth:`is_subset()`
-        """
-        return self.is_subset(other)
-
     def is_proper_subset(self, other):
         """
         Returns True if ``self`` is a proper subset of ``other``.
@@ -449,12 +437,6 @@ class Set(Basic):
             raise ValueError("Unknown argument '%s'" % other)
 
     # This should be deprecated:
-    def issuperset(self, other):
-        """
-        Alias for :meth:`is_superset()`
-        """
-        return self.is_superset(other)
-
     def is_proper_superset(self, other):
         """
         Returns True if ``self`` is a proper superset of ``other``.
