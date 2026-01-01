@@ -5,7 +5,7 @@ from sympy.core.relational import (Equality, Unequality, Relational,
     _canonical)
 from sympy.functions.elementary.miscellaneous import Max, Min
 from sympy.logic.boolalg import (And, Boolean, distribute_and_over_or,
-    true, false, Or, ITE, simplify_logic)
+    true, false, Or, ITE, simplify_logic, Not)
 from sympy.utilities.iterables import uniq, ordered, product, sift
 from sympy.utilities.misc import filldedent, func_name
 
@@ -1037,79 +1037,36 @@ def piecewise_fold(expr):
     """
     if not isinstance(expr, Basic) or not expr.has(Piecewise):
         return expr
-
-    new_args = []
-    if isinstance(expr, (ExprCondPair, Piecewise)):
-        for e, c in expr.args:
-            if not isinstance(e, Piecewise):
-                e = piecewise_fold(e)
-            # we don't keep Piecewise in condition because
-            # it has to be checked to see that it's complete
-            # and we convert it to ITE at that time
-            assert not c.has(Piecewise)  # pragma: no cover
-            if isinstance(c, ITE):
-                c = c.to_nnf()
-                c = simplify_logic(c, form='cnf')
-            if isinstance(e, Piecewise):
-                new_args.extend([(piecewise_fold(ei), And(ci, c))
-                    for ei, ci in e.args])
-            else:
-                new_args.append((e, c))
+    new_args = list(map(piecewise_fold, expr.args))
+    if expr.func is ExprCondPair:
+        return ExprCondPair(*new_args)
+    piecewise_args = []
+    for n, arg in enumerate(new_args):
+        if isinstance(arg, Piecewise):
+            piecewise_args.append(n)
+    if len(piecewise_args) > 0:
+        n = piecewise_args[0]
+        new_args = [(expr.func(*(new_args[:n] + [e] + new_args[n + 1:])), c)
+                    for e, c in new_args[n].args]
+        if isinstance(expr, Boolean):
+            # If expr is Boolean, we must return some kind of PiecewiseBoolean.
+            # This is constructed by means of Or, And and Not.
+            # piecewise_fold(0 < Piecewise( (sin(x), x<0), (cos(x), True)))
+            # can't return Piecewise((0 < sin(x), x < 0), (0 < cos(x), True))
+            # but instead Or(And(x < 0, 0 < sin(x)), And(0 < cos(x), Not(x<0)))
+            other = True
+            rtn = False
+            for e, c in new_args:
+                rtn = Or(rtn, And(other, c, e))
+                other = And(other, Not(c))
+            if len(piecewise_args) > 1:
+                return piecewise_fold(rtn)
+            return rtn
+        if len(piecewise_args) > 1:
+            return piecewise_fold(Piecewise(*new_args))
+        return Piecewise(*new_args)
     else:
-        from sympy.utilities.iterables import cartes, sift, common_prefix
-        # Given
-        #     P1 = Piecewise((e11, c1), (e12, c2), A)
-        #     P2 = Piecewise((e21, c1), (e22, c2), B)
-        #     ...
-        # the folding of f(P1, P2) is trivially
-        # Piecewise(
-        #   (f(e11, e21), c1),
-        #   (f(e12, e22), c2),
-        #   (f(Piecewise(A), Piecewise(B)), True))
-        # Certain objects end up rewriting themselves as thus, so
-        # we do that grouping before the more generic folding.
-        # The following applies this idea when f = Add or f = Mul
-        # (and the expression is commutative).
-        if expr.is_Add or expr.is_Mul and expr.is_commutative:
-            p, args = sift(expr.args, lambda x: x.is_Piecewise, binary=True)
-            pc = sift(p, lambda x: tuple([c for e,c in x.args]))
-            for c in list(ordered(pc)):
-                if len(pc[c]) > 1:
-                    pargs = [list(i.args) for i in pc[c]]
-                    # the first one is the same; there may be more
-                    com = common_prefix(*[
-                        [i.cond for i in j] for j in pargs])
-                    n = len(com)
-                    collected = []
-                    for i in range(n):
-                        collected.append((
-                            expr.func(*[ai[i].expr for ai in pargs]),
-                            com[i]))
-                    remains = []
-                    for a in pargs:
-                        if n == len(a):  # no more args
-                            continue
-                        if a[n].cond == True:  # no longer Piecewise
-                            remains.append(a[n].expr)
-                        else:  # restore the remaining Piecewise
-                            remains.append(
-                                Piecewise(*a[n:], evaluate=False))
-                    if remains:
-                        collected.append((expr.func(*remains), True))
-                    args.append(Piecewise(*collected, evaluate=False))
-                    continue
-                args.extend(pc[c])
-        else:
-            args = expr.args
-        # fold
-        folded = list(map(piecewise_fold, args))
-        for ec in cartes(*[
-                (i.args if isinstance(i, Piecewise) else
-                 [(i, true)]) for i in folded]):
-            e, c = zip(*ec)
-            new_args.append((expr.func(*e), And(*c)))
-
-    return Piecewise(*new_args)
+        return expr.func(*new_args)
 
 
 def _clip(A, B, k):
