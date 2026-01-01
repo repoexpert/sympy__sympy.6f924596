@@ -836,6 +836,10 @@ class Expr(Basic, EvalfMixin):
             return diff
         return None
 
+    def _eval_is_composite(self):
+        if self.is_integer and self.is_positive and self.is_prime is False:
+            return True
+
     def _eval_is_positive(self):
         finite = self.is_finite
         if finite is False:
