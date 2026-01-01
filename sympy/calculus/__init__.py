@@ -1,4 +1,6 @@
-"""Calculus-related methods."""
+"""Some calculus-related methods waiting to find a better place in the
+SymPy modules tree.
+"""
 
 from .euler import euler_equations
 from .singularities import (singularities, is_increasing,
