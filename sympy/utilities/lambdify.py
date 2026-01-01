@@ -1273,25 +1273,20 @@ def _imp_namespace(expr, namespace=None):
 
 
 def implemented_function(symfunc, implementation):
-    """ Add numerical ``implementation`` to function ``symfunc``.
+    """ Add numerical `implementation` to function `symfunc`
 
-    ``symfunc`` can be an ``UndefinedFunction`` instance, or a name string.
-    In the latter case we create an ``UndefinedFunction`` instance with that
-    name.
-
-    Be aware that this is a quick workaround, not a general method to create
-    special symbolic functions. If you want to create a symbolic function to be
-    used by all the machinery of SymPy you should subclass the ``Function``
-    class.
+    `symfunc` can by a Function, or a name, in which case we make an
+    anonymous function with this name.  The function is anonymous in the
+    sense that the name is not unique in the sympy namespace.
 
     Parameters
     ----------
-    symfunc : ``str`` or ``UndefinedFunction`` instance
-       If ``str``, then create new ``UndefinedFunction`` with this as
-       name.  If ``symfunc`` is an Undefined function, create a new function
-       with the same name and the implemented function attached.
+    symfunc : str or ``sympy.FunctionClass`` instance
+       If str, then create new anonymous sympy function with this as
+       name.  If `symfunc` is a sympy function, attach implementation to
+       function
     implementation : callable
-       numerical implementation to be called by ``evalf()`` or ``lambdify``
+       numerical implementation of function for use in ``lambdify``
 
     Returns
     -------
@@ -1310,18 +1305,9 @@ def implemented_function(symfunc, implementation):
     """
     # Delayed import to avoid circular imports
     from sympy.core.function import UndefinedFunction
-    # if name, create function to hold implementation
-    kwargs = {}
-    if isinstance(symfunc, UndefinedFunction):
-        kwargs = symfunc._kwargs
-        symfunc = symfunc.__name__
-    if isinstance(symfunc, str):
-        # Keyword arguments to UndefinedFunction are added as attributes to
-        # the created class.
-        symfunc = UndefinedFunction(
-            symfunc, _imp_=staticmethod(implementation), **kwargs)
-    elif not isinstance(symfunc, UndefinedFunction):
-        raise ValueError(filldedent('''
-            symfunc should be either a string or
-            an UndefinedFunction instance.'''))
+    # if name, create anonymous function to hold implementation
+    if isinstance(symfunc, basestring):
+        symfunc = UndefinedFunction(symfunc)
+    # We need to attach as a method because symfunc will be a class
+    symfunc._imp_ = staticmethod(implementation)
     return symfunc
