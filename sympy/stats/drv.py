@@ -329,7 +329,7 @@ class DiscretePSpace(PSpace):
     def pdf(self):
         return self.density(*self.symbols)
 
-    def where(self, condition):
+    def restricted_domain(self, condition):
         rvs = random_symbols(condition)
         assert all(r.symbol in self.symbols for r in rvs)
         if len(rvs) > 1:
@@ -338,32 +338,22 @@ class DiscretePSpace(PSpace):
         conditional_domain = reduce_rational_inequalities_wrap(condition,
             rvs[0])
         conditional_domain = conditional_domain.intersect(self.domain.set)
-        return SingleDiscreteDomain(rvs[0].symbol, conditional_domain)
+        return conditional_domain
 
     def probability(self, condition):
         complement = isinstance(condition, Ne)
         if complement:
             condition = Eq(condition.args[0], condition.args[1])
+        _domain = self.restricted_domain(condition)
+        if condition == False or _domain is S.EmptySet:
+            return S.Zero
+        if condition == True or _domain == self.domain.set:
+            return S.One
         try:
-            _domain = self.where(condition).set
-            if condition == False or _domain is S.EmptySet:
-                return S.Zero
-            if condition == True or _domain == self.domain.set:
-                return S.One
             prob = self.eval_prob(_domain)
+            return prob if not complement else S.One - prob
         except NotImplementedError:
-            from sympy.stats.rv import density
-            expr = condition.lhs - condition.rhs
-            dens = density(expr)
-            if not isinstance(dens, DiscreteDistribution):
-                from sympy.stats.drv_types import DiscreteDistributionHandmade
-                dens = DiscreteDistributionHandmade(dens)
-            z = Dummy('z', real=True)
-            space = SingleDiscretePSpace(z, dens)
-            prob = space.probability(condition.__class__(space.value, 0))
-        if prob is None:
-            prob = Probability(condition)
-        return prob if not complement else S.One - prob
+            return Probability(condition)
 
     def eval_prob(self, _domain):
         sym = list(self.symbols)[0]
@@ -382,6 +372,9 @@ class DiscretePSpace(PSpace):
         elif isinstance(_domain, Union):
             rv = sum(self.eval_prob(x) for x in _domain.args)
             return rv
+        else:
+            raise NotImplementedError(filldedent('''Probability for
+                the domain %s cannot be calculated.'''%(_domain)))
 
     def conditional_space(self, condition):
         # XXX: Converting from set to tuple. The order matters to Lambda
