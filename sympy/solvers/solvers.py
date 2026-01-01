@@ -806,6 +806,7 @@ def solve(f, *symbols, **flags):
         implicit=True (default is False)
             Allows ``solve`` to return a solution for a pattern in terms of
             other functions that contain that pattern; this is only
+
             needed if the pattern is inside of some invertible function
             like cos, exp, ect.
         particular=True (default is False)
@@ -934,7 +935,7 @@ def solve(f, *symbols, **flags):
                 f[i: i + 1] = [fr, fi]
 
     # real/imag handling -----------------------------
-    if any(isinstance(fi, (bool, BooleanAtom)) for fi in f):
+    if any(isinstance(fi, bool) for fi in f):
         if flags.get('set', False):
             return [], set()
         return []
@@ -1420,9 +1421,9 @@ def _solve(f, *symbols, **flags):
                 except TypeError:
                     # incompatible type with condition(s)
                     continue
-                if v == False:
+                if v is False:
                     continue
-                if v == True:
+                if v is True:
                     result.add(candidate)
                 else:
                     result.add(Piecewise(

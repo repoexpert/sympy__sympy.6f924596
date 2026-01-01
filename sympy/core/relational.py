@@ -510,7 +510,7 @@ class Equality(Relational):
 
     @classmethod
     def _eval_relation(cls, lhs, rhs):
-        return _sympify(lhs == rhs)
+        return lhs == rhs
 
     def _eval_rewrite_as_Add(self, *args, **kwargs):
         """
@@ -653,7 +653,7 @@ class Unequality(Relational):
 
     @classmethod
     def _eval_relation(cls, lhs, rhs):
-        return _sympify(lhs != rhs)
+        return lhs != rhs
 
     @property
     def binary_symbols(self):

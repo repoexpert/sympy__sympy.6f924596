@@ -1218,10 +1218,10 @@ def sample_iter(expr, condition=None, size=(), library='scipy',
 
             if condition is not None:  # Check that these values satisfy the condition
                 gd = given_fn(*args)
-                if gd != True and gd != False:
+                if not isinstance(gd, bool):
                     raise ValueError(
                         "Conditions must not contain free symbols")
-                if not gd:  # If the values don't satisfy then try again
+                if gd is False:  # If the values don't satisfy then try again
                     continue
 
             yield fn(*args)
@@ -1262,7 +1262,10 @@ def sampling_P(condition, given_condition=None, library='scipy', numsamples=1,
                           numsamples=numsamples, **kwargs)
 
     for sample in samples:
-        if sample:
+        if not isinstance(sample, bool):
+            raise ValueError("Conditions must not contain free symbols")
+
+        if sample is True:
             count_true += 1
         else:
             count_false += 1
