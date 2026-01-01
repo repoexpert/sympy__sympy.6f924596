@@ -349,7 +349,15 @@ class KanesMethod:
         for i, body in enumerate(bl):
             if isinstance(body, RigidBody):
                 M = zero_uaux(body.mass)
-                I = zero_uaux(body.central_inertia)
+                I, P = body.inertia
+                if P != body.masscenter:
+                    # redefine I about the center of mass
+                    # have I S/O, want I S/S*
+                    # I S/O = I S/S* + I S*/O; I S/S* = I S/O - I S*/O
+                    f = body.frame
+                    d = body.masscenter.pos_from(P)
+                    I -= inertia_of_point_mass(M, d, f)
+                I = zero_uaux(I)
                 vel = zero_uaux(body.masscenter.vel(N))
                 omega = zero_uaux(body.frame.ang_vel_in(N))
                 acc = zero_udot_uaux(body.masscenter.acc(N))

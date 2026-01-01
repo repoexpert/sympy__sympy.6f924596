@@ -108,19 +108,6 @@ class RigidBody:
             raise TypeError("RigidBody inertia must be about a Point.")
         self._inertia = I[0]
         self._inertia_point = I[1]
-        # have I S/O, want I S/S*
-        # I S/O = I S/S* + I S*/O; I S/S* = I S/O - I S*/O
-        # I_S/S* = I_S/O - I_S*/O
-        from sympy.physics.mechanics.functions import inertia_of_point_mass
-        I_Ss_O = inertia_of_point_mass(self.mass,
-                                       self.masscenter.pos_from(I[1]),
-                                       self.frame)
-        self._central_inertia = I[0] - I_Ss_O
-
-    @property
-    def central_inertia(self):
-        """The body's central inertia dyadic."""
-        return self._central_inertia
 
     def linear_momentum(self, frame):
         """ Linear momentum of the rigid body.
@@ -207,7 +194,7 @@ class RigidBody:
         omega*b.x
 
         """
-        I = self.central_inertia
+        I = self.inertia[0]
         w = self.frame.ang_vel_in(frame)
         m = self.mass
         r = self.masscenter.pos_from(point)
@@ -234,8 +221,8 @@ class RigidBody:
 
         frame : ReferenceFrame
             The RigidBody's angular velocity and the velocity of it's mass
-            center are typically defined with respect to an inertial frame but
-            any relevant frame in which the velocities are known can be supplied.
+            center is typically defined with respect to an inertial frame but
+            any relevant frame in which the velocity is known can be supplied.
 
         Examples
         ========
@@ -257,7 +244,7 @@ class RigidBody:
 
         """
 
-        rotational_KE = (self.frame.ang_vel_in(frame) & (self.central_inertia &
+        rotational_KE = (self.frame.ang_vel_in(frame) & (self.inertia[0] &
                 self.frame.ang_vel_in(frame)) / sympify(2))
 
         translational_KE = (self.mass * (self.masscenter.vel(frame) &
