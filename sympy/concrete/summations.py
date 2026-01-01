@@ -17,8 +17,6 @@ from sympy.series.limitseq import limit_seq
 from sympy.series.order import O
 from sympy.sets.sets import FiniteSet
 from sympy.simplify import denom
-from sympy.simplify.combsimp import combsimp
-from sympy.simplify.powsimp import powsimp
 from sympy.solvers import solve
 from sympy.solvers.solveset import solveset
 import itertools
@@ -449,10 +447,6 @@ class Sum(AddWithLimits, ExprWithIntLimits):
             lower_limit = -upper_limit
             upper_limit = S.Infinity
 
-        sym_ = Dummy(sym.name, integer=True, positive=True)
-        sequence_term = sequence_term.xreplace({sym: sym_})
-        sym = sym_
-
         interval = Interval(lower_limit, upper_limit)
 
         # Piecewise function handle
@@ -633,8 +627,6 @@ class Sum(AddWithLimits, ExprWithIntLimits):
                     if bc_test is not None:
                         return bc_test
 
-        _sym = self.limits[0][0]
-        sequence_term = sequence_term.xreplace({sym: _sym})
         raise NotImplementedError("The algorithm to find the Sum convergence of %s "
                                   "is not yet implemented" % (sequence_term))
 
