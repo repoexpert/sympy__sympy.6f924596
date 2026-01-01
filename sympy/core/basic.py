@@ -1483,7 +1483,7 @@ class Basic(Printable, metaclass=ManagedProperties):
 
         def rec_replace(expr):
             result = _query(expr)
-            if result or result == {}:
+            if result:
                 v = _value(expr, result)
                 if v is not None and v != expr:
                     if map:
