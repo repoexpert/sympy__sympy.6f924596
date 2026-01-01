@@ -1,9 +1,10 @@
-from sympy.core import Basic, Expr
+from sympy.core import Basic
 from sympy.core.sympify import _sympify
 from sympy.matrices.expressions.transpose import transpose
+from sympy.matrices.expressions.matexpr import MatrixExpr
 
 
-class DotProduct(Expr):
+class DotProduct(MatrixExpr):
     """
     Dot product of vector matrices
 
