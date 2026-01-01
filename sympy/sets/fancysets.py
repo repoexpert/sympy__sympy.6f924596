@@ -674,21 +674,10 @@ class Range(Set):
                 _ = self.size  # validate
             except ValueError:
                 return
-        if self.start.is_finite:
-            ref = self.start
-        elif self.stop.is_finite:
-            ref = self.stop
-        else:  # both infinite; step is +/- 1 (enforced by __new__)
-            return S.true
-        if self.size == 1:
-            return Eq(other, self[0])
-        res = (ref - other) % self.step
-        if res == S.Zero:
-            return And(other >= self.inf, other <= self.sup)
-        elif res.is_Integer:  # off sequence
+        ref = self.start if self.start.is_finite else self.stop
+        if (ref - other) % self.step:  # off sequence
             return S.false
-        else:  # symbolic/unsimplified residue modulo step
-            return None
+        return _sympify(other >= self.inf and other <= self.sup)
 
     def __iter__(self):
         if self.has(Symbol):
