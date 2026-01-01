@@ -15,7 +15,6 @@ from sympy import (Interval, Intersection, symbols, sympify, Dummy, nan,
         lambdify)
 from sympy.core.function import PoleError
 from sympy.functions.special.delta_functions import DiracDelta
-from sympy.polys.polyerrors import PolynomialError
 from sympy.solvers.solveset import solveset
 from sympy.solvers.inequalities import reduce_rational_inequalities
 from sympy.core.sympify import _sympify
@@ -703,21 +702,15 @@ class SingleContinuousPSpace(ContinuousPSpace, SinglePSpace):
         else:
             return ContinuousPSpace.compute_quantile(self, expr, **kwargs)
 
-def _reduce_inequalities(conditions, var, **kwargs):
-    try:
-        return reduce_rational_inequalities(conditions, var, **kwargs)
-    except PolynomialError:
-        raise ValueError("Reduction of condition failed %s\n" % conditions[0])
-
 
 def reduce_rational_inequalities_wrap(condition, var):
     if condition.is_Relational:
-        return _reduce_inequalities([[condition]], var, relational=False)
-    if isinstance(condition, Or):
-        return Union(*[_reduce_inequalities([[arg]], var, relational=False)
-            for arg in condition.args])
-    if isinstance(condition, And):
-        intervals = [_reduce_inequalities([[arg]], var, relational=False)
+        return reduce_poly_inequalities([[condition]], var, relational=False)
+    if condition.__class__ is Or:
+        return reduce_poly_inequalities([list(condition.args)],
+                var, relational=False)
+    if condition.__class__ is And:
+        intervals = [reduce_poly_inequalities([[arg]], var, relational=False)
             for arg in condition.args]
         I = intervals[0]
         for i in intervals:

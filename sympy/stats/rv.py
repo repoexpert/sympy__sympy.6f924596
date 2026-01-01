@@ -17,7 +17,7 @@ sympy.stats.rv_interface
 from functools import singledispatch
 from typing import Tuple as tTuple
 
-from sympy import (Basic, S, Expr, Symbol, Tuple, And, Add, Eq, lambdify, Or,
+from sympy import (Basic, S, Expr, Symbol, Tuple, And, Add, Eq, Or,
                    Equality, Lambda, sympify, Dummy, Ne, KroneckerDelta,
                    DiracDelta, Mul, Indexed, MatrixSymbol, Function)
 from sympy.core.relational import Relational
@@ -734,19 +734,7 @@ def expectation(expr, condition=None, numsamples=None, evaluate=True, **kwargs):
     """
     Returns the expected value of a random expression
 
-    Parameters
-    ==========
-
-    expr : Expr containing RandomSymbols
-        The expression of which you want to compute the expectation value
-    given : Expr containing RandomSymbols
-        A conditional expression. E(X, X>0) is expectation of X given X > 0
-    numsamples : int
-        Enables sampling and approximates the expectation with this many samples
-    evalf : Bool (defaults to True)
-        If sampling return a number rather than a complex expression
-    evaluate : Bool (defaults to True)
-        In case of continuous systems return unevaluated integral
+    (optionally given a condition)
 
     Examples
     ========
@@ -775,19 +763,6 @@ def probability(condition, given_condition=None, numsamples=None,
                 evaluate=True, **kwargs):
     """
     Probability that a condition is true, optionally given a second condition
-
-    Parameters
-    ==========
-
-    condition : Combination of Relationals containing RandomSymbols
-        The condition of which you want to compute the probability
-    given_condition : Combination of Relationals containing RandomSymbols
-        A conditional expression. P(X > 1, X > 0) is expectation of X > 1
-        given X > 0
-    numsamples : int
-        Enables sampling and approximates the probability with this many samples
-    evaluate : Bool (defaults to True)
-        In case of continuous systems return unevaluated integral
 
     Examples
     ========
@@ -1140,109 +1115,43 @@ def quantile(expr, evaluate=True, **kwargs):
     else:
         return result
 
-def sample_iter(expr, condition=None, size=(), library='scipy',
-                    numsamples=S.Infinity, **kwargs):
-
+def sample_iter(expr, given=None, numsamples=S.Infinity, **kwargs):
     """
-    Returns an iterator of realizations from the expression given a condition
+    Returns an iterator of realizations from the expression
 
-    Parameters
-    ==========
-
-    expr: Expr
-        Random expression to be realized
-    condition: Expr, optional
-        A conditional expression
-    size : int, tuple
-        Represents size of each sample in numsamples
-    numsamples: integer, optional
-        Length of the iterator (defaults to infinity)
-
-    Examples
-    ========
-
-    >>> from sympy.stats import Normal, sample_iter
-    >>> X = Normal('X', 0, 1)
-    >>> expr = X*X + 3
-    >>> iterator = sample_iter(expr, numsamples=3) # doctest: +SKIP
-    >>> list(iterator) # doctest: +SKIP
-    [12, 4, 7]
-
-    Returns
-    =======
-
-    sample_iter: iterator object
-        iterator object containing the sample/samples of given expr
+    expr: The expression to realize
+    given: A conditional expression (optional)
+    numsamples: Length of the iterator (defaults to infinity)
 
     See Also
     ========
-
-    sample
+    Sample
     sampling_P
     sampling_E
-
     """
-    from sympy.stats.joint_rv import JointRandomSymbol
-    if not import_module(library):
-        raise ValueError("Failed to import %s" % library)
-
-    if condition is not None:
-        ps = pspace(Tuple(expr, condition))
+    if given:
+        ps = pspace(Tuple(expr, given))
     else:
         ps = pspace(expr)
 
-    rvs = list(ps.values)
-    if isinstance(expr, JointRandomSymbol):
-        expr = expr.subs({expr: RandomSymbol(expr.symbol, expr.pspace)})
-    else:
-        sub = {}
-        for arg in expr.args:
-            if isinstance(arg, JointRandomSymbol):
-                sub[arg] = RandomSymbol(arg.symbol, arg.pspace)
-        expr = expr.subs(sub)
+    count = 0
+    while count < numsamples:
+        d = ps.sample() # a dictionary that maps RVs to values
 
-    if library == 'pymc3':
-        # Currently unable to lambdify in pymc3
-        # TODO : Remove 'pymc3' when lambdify accepts 'pymc3' as module
-        fn = lambdify(rvs, expr, **kwargs)
-    else:
-        fn = lambdify(rvs, expr, modules=library, **kwargs)
-    if condition is not None:
-        given_fn = lambdify(rvs, condition, **kwargs)
+        if given: # Check that these values satisfy the condition
+            gd = given.subs(d)
+            if not isinstance(gd, bool):
+                raise ValueError("Conditions must not contain free symbols")
+            if gd == False: # If the values don't satisfy then try again
+                continue
 
-    def return_generator():
-        count = 0
-        while count < numsamples:
-            d = ps.sample(size=size, library=library)  # a dictionary that maps RVs to values
-            args = [d[rv] for rv in rvs]
+        ed = expr.subs(d)
 
-            if condition is not None:  # Check that these values satisfy the condition
-                gd = given_fn(*args)
-                if gd != True and gd != False:
-                    raise ValueError(
-                        "Conditions must not contain free symbols")
-                if not gd:  # If the values don't satisfy then try again
-                    continue
-
-            yield fn(*args)
-            count += 1
-    return return_generator()
-
-def sample_iter_lambdify(expr, condition=None, size=(), numsamples=S.Infinity,
-                                                                    **kwargs):
-
-    return sample_iter(expr, condition=condition, size=size, numsamples=numsamples,
-                                                                        **kwargs)
-
-def sample_iter_subs(expr, condition=None, size=(), numsamples=S.Infinity,
-                                                                    **kwargs):
-
-    return sample_iter(expr, condition=condition, size=size, numsamples=numsamples,
-                                                                        **kwargs)
+        yield ed
+        count += 1
 
 
-def sampling_P(condition, given_condition=None, library='scipy', numsamples=1,
-                                                    evalf=True, **kwargs):
+def sampling_P(condition, given=None, numsamples=1, **kwargs):
     """
     Sampling version of P
 
@@ -1258,8 +1167,7 @@ def sampling_P(condition, given_condition=None, library='scipy', numsamples=1,
     count_true = 0
     count_false = 0
 
-    samples = sample_iter(condition, given_condition, library=library,
-                          numsamples=numsamples, **kwargs)
+    samples = sample_iter(condition, given, numsamples=numsamples, **kwargs)
 
     for sample in samples:
         if sample:
@@ -1267,15 +1175,10 @@ def sampling_P(condition, given_condition=None, library='scipy', numsamples=1,
         else:
             count_false += 1
 
-    result = S(count_true) / numsamples
-    if evalf:
-        return result.evalf()
-    else:
-        return result
+    return S(count_true) / numsamples
 
 
-def sampling_E(expr, given_condition=None, library='scipy', numsamples=1,
-               evalf=True, **kwargs):
+def sampling_E(expr, given=None, numsamples=1, **kwargs):
     """
     Sampling version of E
 
@@ -1286,14 +1189,9 @@ def sampling_E(expr, given_condition=None, library='scipy', numsamples=1,
     sampling_P
     sampling_density
     """
-    samples = list(sample_iter(expr, given_condition, library=library,
-                          numsamples=numsamples, **kwargs))
-    result = Add(*[samp for samp in samples]) / numsamples
+    samples = sample_iter(expr, given, numsamples=numsamples, **kwargs)
 
-    if evalf:
-        return result.evalf()
-    else:
-        return result
+    return Add(*samples) / numsamples
 
 def sampling_density(expr, given_condition=None, library='scipy',
                     numsamples=1, **kwargs):
