@@ -258,25 +258,8 @@ def _invert_real(f, g_ys, symbol):
                 return _invert_real(base, res, symbol)
 
         if not base_has_sym:
-            rhs = g_ys.args[0]
-            if base.is_positive:
-                return _invert_real(expo,
-                    imageset(Lambda(n, log(n, base, evaluate=False)), g_ys), symbol)
-            elif base.is_negative:
-                from sympy.core.power import integer_log
-                s, b = integer_log(rhs, base)
-                if b:
-                    return _invert_real(expo, FiniteSet(s), symbol)
-                else:
-                    return _invert_real(expo, S.EmptySet, symbol)
-            elif base.is_zero:
-                one = Eq(rhs, 1)
-                if one == S.true:
-                    # special case: 0**x - 1
-                    return _invert_real(expo, FiniteSet(0), symbol)
-                elif one == S.false:
-                    return _invert_real(expo, S.EmptySet, symbol)
-
+            return _invert_real(expo,
+                imageset(Lambda(n, log(n)/log(base)), g_ys), symbol)
 
     if isinstance(f, TrigonometricFunction):
         if isinstance(g_ys, FiniteSet):
