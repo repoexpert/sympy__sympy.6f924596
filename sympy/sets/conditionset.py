@@ -26,17 +26,17 @@ class ConditionSet(Set):
     Examples
     ========
 
-    >>> from sympy import Symbol, S, ConditionSet, pi, Eq, sin, Interval
+    >>> from sympy import Symbol, S, ConditionSet, pi, Eq, sin, Interval, Lambda
     >>> from sympy.abc import x, y, z
 
-    >>> sin_sols = ConditionSet(x, Eq(sin(x), 0), Interval(0, 2*pi))
+    >>> sin_sols = ConditionSet(Lambda(x, Eq(sin(x), 0)), Interval(0, 2*pi))
     >>> 2*pi in sin_sols
     True
     >>> pi/2 in sin_sols
     False
     >>> 3*pi in sin_sols
     False
-    >>> 5 in ConditionSet(x, x**2 > 4, S.Reals)
+    >>> 5 in ConditionSet(Lambda(x, x**2 > 4), S.Reals)
     True
 
     If the value is not in the base set, the result is false:
@@ -86,9 +86,10 @@ class ConditionSet(Set):
     ConditionSet(x, (x < y) & (x + y < 2), Integers)
 
     """
-    def __new__(cls, sym, condition, base_set=S.UniversalSet):
+    def __new__(cls, condition, base_set=S.UniversalSet):
         from sympy.core.function import BadSignatureError
         from sympy.utilities.iterables import flatten, has_dups
+        sym, condition = condition.args
         sym = _sympify(sym)
         flat = flatten([sym])
         if has_dups(flat):
@@ -112,10 +113,10 @@ class ConditionSet(Set):
 
         condition = as_Boolean(condition)
 
-        if condition is S.true:
+        if condition.args[1] is S.true:
             return base_set
 
-        if condition is S.false:
+        if condition.args[1] is S.false:
             return S.EmptySet
 
         if isinstance(base_set, EmptySet):
@@ -159,16 +160,15 @@ class ConditionSet(Set):
                 condition = And(condition.xreplace(reps), c)
                 base_set = b
 
-        rv = Basic.__new__(cls, sym, condition, base_set)
+        rv = Basic.__new__(cls, condition, base_set)
         return rv if know is None else Union(know, rv)
 
-    sym = property(lambda self: self.args[0])
-    condition = property(lambda self: self.args[1])
-    base_set = property(lambda self: self.args[2])
+    condition = property(lambda self: self.args[0])
+    base_set = property(lambda self: self.args[1])
 
     @property
     def free_symbols(self):
-        cond_syms = self.condition.free_symbols - self.sym.free_symbols
+        cond_syms = self.condition.free_symbols
         return cond_syms | self.base_set.free_symbols
 
     @property
@@ -191,12 +191,12 @@ class ConditionSet(Set):
         try:
             return And(
                 Contains(other, self.base_set),
-                Lambda((self.sym,), self.condition)(other))
+                self.condition(other))
         except TypeError:
             return Contains(other, self, evaluate=False)
 
     def as_relational(self, other):
-        f = Lambda(self.sym, self.condition)
+        f = self.condition
         if isinstance(self.sym, Tuple):
             f = f(*other)
         else:

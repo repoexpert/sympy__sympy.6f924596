@@ -721,7 +721,7 @@ def _solve_trig2(f, symbol, domain):
     elif solns is S.EmptySet:
         return S.EmptySet
     else:
-        return ConditionSet(symbol, Eq(f_original, 0), S.Reals)
+        return ConditionSet(Lambda(symbol, Eq(f_original, 0)), S.Reals)
 
 
 def _solve_as_poly(f, symbol, domain=S.Complexes):
@@ -742,11 +742,11 @@ def _solve_as_poly(f, symbol, domain=S.Complexes):
             if poly.degree() <= len(solns):
                 result = FiniteSet(*solns)
             else:
-                result = ConditionSet(symbol, Eq(f, 0), domain)
+                result = ConditionSet(Lambda(symbol, Eq(f, 0)), domain)
     else:
         poly = Poly(f)
         if poly is None:
-            result = ConditionSet(symbol, Eq(f, 0), domain)
+            result = ConditionSet(Lambda(symbol, Eq(f, 0)), domain)
         gens = [g for g in poly.gens if g.has(symbol)]
 
         if len(gens) == 1:
@@ -758,7 +758,7 @@ def _solve_as_poly(f, symbol, domain=S.Complexes):
                                           quintics=True).keys())
 
             if len(poly_solns) < deg:
-                result = ConditionSet(symbol, Eq(f, 0), domain)
+                result = ConditionSet(Lambda(symbol, Eq(f, 0)), domain)
 
             if gen != symbol:
                 y = Dummy('y')
@@ -767,9 +767,9 @@ def _solve_as_poly(f, symbol, domain=S.Complexes):
                 if lhs == symbol:
                     result = Union(*[rhs_s.subs(y, s) for s in poly_solns])
                 else:
-                    result = ConditionSet(symbol, Eq(f, 0), domain)
+                    result = ConditionSet(Lambda(symbol, Eq(f, 0)), domain)
         else:
-            result = ConditionSet(symbol, Eq(f, 0), domain)
+            result = ConditionSet(Lambda(symbol, Eq(f, 0)), domain)
 
     if result is not None:
         if isinstance(result, FiniteSet):
@@ -787,7 +787,7 @@ def _solve_as_poly(f, symbol, domain=S.Complexes):
             result = result.intersection(domain)
         return result
     else:
-        return ConditionSet(symbol, Eq(f, 0), domain)
+        return ConditionSet(Lambda(symbol, Eq(f, 0)), domain)
 
 
 def _has_rational_power(expr, symbol):
@@ -881,7 +881,7 @@ def _solve_abs(f, symbol, domain):
                                            symbol).intersect(q_neg_cond)
         return Union(sols_q_pos, sols_q_neg)
     else:
-        return ConditionSet(symbol, Eq(f, 0), domain)
+        return ConditionSet(Lambda(symbol, Eq(f, 0)), domain)
 
 
 def solve_decomposition(f, symbol, domain):
@@ -1029,7 +1029,7 @@ def _solveset(f, symbol, domain, _check=False):
             result = solve_univariate_inequality(
             f, symbol, domain=domain, relational=False)
         except NotImplementedError:
-            result = ConditionSet(symbol, f, domain)
+            result = ConditionSet(Lambda(symbol, f), domain)
         return result
     elif _is_modular(f, symbol):
         result = _solve_modular(f, symbol, domain)

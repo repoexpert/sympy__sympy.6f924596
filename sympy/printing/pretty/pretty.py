@@ -1,7 +1,6 @@
 import itertools
 
 from sympy.core import S
-from sympy.core.containers import Tuple
 from sympy.core.function import _coeff_isneg
 from sympy.core.mul import Mul
 from sympy.core.numbers import Number, Rational
@@ -1334,7 +1333,7 @@ class PrettyPrinter(Printer):
     def _print_hyper(self, e):
         # FIXME refactor Matrix, Piecewise, and this into a tabular environment
         ap = [self._print(a) for a in e.ap]
-        bq = [self._print(b) for b in e.bq]
+        bq = [self._print(b) for a in e.bq]
 
         P = self._print(e.argument)
         P.baseline = P.height()//2
@@ -2120,10 +2119,10 @@ class PrettyPrinter(Printer):
             inn = 'in'
             _and = 'and'
 
-        variables = self._print_seq(Tuple(ts.sym))
+        variables = self._print_seq(ts.condition.variables)
         as_expr = getattr(ts.condition, 'as_expr', None)
         if as_expr is not None:
-            cond = self._print(ts.condition.as_expr())
+            cond = self._print(ts.condition.expr)
         else:
             cond = self._print(ts.condition)
             if self._use_unicode:

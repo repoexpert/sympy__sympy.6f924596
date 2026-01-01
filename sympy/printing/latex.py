@@ -8,7 +8,6 @@ import itertools
 
 from sympy.core import Add, Float, Mod, Mul, Number, S, Symbol
 from sympy.core.alphabets import greeks
-from sympy.core.containers import Tuple
 from sympy.core.function import _coeff_isneg, AppliedUndef, Derivative
 from sympy.core.operations import AssocOp
 from sympy.core.sympify import SympifyError
@@ -2182,7 +2181,7 @@ class LatexPrinter(Printer):
         return r"\left\{%s\; |\; %s\right\}" % (self._print(expr), xinys)
 
     def _print_ConditionSet(self, s):
-        vars_print = ', '.join([self._print(var) for var in Tuple(s.sym)])
+        vars_print = ', '.join([self._print(var) for var in s.condition.variables])
         if s.base_set is S.UniversalSet:
             return r"\left\{%s \mid %s \right\}" % \
                 (vars_print, self._print(s.condition))
