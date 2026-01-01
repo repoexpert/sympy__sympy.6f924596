@@ -99,7 +99,7 @@ def FiniteRV(name, density, **kwargs):
 
     >>> E(X)
     2.00000000000000
-    >>> P(X >= 2)
+    >>> P(X>=2)
     0.700000000000000
 
     Returns
@@ -215,15 +215,14 @@ class DieDistribution(SingleFiniteDistribution):
     def set(self):
         if self.is_symbolic:
             return Intersection(S.Naturals0, Interval(0, self.sides))
-        return set(map(Integer, list(range(1, self.sides + 1))))
+        return set(map(Integer, list(range(1, self.sides+1))))
 
-    def pmf(self, x):
+    def pdf(self, x):
         x = sympify(x)
-        if not (x.is_number or x.is_Symbol or is_random(x)):
-            raise ValueError("'x' expected as an argument of type 'number' or 'Symbol' or , "
-                        "'RandomSymbol' not %s" % (type(x)))
-        cond = Ge(x, 1) & Le(x, self.sides) & Contains(x, S.Integers)
-        return Piecewise((S.One/self.sides, cond), (S.Zero, True))
+        if x.is_Integer and x >= 1 and x <= self.sides:
+            return Rational(1, self.sides)
+        else:
+            return 0
 
 def Die(name, sides=6):
     r"""
