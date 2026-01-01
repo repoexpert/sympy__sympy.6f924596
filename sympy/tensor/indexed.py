@@ -177,10 +177,6 @@ class Indexed(Expr):
         return super()._hashable_content() + tuple(sorted(self.assumptions0.items()))
 
     @property
-    def name(self):
-        return str(self)
-
-    @property
     def _diff_wrt(self):
         """Allow derivatives with respect to an ``Indexed`` object."""
         return True
@@ -453,20 +449,15 @@ class IndexedBase(Expr, NotIterable):
             shape = Tuple(shape)
 
         if shape is not None:
-            obj = Expr.__new__(cls, label, shape)
+            obj = Expr.__new__(cls, label, shape, **kw_args)
         else:
-            obj = Expr.__new__(cls, label)
+            obj = Expr.__new__(cls, label, **kw_args)
         obj._shape = shape
         obj._offset = offset
         obj._strides = strides
-        obj._name = str(label)
 
         IndexedBase._set_assumptions(obj, assumptions)
         return obj
-
-    @property
-    def name(self):
-        return self._name
 
     def _hashable_content(self):
         return super()._hashable_content() + tuple(sorted(self.assumptions0.items()))
