@@ -11,7 +11,6 @@ from sympy.core.compatibility import SYMPY_INTS, default_sort_key
 from sympy.core.symbol import Str
 from sympy.core.sympify import SympifyError, _sympify
 from sympy.functions import conjugate, adjoint
-from sympy.functions.special.tensor_functions import KroneckerDelta
 from sympy.matrices.common import NonSquareMatrixError
 from sympy.simplify import simplify
 from sympy.utilities.misc import filldedent
@@ -732,11 +731,11 @@ class MatrixElement(Expr):
 
         M = self.args[0]
 
-        m, n = self.parent.shape
+        if self.args[0] != v.args[0]:
+            return S.Zero
 
-        if M == v.args[0]:
-            return KroneckerDelta(self.args[1], v.args[1], (0, m-1)) * \
-                   KroneckerDelta(self.args[2], v.args[2], (0, n-1))
+        from sympy import KroneckerDelta
+        return KroneckerDelta(self.args[1], v.args[1])*KroneckerDelta(self.args[2], v.args[2])
 
         if isinstance(M, Inverse):
             i, j = self.args[1:]
