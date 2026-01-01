@@ -1224,25 +1224,6 @@ class ComplexRegion(Set):
         """
         return self.sets._measure
 
-    @classmethod
-    def from_real(cls, sets):
-        """
-        Converts given subset of real numbers to a complex region.
-
-        Examples
-        ========
-
-        >>> from sympy import Interval, ComplexRegion
-        >>> unit = Interval(0,1)
-        >>> ComplexRegion.from_real(unit)
-        CartesianComplexRegion(ProductSet(Interval(0, 1), FiniteSet(0)))
-
-        """
-        if not sets.is_subset(S.Reals):
-            raise ValueError("sets must be a subset of the real line")
-
-        return CartesianComplexRegion(sets * FiniteSet(0))
-
     def _contains(self, other):
         from sympy.functions import arg, Abs
         from sympy.core.containers import Tuple
