@@ -2145,7 +2145,7 @@ def core(n, t=2):
     See Also
     ========
 
-    factorint, sympy.solvers.diophantine.diophantine.square_factor
+    factorint, sympy.solvers.diophantine.square_factor
 
     References
     ==========
