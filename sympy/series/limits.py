@@ -3,9 +3,8 @@ from sympy.core.exprtools import factor_terms
 from sympy.core.symbol import Dummy
 from sympy.functions.combinatorial.factorials import factorial
 from sympy.functions.special.gamma_functions import gamma
-from sympy.polys import PolynomialError, factor
+from sympy.polys import factor
 from sympy.series.order import Order
-from sympy.simplify.ratsimp import ratsimp
 from sympy.simplify.simplify import together
 from .gruntz import gruntz
 
@@ -73,6 +72,7 @@ def heuristics(e, z, z0, dir):
 
     from sympy.calculus.util import AccumBounds
     rv = None
+
     if abs(z0) is S.Infinity:
         rv = limit(e.subs(z, 1/z), z, S.Zero, "+" if z0 is S.Infinity else "-")
         if isinstance(rv, Limit):
@@ -115,13 +115,8 @@ def heuristics(e, z, z0, dir):
                     rv = l * Mul(*r2)
 
             if rv is S.NaN:
-                try:
-                    rat_e = ratsimp(e)
-                except PolynomialError:
-                    return
-                if rat_e is S.NaN or rat_e == e:
-                    return
-                return limit(rat_e, z, z0, dir)
+                return
+
     return rv
 
 
