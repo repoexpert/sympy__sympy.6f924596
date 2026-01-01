@@ -656,6 +656,9 @@ class Number(AtomicExpr):
             return NotImplemented
         return divmod(other, self)
 
+    def __round__(self, *args):
+        return round(float(self), *args)
+
     def _as_mpf_val(self, prec):
         """Evaluation of mpf tuple accurate to at least prec bits."""
         raise NotImplementedError('%s needs ._as_mpf_val() method' %

@@ -77,7 +77,9 @@ from functools import reduce
 from io import StringIO
 cStringIO = StringIO
 
-exec_ = getattr(builtins, "exec")
+exec_=getattr(builtins, "exec")
+
+range=range
 
 from collections.abc import (Mapping, Callable, MutableMapping,
     MutableSet, Iterable, Hashable)
