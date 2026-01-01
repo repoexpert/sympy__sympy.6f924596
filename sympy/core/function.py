@@ -682,6 +682,11 @@ class Function(Application, Expr):
         -1/x - log(x)/x + log(x)/2 + O(1)
 
         """
+        if self.func.nargs is None:
+            from sympy.utilities.misc import filldedent
+            raise NotImplementedError(filldedent('''
+                series for user-defined functions are not
+                supported.'''))
         from sympy import Order
         from sympy.core.symbol import uniquely_named_symbol
         from sympy.sets.sets import FiniteSet
@@ -722,9 +727,8 @@ class Function(Application, Expr):
             s = s.removeO()
             s = s.subs(v, zi).expand() + Order(o.expr.subs(v, zi), x)
             return s
-        if (self.func.nargs is S.Naturals0
-                or (self.func.nargs == FiniteSet(1) and args0[0])
-                or any(c > 1 for c in self.func.nargs)):
+        if (self.func.nargs == 1 and args0[0]) or \
+           isinstance(self.func.nargs, tuple) or self.func.nargs > 1:
             e = self
             e1 = e.expand()
             if e == e1:
