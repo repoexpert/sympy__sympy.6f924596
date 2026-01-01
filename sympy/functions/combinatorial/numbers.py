@@ -14,13 +14,9 @@ from sympy.core.cache import cacheit
 from sympy.core.compatibility import as_int, SYMPY_INTS
 from sympy.core.function import Function, expand_mul
 from sympy.core.logic import fuzzy_not
-from sympy.core.numbers import E, pi
-from sympy.core.relational import LessThan, StrictGreaterThan
+from sympy.core.numbers import E
 from sympy.functions.combinatorial.factorials import binomial, factorial
-from sympy.functions.elementary.exponential import log
-from sympy.functions.elementary.integers import floor
 from sympy.functions.elementary.miscellaneous import sqrt, cbrt
-from sympy.functions.elementary.trigonometric import sin, cos, cot
 from sympy.ntheory import isprime
 from sympy.ntheory.primetest import is_square
 from sympy.utilities.memoization import recurrence_memo
@@ -722,34 +718,6 @@ class harmonic(Function):
     >>> harmonic(n).rewrite(Sum)
     Sum(1/_k, (_k, 1, n))
 
-    We can evaluate harmonic numbers for all integral and positive
-    rational arguments:
-
-    >>> from sympy import S, expand_func, simplify
-    >>> harmonic(8)
-    761/280
-    >>> harmonic(11)
-    83711/27720
-
-    >>> H = harmonic(1/S(3))
-    >>> H
-    harmonic(1/3)
-    >>> He = expand_func(H)
-    >>> He
-    -log(6) - sqrt(3)*pi/6 + 2*Sum(log(sin(_k*pi/3))*cos(2*_k*pi/3), (_k, 1, 1))
-                           + 3*Sum(1/(3*_k + 1), (_k, 0, 0))
-    >>> He.doit()
-    -log(6) - sqrt(3)*pi/6 - log(sqrt(3)/2) + 3
-    >>> H = harmonic(25/S(7))
-    >>> He = simplify(expand_func(H).doit())
-    >>> He
-    log(sin(pi/7)**(-2*cos(pi/7))*sin(2*pi/7)**(2*cos(16*pi/7))*cos(pi/14)**(-2*sin(pi/14))/14)
-    + pi*tan(pi/14)/2 + 30247/9900
-    >>> He.n(40)
-    1.983697455232980674869851942390639915940
-    >>> harmonic(25/S(7)).n(40)
-    1.983697455232980674869851942390639915940
-
     We can rewrite harmonic numbers in terms of polygamma functions:
 
     >>> from sympy import digamma, polygamma
@@ -790,12 +758,8 @@ class harmonic(Function):
     >>> limit(harmonic(n, 3), n, oo)
     -polygamma(2, 1)/2
 
-    However we can not compute the general relation yet:
-
-    >>> limit(harmonic(n, m), n, oo)
-    harmonic(oo, m)
-
-    which equals ``zeta(m)`` for ``m > 1``.
+    >>> limit(harmonic(m, n), m, oo)
+    zeta(n)
 
     See Also
     ========
@@ -818,29 +782,16 @@ class harmonic(Function):
     @classmethod
     def eval(cls, n, m=None):
         from sympy import zeta
-        if m is S.One:
-            return cls(n)
         if m is None:
             m = S.One
-
-        if m.is_zero:
-            return n
-
-        if n is S.Infinity and m.is_Number:
-            # TODO: Fix for symbolic values of m
-            if m.is_negative:
-                return S.NaN
-            elif LessThan(m, S.One):
+        if n is S.Infinity:
+            if m is S.One:
                 return S.Infinity
-            elif StrictGreaterThan(m, S.One):
-                return zeta(m)
             else:
-                return cls
-
-        if n == 0:
-            return S.Zero
-
+                return zeta(m)
         if n.is_Integer and n.is_nonnegative and m.is_Integer:
+            if n == 0:
+                return S.Zero
             if not m in cls._functions:
                 @recurrence_memo([0])
                 def f(n, prev):
@@ -883,24 +834,9 @@ class harmonic(Function):
                     result = [-S.One/(nnew + i) for i in range(0, off, -1)] + [harmonic(nnew)]
                     return Add(*result)
 
-            if n.is_Rational:
-                # Expansions for harmonic numbers at general rational arguments (u + p/q)
-                # Split n as u + p/q with p < q
-                p, q = n.as_numer_denom()
-                u = p // q
-                p = p - u * q
-                if u.is_nonnegative and p.is_positive and q.is_positive and p < q:
-                    k = Dummy("k")
-                    t1 = q * Sum(1 / (q * k + p), (k, 0, u))
-                    t2 = 2 * Sum(cos((2 * pi * p * k) / S(q)) *
-                                   log(sin((pi * k) / S(q))),
-                                   (k, 1, floor((q - 1) / S(2))))
-                    t3 = (pi / 2) * cot((pi * p) / q) + log(2 * q)
-                    return t1 + t2 - t3
-
         return self
 
-    def _eval_rewrite_as_tractable(self, n, m=1, limitvar=None, **kwargs):
+    def _eval_rewrite_as_tractable(self, n, m=1):
         from sympy import polygamma
         return self.rewrite(polygamma).rewrite("tractable", deep=True)
 
