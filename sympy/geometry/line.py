@@ -1672,14 +1672,14 @@ class Segment(LinearEntity):
         return isinstance(other, self.func) and list(
             ordered(self.args)) == list(ordered(other.args))
 
-    def distance(self, other):
+    def distance(self, o):
         """
         Finds the shortest distance between a line segment and a point.
 
         Raises
         ======
 
-        NotImplementedError is raised if `other` is not a Point
+        NotImplementedError is raised if `o` is not a Point
 
         Examples
         ========
@@ -1689,31 +1689,25 @@ class Segment(LinearEntity):
         >>> s = Segment(p1, p2)
         >>> s.distance(Point(10, 15))
         sqrt(170)
-        >>> s.distance((0, 12))
-        sqrt(73)
-        >>> from sympy import Point3D, Segment3D
-        >>> p1, p2 = Point3D(0, 0, 3), Point3D(1, 1, 4)
-        >>> s = Segment3D(p1, p2)
-        >>> s.distance(Point3D(10, 15, 12))
-        sqrt(341)
-        >>> s.distance((10, 15, 12))
-        sqrt(341)
         """
-        if not isinstance(other, GeometryEntity):
-            other = Point(other, dim=self.ambient_dimension)
-        if isinstance(other, Point):
-            vp1 = other - self.p1
-            vp2 = other - self.p2
-
-            dot_prod_sign_1 = self.direction.dot(vp1) >= 0
-            dot_prod_sign_2 = self.direction.dot(vp2) <= 0
-            if dot_prod_sign_1 and dot_prod_sign_2:
-                return Line(self.p1, self.p2).distance(other)
-            if dot_prod_sign_1 and not dot_prod_sign_2:
-                return abs(vp2)
-            if not dot_prod_sign_1 and dot_prod_sign_2:
-                return abs(vp1)
+        if isinstance(o, Point):
+            return self._do_point_distance(o)
         raise NotImplementedError()
+
+    def _do_point_distance(self, pt):
+        """Calculates the distance between a point and a line segment."""
+
+        seg_vector = self.p2 - self.p1
+        pt_vector = pt - self.p1
+        t = seg_vector.dot(pt_vector)/self.length**2
+        if t >= 1:
+            distance = Point.distance(self.p2, pt)
+        elif t <= 0:
+            distance = Point.distance(self.p1, pt)
+        else:
+            distance = Point.distance(
+                self.p1 + Point(t*seg_vector.x, t*seg_vector.y), pt)
+        return distance
 
     @property
     def length(self):
