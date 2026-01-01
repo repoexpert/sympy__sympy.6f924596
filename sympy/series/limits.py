@@ -1,4 +1,4 @@
-from sympy.core import S, Symbol, Add, sympify, Expr, PoleError, Mul
+from sympy.core import S, Add, sympify, Expr, PoleError, Mul
 from sympy.core.exprtools import factor_terms
 from sympy.core.symbol import Dummy
 from sympy.functions.combinatorial.factorials import factorial
@@ -149,15 +149,6 @@ class Limit(Expr):
             dir = "-"
         elif z0 is S.NegativeInfinity:
             dir = "+"
-
-        if isinstance(dir, str):
-            dir = Symbol(dir)
-        elif not isinstance(dir, Symbol):
-            raise TypeError("direction must be of type basestring or "
-                    "Symbol, not %s" % type(dir))
-        if str(dir) not in ('+', '-', '+-'):
-            raise ValueError("direction must be one of '+', '-' "
-                    "or '+-', not %s" % dir)
 
         obj = Expr.__new__(cls)
         obj._args = (e, z, z0, dir)

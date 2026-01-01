@@ -211,7 +211,7 @@ class StrPrinter(Printer):
 
     def _print_Limit(self, expr):
         e, z, z0, dir = expr.args
-        if str(dir) == "+":
+        if dir == "+":
             return "Limit(%s, %s, %s)" % tuple(map(self._print, (e, z, z0)))
         else:
             return "Limit(%s, %s, %s, dir='%s')" % tuple(map(self._print,
