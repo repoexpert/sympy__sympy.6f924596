@@ -81,15 +81,13 @@ class Beam:
 
         elastic_modulus : Sympifyable
             A SymPy expression representing the Beam's Modulus of Elasticity.
-            It is a measure of the stiffness of the Beam material. It can
-            also be a continuous function of position along the beam.
+            It is a measure of the stiffness of the Beam material.
 
         second_moment : Sympifyable or Geometry object
             Describes the cross-section of the beam via a SymPy expression
             representing the Beam's second moment of area. It is a geometrical
             property of an area which reflects how its points are distributed
-            with respect to its neutral axis. It can also be a continuous
-            function of position along the beam. Alternatively ``second_moment``
+            with respect to its neutral axis. Alternatively ``second_moment``
             can be a shape object such as a ``Polygon`` from the geometry module
             representing the shape of the cross-section of the beam. In such cases,
             it is assumed that the x-axis of the shape object is aligned with the
@@ -272,8 +270,7 @@ class Beam:
         """
         This method joins two beams to make a new composite beam system.
         Passed Beam class instance is attached to the right end of calling
-        object. This method can be used to form beams having Discontinuous
-        values of Elastic modulus or Second moment.
+        object.
 
         Parameters
         ==========
@@ -1074,15 +1071,16 @@ class Beam:
             return slope
 
         C3 = Symbol('C3')
-        slope_curve = integrate(S.One/(E*I)*self.bending_moment(), x) + C3
+        slope_curve = integrate(self.bending_moment(), x) + C3
 
         bc_eqs = []
         for position, value in self._boundary_conditions['slope']:
             eqs = slope_curve.subs(x, position) - value
             bc_eqs.append(eqs)
+
         constants = list(linsolve(bc_eqs, C3))
         slope_curve = slope_curve.subs({C3: constants[0][0]})
-        return slope_curve
+        return S.One/(E*I)*slope_curve
 
     def deflection(self):
         """
@@ -1204,7 +1202,7 @@ class Beam:
             return deflection
 
         C4 = Symbol('C4')
-        deflection_curve = integrate(self.slope(), x) + C4
+        deflection_curve = integrate((E*I)*self.slope(), x) + C4
 
         bc_eqs = []
         for position, value in self._boundary_conditions['deflection']:
@@ -1213,7 +1211,7 @@ class Beam:
 
         constants = list(linsolve(bc_eqs, C4))
         deflection_curve = deflection_curve.subs({C4: constants[0][0]})
-        return deflection_curve
+        return S.One/(E*I)*deflection_curve
 
     def max_deflection(self):
         """
