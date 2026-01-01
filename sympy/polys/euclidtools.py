@@ -1241,7 +1241,7 @@ def dup_zz_heu_gcd(f, g, K):
 
                 if not r:
                     h = dup_mul_ground(h, gcd, K)
-                    return h, cff_, cfg
+                    return h, cff, cfg
 
         x = 73794*x * K.sqrt(K.sqrt(x)) // 27011
 
