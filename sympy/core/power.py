@@ -1450,6 +1450,7 @@ class Pow(Expr):
 
     def matches(self, expr, repl_dict={}, old=False):
         expr = _sympify(expr)
+        b, e = expr.as_base_exp()
         repl_dict = repl_dict.copy()
 
         # special case, pattern = 1 and expr.exp can match to 0
@@ -1461,15 +1462,6 @@ class Pow(Expr):
         # make sure the expression to be matched is an Expr
         if not isinstance(expr, Expr):
             return None
-
-        b, e = expr.as_base_exp()
-
-        # special case number
-        sb, se = self.as_base_exp()
-        if sb.is_Symbol and se.is_Integer and expr:
-            if e.is_rational:
-                return sb.matches(b**(e/se), repl_dict)
-            return sb.matches(expr**(1/se), repl_dict)
 
         d = repl_dict.copy()
         d = self.base.matches(b, d)
