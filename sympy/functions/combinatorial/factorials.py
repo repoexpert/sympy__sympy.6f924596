@@ -483,17 +483,6 @@ class factorial2(CombinatorialFunction):
             if n.is_zero:
                 return True
 
-    def _eval_is_positive(self):
-        # Double factorial is positive for every nonnegative input, and for
-        # every odd negative input which is of the form -1-4k for an
-        # nonnegative integer k
-        n = self.args[0]
-        if n.is_integer:
-            if (n + 1).is_nonnegative:
-                return True
-            if n.is_odd:
-                return ((n + 1) / 2).is_even
-
     def _eval_rewrite_as_gamma(self, n, piecewise=True, **kwargs):
         from sympy import gamma, Piecewise, sqrt
         return 2**(n/2)*gamma(n/2 + 1) * Piecewise((1, Eq(Mod(n, 2), 0)),
