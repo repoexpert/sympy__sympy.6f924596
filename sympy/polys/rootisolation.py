@@ -64,43 +64,42 @@ def dup_sturm(f, K):
     return sturm[:-1]
 
 def dup_root_upper_bound(f, K):
-    """Compute the LMQ upper bound for the positive roots of `f`;
-       LMQ (Local Max Quadratic) was developed by Akritas-Strzebonski-Vigklas.
+    """Compute the LMQ upper bound for `f`'s positive roots,
+       which was developed by Akritas-Strzebonski-Vigklas.
 
-    References
-    ==========
-    .. [1] Alkiviadis G. Akritas: "Linear and Quadratic Complexity Bounds on the
-        Values of the Positive Roots of Polynomials"
-        Journal of Universal Computer Science, Vol. 15, No. 3, 523-537, 2009.
+       Reference:
+       ==========
+       Alkiviadis G. Akritas: "Linear and Quadratic Complexity Bounds on the
+          Values of the Positive Roots of Polynomials"
+          Journal of Universal Computer Science, Vol. 15, No. 3, 523-537, 2009.
     """
-    n, P = len(f), []
-    t = n * [K.one]
+    n, t, P = len(f), K.one, []
+
     if dup_LC(f, K) < 0:
         f = dup_neg(f, K)
+
     f = list(reversed(f))
 
-    for i in range(0, n):
+    for i in xrange(0, n):
         if f[i] >= 0:
             continue
 
-        a, QL = K.log(-f[i], 2), []
+        a, Q = K.log(-f[i], 2), []
 
-        for j in range(i + 1, n):
+        for j in xrange(i + 1, n):
 
             if f[j] <= 0:
                 continue
 
-            q = t[j] + a - K.log(f[j], 2)
-            QL.append([q // (j - i) , j])
+            q = t + a - K.log(f[j], 2)
+            Q.append(q // (j - i))
 
-        if not QL:
+            t += 1
+
+        if not Q:
             continue
 
-        q = min(QL)
-
-        t[q[1]] = t[q[1]] + 1
-
-        P.append(q[0])
+        P.append(min(Q))
 
     if not P:
         return None
@@ -108,14 +107,13 @@ def dup_root_upper_bound(f, K):
         return K.get_field()(2)**(max(P) + 1)
 
 def dup_root_lower_bound(f, K):
-    """Compute the LMQ lower bound for the positive roots of `f`;
-       LMQ (Local Max Quadratic) was developed by Akritas-Strzebonski-Vigklas.
+    """Compute LMQ lower bound for `f`'s positive roots.
 
-       References
+       Reference:
        ==========
-       .. [1] Alkiviadis G. Akritas: "Linear and Quadratic Complexity Bounds on the
-              Values of the Positive Roots of Polynomials"
-              Journal of Universal Computer Science, Vol. 15, No. 3, 523-537, 2009.
+       Alkiviadis G. Akritas: "Linear and Quadratic Complexity Bounds on the
+          Values of the Positive Roots of Polynomials"
+          Journal of Universal Computer Science, Vol. 15, No. 3, 523-537, 2009.
     """
     bound = dup_root_upper_bound(dup_reverse(f), K)
 
