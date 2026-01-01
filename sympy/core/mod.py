@@ -51,14 +51,8 @@ class Mod(Function):
             if p is S.Zero or p == q or p == -q or (p.is_integer and q == 1):
                 return S.Zero
 
-            if q.is_Number:
-                if p.is_Number:
-                    return p%q
-                if q == 2:
-                    if p.is_even:
-                        return S.Zero
-                    elif p.is_odd:
-                        return S.One
+            if p.is_Number and q.is_Number:
+                return (p % q)
 
             if hasattr(p, '_eval_Mod'):
                 rv = getattr(p, '_eval_Mod')(q)
