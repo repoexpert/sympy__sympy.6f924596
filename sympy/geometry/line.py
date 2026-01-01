@@ -2006,18 +2006,16 @@ class Line2D(LinearEntity2D, Line):
                     The 2nd argument was not a valid Point.
                     If it was a slope, enter it with keyword "slope".
                     '''))
+            if p1 == p2:
+                raise ValueError('A line requires two distinct points.')
         elif slope is not None and pt is None:
             slope = sympify(slope)
-            if slope.is_finite is False:
-                # when infinite slope, don't change x
-                dx = 0
-                dy = 1
+            if slope.is_bounded is False:
+                # when unbounded slope, don't change x
+                p2 = p1 + Point(0, 1)
             else:
                 # go over 1 up slope
-                dx = 1
-                dy = slope
-            # XXX avoiding simplification by adding to coords directly
-            p2 = Point(p1.x + dx, p1.y + dy, evaluate=False)
+                p2 = p1 + Point(1, slope)
         else:
             raise ValueError('A 2nd Point or keyword "slope" must be used.')
         return LinearEntity2D.__new__(cls, p1, p2, **kwargs)
@@ -2418,9 +2416,8 @@ class LinearEntity3D(LinearEntity):
         p1 = Point3D(p1, dim=3)
         p2 = Point3D(p2, dim=3)
         if p1 == p2:
-            # if it makes sense to return a Point, handle in subclass
-            raise ValueError(
-                "%s.__new__ requires two unique Points." % cls.__name__)
+            # Rolygon returns lower priority classes...should LinearEntity, too?
+            return p1  # raise ValueError("%s.__new__ requires two unique Points." % cls.__name__)
 
         return GeometryEntity.__new__(cls, p1, p2, **kwargs)
 
