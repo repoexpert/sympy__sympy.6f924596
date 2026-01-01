@@ -274,13 +274,15 @@ class ReferenceFrame:
     def _w_diff_dcm(self, otherframe):
         """Angular velocity from time differentiating the DCM. """
         from sympy.physics.vector.functions import dynamicsymbols
-        dcm2diff = otherframe.dcm(self)
+        dcm2diff = self.dcm(otherframe)
         diffed = dcm2diff.diff(dynamicsymbols._t)
-        angvelmat = diffed * dcm2diff.T
+        # angvelmat = diffed * dcm2diff.T
+        # This one seems to produce the correct result when I checked using Autolev.
+        angvelmat = dcm2diff*diffed.T
         w1 = trigsimp(expand(angvelmat[7]), recursive=True)
         w2 = trigsimp(expand(angvelmat[2]), recursive=True)
         w3 = trigsimp(expand(angvelmat[3]), recursive=True)
-        return Vector([(Matrix([w1, w2, w3]), otherframe)])
+        return -Vector([(Matrix([w1, w2, w3]), self)])
 
     def variable_map(self, otherframe):
         """
@@ -669,7 +671,7 @@ class ReferenceFrame:
         ``rot_type='Quaternion'`` orients the reference frame using
         quaternions. Quaternion rotation is defined as a finite rotation about
         lambda, a unit vector, by an amount theta. This orientation is
-        described by four parameters:
+-        described by four parameters:
 
         - ``q0 = cos(theta/2)``
         - ``q1 = lambda_x sin(theta/2)``
