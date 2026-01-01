@@ -119,7 +119,6 @@ class Options(dict):
     * Include --- boolean flag
     * All --- boolean flag
     * Gen --- flag
-    * Series --- boolean flag
 
     """
 
@@ -696,16 +695,6 @@ class Gen(Flag, metaclass=OptionType):
             return gen
         else:
             raise OptionError("invalid argument for 'gen' option")
-
-
-class Series(BooleanOption, Flag, metaclass=OptionType):
-    """``series`` flag to polynomial manipulation functions. """
-
-    option = 'series'
-
-    @classmethod
-    def default(cls):
-        return False
 
 
 class Symbols(Flag, metaclass=OptionType):

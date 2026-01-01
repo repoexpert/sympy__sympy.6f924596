@@ -3,7 +3,7 @@
 
 from sympy.core import (S, Add, Mul, Pow, Eq, Expr,
     expand_mul, expand_multinomial)
-from sympy.core.exprtools import decompose_power, decompose_power_rat
+from sympy.core.exprtools import decompose_power
 from sympy.polys.polyerrors import PolynomialError, GeneratorsError
 from sympy.polys.polyoptions import build_options
 
@@ -199,13 +199,10 @@ def _parallel_dict_from_expr_if_gens(exprs, opt):
                     coeff.append(factor)
                 else:
                     try:
-                        if opt.series is False:
-                            base, exp = decompose_power(factor)
+                        base, exp = decompose_power(factor)
 
-                            if exp < 0:
-                                exp, base = -exp, Pow(base, -S.One)
-                        else:
-                            base, exp = decompose_power_rat(factor)
+                        if exp < 0:
+                            exp, base = -exp, Pow(base, -S.One)
 
                         monom[indices[base]] = exp
                     except KeyError:
@@ -257,15 +254,12 @@ def _parallel_dict_from_expr_no_gens(exprs, opt):
                 if not _not_a_coeff(factor) and (factor.is_Number or _is_coeff(factor)):
                     coeff.append(factor)
                 else:
-                    if opt.series is False:
-                        base, exp = decompose_power(factor)
+                    base, exp = decompose_power(factor)
 
-                        if exp < 0:
-                            exp, base = -exp, Pow(base, -S.One)
-                    else:
-                        base, exp = decompose_power_rat(factor)
+                    if exp < 0:
+                        exp, base = -exp, Pow(base, -S.One)
 
-                    elements[base] = elements.setdefault(base, 0) + exp
+                    elements[base] = exp
                     gens.add(base)
 
             terms.append((coeff, elements))
