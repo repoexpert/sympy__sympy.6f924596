@@ -213,13 +213,9 @@ class Set(Basic):
             return S.EmptySet
 
         elif isinstance(other, FiniteSet):
-            from sympy.utilities.iterables import sift
+            return FiniteSet(*[el for el in other if el not in self])
 
-            sifted = sift(other, lambda x: fuzzy_bool(self.contains(x)))
-            # ignore those that are contained in self
-            return Union(FiniteSet(*(sifted[False])),
-                Complement(FiniteSet(*(sifted[None])), self, evaluate=False)
-                if sifted[None] else S.EmptySet)
+        return None
 
     def symmetric_difference(self, other):
         """
@@ -1124,14 +1120,6 @@ class Interval(Set, EvalfMixin):
         """Return ``True`` if the right endpoint is positive infinity. """
         return self.right is S.Infinity or self.right == Float("+inf")
 
-    def _eval_Eq(self, other):
-        if not isinstance(other, Interval):
-            if isinstance(other, FiniteSet):
-                return false
-            elif isinstance(other, Set):
-                return None
-            return false
-
 
 class Union(Set, LatticeOp, EvalfMixin):
     """
@@ -1865,12 +1853,12 @@ class FiniteSet(Set, EvalfMixin):
 
         """
         if other in self._args_set:
-            return True
+            return true
         else:
-            # evaluate=True is needed to override evaluate=False context;
-            # we need Eq to do the evaluation
-            return fuzzy_or(fuzzy_bool(Eq(e, other, evaluate=True))
-                for e in self.args)
+            if not other.free_symbols:
+                return false
+            elif all(e.is_Symbol for e in self._args_set):
+                return false
 
     def _eval_is_subset(self, other):
         return fuzzy_and(other._contains(e) for e in self.args)

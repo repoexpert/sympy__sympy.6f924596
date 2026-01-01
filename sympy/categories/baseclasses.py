@@ -1,4 +1,4 @@
-from sympy.core import S, Basic, Dict, Symbol, Tuple, sympify
+from sympy.core import Basic, Dict, Symbol, Tuple, sympify
 from sympy.core.compatibility import iterable
 from sympy.core.symbol import Str
 from sympy.sets import Set, FiniteSet, EmptySet
@@ -768,8 +768,8 @@ class Diagram(Basic):
 
                 for morphism in conclusions_arg:
                     # Check that no new objects appear in conclusions.
-                    if ((sympify(objects.contains(morphism.domain)) is S.true) and
-                        (sympify(objects.contains(morphism.codomain)) is S.true)):
+                    if (morphism.domain in objects) and \
+                       (morphism.codomain in objects):
                         # No need to add identities and recurse
                         # composites this time.
                         Diagram._add_morphism_closure(
@@ -966,14 +966,12 @@ class Diagram(Basic):
 
         new_premises = {}
         for morphism, props in self.premises.items():
-            if ((sympify(objects.contains(morphism.domain)) is S.true) and
-                (sympify(objects.contains(morphism.codomain)) is S.true)):
+            if (morphism.domain in objects) and (morphism.codomain in objects):
                 new_premises[morphism] = props
 
         new_conclusions = {}
         for morphism, props in self.conclusions.items():
-            if ((sympify(objects.contains(morphism.domain)) is S.true) and
-                (sympify(objects.contains(morphism.codomain)) is S.true)):
+            if (morphism.domain in objects) and (morphism.codomain in objects):
                 new_conclusions[morphism] = props
 
         return Diagram(new_premises, new_conclusions)
