@@ -1101,37 +1101,38 @@ class _EvaluatorPrinter:
         """
         from sympy import Dummy, Function, flatten, Derivative, ordered, Basic
         from sympy.matrices import DeferredVector
-        from sympy.core.symbol import uniquely_named_symbol
-        from sympy.core.expr import Expr
 
-        # Args of type Dummy can cause name collisions with args
-        # of type Symbol.  Force dummify of everything in this
-        # situation.
         dummify = self._dummify or any(
             isinstance(arg, Dummy) for arg in flatten(args))
 
-        argstrs = [None]*len(args)
-        for arg, i in reversed(list(ordered(zip(args, range(len(args)))))):
+        argstrs = []
+        for arg in args:
             if iterable(arg):
                 s, expr = self._preprocess(arg, expr)
+                argstrs.append(s)
             elif isinstance(arg, DeferredVector):
-                s = str(arg)
+                argstrs.append(str(arg))
             elif isinstance(arg, Basic) and arg.is_symbol:
                 s = self._argrepr(arg)
                 if dummify or not self._is_safe_ident(s):
                     dummy = Dummy()
-                    if isinstance(expr, Expr):
-                        dummy = uniquely_named_symbol(
-                            dummy.name, expr, modify=lambda s: '_' + s)
                     s = self._argrepr(dummy)
                     expr = self._subexpr(expr, {arg: dummy})
-            elif dummify or isinstance(arg, (Function, Derivative)):
+                argstrs.append(s)
+            elif isinstance(arg, (Function, Derivative)):
                 dummy = Dummy()
-                s = self._argrepr(dummy)
+                argstrs.append(self._argrepr(dummy))
                 expr = self._subexpr(expr, {arg: dummy})
             else:
-                s = str(arg)
-            argstrs[i] = s
+                argrep = self._argrepr(arg)
+
+                if dummify:
+                    dummy = Dummy()
+                    argstrs.append(self._argrepr(dummy))
+                    expr = self._subexpr(expr, {arg: dummy})
+                else:
+                    argstrs.append(str(arg))
+
         return argstrs, expr
 
     def _subexpr(self, expr, dummies_dict):
