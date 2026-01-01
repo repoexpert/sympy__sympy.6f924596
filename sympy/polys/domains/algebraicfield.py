@@ -25,10 +25,8 @@ class AlgebraicField(Field, CharacteristicZero, SimpleDomain):
             raise DomainError("ground domain must be a rational field")
 
         from sympy.polys.numberfields import to_number_field
-        if len(ext) == 1 and isinstance(ext[0], tuple):
-            self.orig_ext = ext[0][1:]
-        else:
-            self.orig_ext = ext
+
+        self.orig_ext = ext
         self.ext = to_number_field(ext)
         self.mod = self.ext.minpoly.rep
         self.domain = self.dom = dom
@@ -128,10 +126,6 @@ class AlgebraicField(Field, CharacteristicZero, SimpleDomain):
     def denom(self, a):
         """Returns denominator of ``a``. """
         return self.one
-
-    def from_AlgebraicField(K1, a, K0):
-        """Convert AlgebraicField element 'a' to another AlgebraicField """
-        return K1.from_sympy(K0.to_sympy(a))
 
     def from_GaussianIntegerRing(K1, a, K0):
         """Convert a GaussianInteger element 'a' to ``dtype``. """
