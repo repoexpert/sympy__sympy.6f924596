@@ -891,6 +891,8 @@ class Add(Expr, AssocOp):
             return expr.as_leading_term(x, cdir=cdir)
 
         infinite = [t for t in expr.args if t.is_infinite]
+        if infinite:
+            return self.func._from_args(infinite)
 
         leading_terms = [t.as_leading_term(x, cdir=cdir) for t in expr.args]
 
@@ -922,9 +924,6 @@ class Add(Expr, AssocOp):
                 res = old._eval_nseries(x, n=n0+incr, logx=None, cdir=cdir).cancel().powsimp().trigsimp()
                 incr *= 2
             return res.as_leading_term(x, cdir=cdir)
-
-        elif new_expr is S.NaN:
-            return old.func._from_args(infinite)
 
         else:
             return new_expr
