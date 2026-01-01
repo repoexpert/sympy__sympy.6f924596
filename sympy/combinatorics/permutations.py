@@ -7,7 +7,7 @@ from sympy.core.parameters import global_parameters
 from sympy.core.basic import Atom
 from sympy.core.expr import Expr
 from sympy.core.compatibility import \
-    is_sequence, as_int
+    is_sequence
 from sympy.core.numbers import Integer
 from sympy.core.sympify import _sympify
 from sympy.matrices import zeros
@@ -317,7 +317,8 @@ class Cycle(dict):
     """
     def __missing__(self, arg):
         """Enter arg into dictionary and return arg."""
-        return as_int(arg)
+        self[arg] = arg
+        return arg
 
     def __iter__(self):
         yield from self.list()
@@ -450,9 +451,7 @@ class Cycle(dict):
                 for k, v in args[0].items():
                     self[k] = v
                 return
-        args = [as_int(a) for a in args]
-        if any(i < 0 for i in args):
-            raise ValueError('negative integers are not allowed in a cycle.')
+        args = [int(a) for a in args]
         if has_dups(args):
             raise ValueError('All elements must be unique in a cycle.')
         for i in range(-len(args), 0):
@@ -460,8 +459,6 @@ class Cycle(dict):
 
     @property
     def size(self):
-        if not self:
-            return 0
         return max(self.keys()) + 1
 
     def copy(self):
