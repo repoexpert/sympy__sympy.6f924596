@@ -1982,22 +1982,24 @@ class Lambda(Expr):
     """
     is_Function = True
 
-    def __new__(cls, signature, expr):
-        if iterable(signature) and not isinstance(signature, (tuple, Tuple)):
-            SymPyDeprecationWarning(
-                feature="non tuple iterable of argument symbols to Lambda",
-                useinstead="tuple of argument symbols",
-                issue=17474,
-                deprecated_since_version="1.5").warn()
-            signature = tuple(signature)
-        sig = signature if iterable(signature) else (signature,)
-        sig = sympify(sig)
-        cls._check_signature(sig)
-
-        if len(sig) == 1 and sig[0] == expr:
+    def __new__(cls, variables, expr):
+        from sympy.sets.sets import FiniteSet
+        try:
+            for v in variables if iterable(variables) else [variables]:
+                if not v.is_Symbol:
+                    raise TypeError('variable is not a symbol: %s' % v)
+        except (AssertionError, AttributeError):
+            raise ValueError('variable is not a Symbol: %s' % v)
+        try:
+            variables = Tuple(*variables)
+        except TypeError:
+            variables = Tuple(variables)
+        if len(variables) == 1 and variables[0] == expr:
             return S.IdentityFunction
 
-        return Expr.__new__(cls, sig, sympify(expr))
+        obj = Expr.__new__(cls, Tuple(*variables), S(expr))
+        obj.nargs = FiniteSet(len(variables))
+        return obj
 
     @classmethod
     def _check_signature(cls, sig):
