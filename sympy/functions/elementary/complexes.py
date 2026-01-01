@@ -580,9 +580,10 @@ class Abs(Function):
             return exp(re(arg.args[0]))
         if isinstance(arg, AppliedUndef):
             return
-        if arg.is_Add and arg.has(S.Infinity, S.NegativeInfinity):
-            if any(a.is_infinite for a in arg.as_real_imag()):
-                return S.Infinity
+        if arg.is_real is None and arg.is_imaginary is None and arg.is_Add:
+            if all(a.is_real or a.is_imaginary or (S.ImaginaryUnit*a).is_real for a in arg.args):
+                from sympy import expand_mul
+                return sqrt(expand_mul(arg * arg.conjugate()))
         if arg.is_zero:
             return S.Zero
         if arg.is_extended_nonnegative:
