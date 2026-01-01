@@ -9,7 +9,7 @@ sympy.stats.crv
 """
 from itertools import product
 
-from sympy import (Basic, Symbol, cacheit, sympify, Mul,
+from sympy import (Basic, Symbol, symbols, cacheit, sympify, Mul,
                    And, Or, Piecewise, Eq, Lambda, exp, I, Dummy, nan,
                    Sum, Intersection, S)
 from sympy.core.containers import Dict
@@ -310,7 +310,7 @@ class FinitePSpace(PSpace):
 
     def compute_quantile(self, expr):
         cdf = self.compute_cdf(expr)
-        p = Dummy('p', real=True)
+        p = symbols('p', real=True, finite=True, cls=Dummy)
         set = ((nan, (p < 0) | (p > 1)),)
         for key, value in cdf.items():
             set = set + ((key, p <= value), )

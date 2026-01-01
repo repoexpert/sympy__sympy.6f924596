@@ -203,7 +203,7 @@ class SingleDiscreteDistribution(DiscreteDistribution, NamedArgsMixin):
 
         Returns a Lambda
         """
-        x, t = symbols('x, t', real=True, cls=Dummy)
+        x, t = symbols('x, t', real=True, finite=True, cls=Dummy)
         pdf = self.pdf(x)
         cf = summation(exp(I*t*x)*pdf, (x, self.set.inf, self.set.sup))
         return Lambda(t, cf)
@@ -221,8 +221,7 @@ class SingleDiscreteDistribution(DiscreteDistribution, NamedArgsMixin):
 
     @cacheit
     def compute_moment_generating_function(self, **kwargs):
-        t = Dummy('t', real=True)
-        x = Dummy('x', integer=True)
+        x, t = symbols('x, t', real=True, finite=True, cls=Dummy)
         pdf = self.pdf(x)
         mgf = summation(exp(t*x)*pdf, (x, self.set.inf, self.set.sup))
         return Lambda(t, mgf)
@@ -243,8 +242,8 @@ class SingleDiscreteDistribution(DiscreteDistribution, NamedArgsMixin):
 
         Returns a Lambda
         """
-        x = Dummy('x', integer=True)
-        p = Dummy('p', real=True)
+        x = symbols('x', integer=True, finite=True, cls=Dummy)
+        p = symbols('p', real=True, finite=True, cls=Dummy)
         left_bound = self.set.inf
         pdf = self.pdf(x)
         cdf = summation(pdf, (x, left_bound, x), **kwargs)
@@ -358,7 +357,7 @@ class DiscretePSpace(PSpace):
             if not isinstance(dens, DiscreteDistribution):
                 from sympy.stats.drv_types import DiscreteDistributionHandmade
                 dens = DiscreteDistributionHandmade(dens)
-            z = Dummy('z', real=True)
+            z = Dummy('z', real = True)
             space = SingleDiscretePSpace(z, dens)
             prob = space.probability(condition.__class__(space.value, 0))
         if prob is None:
@@ -368,7 +367,7 @@ class DiscretePSpace(PSpace):
     def eval_prob(self, _domain):
         sym = list(self.symbols)[0]
         if isinstance(_domain, Range):
-            n = symbols('n', integer=True)
+            n = symbols('n', integer=True, finite=True)
             inf, sup, step = (r for r in _domain.args)
             summand = ((self.pdf).replace(
               sym, n*step))
@@ -433,7 +432,7 @@ class SingleDiscretePSpace(DiscretePSpace, SinglePSpace):
 
     def compute_cdf(self, expr, **kwargs):
         if expr == self.value:
-            x = Dummy("x", real=True)
+            x = symbols("x", real=True, cls=Dummy)
             return Lambda(x, self.distribution.cdf(x, **kwargs))
         else:
             raise NotImplementedError()
@@ -445,21 +444,21 @@ class SingleDiscretePSpace(DiscretePSpace, SinglePSpace):
 
     def compute_characteristic_function(self, expr, **kwargs):
         if expr == self.value:
-            t = Dummy("t", real=True)
+            t = symbols("t", real=True, cls=Dummy)
             return Lambda(t, self.distribution.characteristic_function(t, **kwargs))
         else:
             raise NotImplementedError()
 
     def compute_moment_generating_function(self, expr, **kwargs):
         if expr == self.value:
-            t = Dummy("t", real=True)
+            t = symbols("t", real=True, cls=Dummy)
             return Lambda(t, self.distribution.moment_generating_function(t, **kwargs))
         else:
             raise NotImplementedError()
 
     def compute_quantile(self, expr, **kwargs):
         if expr == self.value:
-            p = Dummy("p", real=True)
+            p = symbols("p", real=True, finite=True, cls=Dummy)
             return Lambda(p, self.distribution.quantile(p, **kwargs))
         else:
             raise NotImplementedError()
