@@ -70,7 +70,7 @@ class ConditionSet(Set):
     If no base set is specified, the universal set is implied:
 
     >>> ConditionSet(x, x < 1).base_set
-    UniversalSet
+    UniversalSet()
 
     Only symbols or symbol-like expressions can be used:
 

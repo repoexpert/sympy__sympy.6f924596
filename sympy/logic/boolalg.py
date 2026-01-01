@@ -338,7 +338,7 @@ class BooleanTrue(BooleanAtom, metaclass=Singleton):
 
         >>> from sympy import true
         >>> true.as_set()
-        UniversalSet
+        UniversalSet()
 
         """
         return S.UniversalSet

@@ -1690,7 +1690,7 @@ class UniversalSet(Set, metaclass=Singleton):
 
     >>> from sympy import S, Interval
     >>> S.UniversalSet
-    UniversalSet
+    UniversalSet()
 
     >>> Interval(1, 2).intersect(S.UniversalSet)
     Interval(1, 2)
