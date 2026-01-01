@@ -160,8 +160,6 @@ def _init_ipython_printing(ip, stringify_func, use_latex, euler, forecolor,
                 return all(_can_print(i) for i in o)
             elif isinstance(o, dict):
                 return all(_can_print(i) and _can_print(o[i]) for i in o)
-            elif isinstance(o, bool):
-                return False
             elif isinstance(o, Printable):
                 # types known to sympy
                 return True

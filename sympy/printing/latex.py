@@ -189,17 +189,6 @@ class LatexPrinter(Printer):
         except KeyError:
             self._settings['mul_symbol_latex'] = \
                 self._settings['mul_symbol']
-        try:
-            self._settings['mul_symbol_latex_numbers'] = \
-                mul_symbol_table[self._settings['mul_symbol'] or 'dot']
-        except KeyError:
-            if (self._settings['mul_symbol'].strip() in
-                    ['', ' ', '\\', '\\,', '\\:', '\\;', '\\quad']):
-                self._settings['mul_symbol_latex_numbers'] = \
-                    mul_symbol_table['dot']
-            else:
-                self._settings['mul_symbol_latex_numbers'] = \
-                    self._settings['mul_symbol']
 
         self._delim_dict = {'(': ')', '[': ']'}
 
@@ -446,8 +435,10 @@ class LatexPrinter(Printer):
         str_real = mlib.to_str(expr._mpf_, dps, strip_zeros=strip, min_fixed=low, max_fixed=high)
 
         # Must always have a mul symbol (as 2.5 10^{20} just looks odd)
-        # thus we use the number separator
-        separator = self._settings['mul_symbol_latex_numbers']
+        separator = r" \times "
+
+        if self._settings['mul_symbol'] is not None:
+            separator = self._settings['mul_symbol_latex']
 
         if 'e' in str_real:
             (mant, exp) = str_real.split('e')
@@ -500,7 +491,6 @@ class LatexPrinter(Printer):
         from sympy.physics.units import Quantity
         from sympy.simplify import fraction
         separator = self._settings['mul_symbol_latex']
-        numbersep = self._settings['mul_symbol_latex_numbers']
 
         def convert(expr):
             if not expr.is_Mul:
@@ -528,10 +518,12 @@ class LatexPrinter(Printer):
                                                 last=(i == len(args) - 1)):
                         term_tex = r"\left(%s\right)" % term_tex
 
-                    if _between_two_numbers_p[0].search(last_term_tex) and \
-                            _between_two_numbers_p[1].match(term_tex):
-                        # between two numbers
-                        _tex += numbersep
+                    # between two digits, \times must always be used,
+                    # to avoid confusion
+                    if separator == " " and \
+                            re.search("[0-9][} ]*$", last_term_tex) and \
+                            re.match("[{ ]*[-+0-9]", term_tex):
+                        _tex += r" \times "
                     elif _tex:
                         _tex += separator
 
@@ -1615,7 +1607,7 @@ class LatexPrinter(Printer):
                 else:
                     mat_str = 'array'
 
-        out_str = r'\begin{%MATSTR%}%s\end{%MATSTR%}'
+        out_str = r'\begin{%MATSTR%}{}%s\end{%MATSTR%}'
         out_str = out_str.replace('%MATSTR%', mat_str)
         if mat_str == 'array':
             out_str = out_str.replace('%s', '{' + 'c'*expr.cols + '}%s')
@@ -2876,9 +2868,9 @@ def latex(expr, **settings):
     >>> print(latex(Matrix(2, 1, [x, y])))
     \left[\begin{matrix}x\\y\end{matrix}\right]
     >>> print(latex(Matrix(2, 1, [x, y]), mat_str = "array"))
-    \left[\begin{array}{c}x\\y\end{array}\right]
+    \left[\begin{array}x\\y\end{array}\right]
     >>> print(latex(Matrix(2, 1, [x, y]), mat_delim="("))
-    \left(\begin{matrix}x\\y\end{matrix}\right)
+    \left(\begin{smallmatrix}x\\y\end{smallmatrix}\right)
 
     Custom printing of symbols:
 
