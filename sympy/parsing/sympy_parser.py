@@ -402,31 +402,15 @@ def split_symbols_custom(predicate):
                     tok_type = result[-2][1]  # Symbol or Function
                     del result[-2:]  # Get rid of the call to Symbol
 
-                    i = 0
-                    while i < len(symbol):
-                        char = symbol[i]
-                        if char in local_dict or char in global_dict:
-                            result.extend([(NAME, "%s" % char)])
-                        elif char.isdigit():
-                            char = [char]
-                            for i in range(i + 1, len(symbol)):
-                                if not symbol[i].isdigit():
-                                  i -= 1
-                                  break
-                                char.append(symbol[i])
-                            char = ''.join(char)
-                            result.extend([(NAME, 'Number'), (OP, '('),
-                                           (NAME, "'%s'" % char), (OP, ')')])
-                        else:
-                            use = tok_type if i == len(symbol) else 'Symbol'
-                            result.extend([(NAME, use), (OP, '('),
-                                           (NAME, "'%s'" % char), (OP, ')')])
-                        i += 1
-
-                    # Set split_previous=True so will skip
-                    # the closing parenthesis of the original Symbol
+                    for char in symbol:
+                        result.extend([(NAME, "'%s'" % char), (OP, ')'),
+                                       (NAME, 'Symbol'), (OP, '(')])
+                    # Delete the last three tokens: get rid of the extraneous
+                    # Symbol( we just added, and also get rid of the last )
+                    # because the closing parenthesis of the original Symbol is
+                    # invalid now.
+                    del result[-3:]
                     split = False
-                    split_previous = True
                     continue
 
                 else:
