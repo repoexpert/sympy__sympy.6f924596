@@ -620,6 +620,28 @@ def tree_cse(exprs, symbols, opt_subs=None, order='canonical', ignore=()):
         else:
             reduced_e = e
         reduced_exprs.append(reduced_e)
+
+    #     R = [(x0, d + f), (x1, b + d)]
+    #     C = [e + x0 + x1, g + x0 + x1, a + c + d + f + g]
+    # but the args of C[-1] should not be `(a + c, d + f + g)`
+    nested = [[i for i in f.args if isinstance(i, f.func)] for f in exprs]
+    for i in range(len(exprs)):
+        F = reduced_exprs[i].func
+        if not (F is Mul or F is Add):
+            continue
+        nested = [a for a in exprs[i].args if isinstance(a, F)]
+        args = []
+        for a in reduced_exprs[i].args:
+            if isinstance(a, F):
+                for ai in a.args:
+                    if isinstance(ai, F) and ai not in nested:
+                        args.extend(ai.args)
+                    else:
+                        args.append(ai)
+            else:
+                args.append(a)
+        reduced_exprs[i] = F(*args)
+
     return replacements, reduced_exprs
 
 
