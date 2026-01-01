@@ -1155,9 +1155,6 @@ class asinh(InverseHyperbolicFunction):
         else:
             return self.func(arg)
 
-    def _eval_rewrite_as_log(self, x, **kwargs):
-        return log(x + sqrt(x**2 + 1))
-
     def inverse(self, argindex=1):
         """
         Returns the inverse of this function.
