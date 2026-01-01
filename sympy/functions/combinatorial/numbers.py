@@ -1150,21 +1150,12 @@ class catalan(Function):
 
     @classmethod
     def eval(cls, n):
-        from sympy import gamma
-        if (n.is_Integer and n.is_nonnegative) or \
-           (n.is_noninteger and n.is_negative):
-            return 4**n*gamma(n + S.Half)/(gamma(S.Half)*gamma(n + 2))
-
-        if (n.is_integer and n.is_negative):
-            if (n + 1).is_negative:
-                return S.Zero
-            if (n + 1).is_zero:
-                return Rational(-1, 2)
+        if n.is_Integer and n.is_nonnegative:
+            return 4**n*C.gamma(n + S.Half)/(C.gamma(S.Half)*C.gamma(n + 2))
 
     def fdiff(self, argindex=1):
-        from sympy import polygamma, log
         n = self.args[0]
-        return catalan(n)*(polygamma(0, n + S.Half) - polygamma(0, n + 2) + log(4))
+        return catalan(n)*(C.polygamma(0, n + Rational(1, 2)) - C.polygamma(0, n + 2) + C.log(4))
 
     def _eval_rewrite_as_binomial(self, n, **kwargs):
         return binomial(2*n, n)/(n + 1)
