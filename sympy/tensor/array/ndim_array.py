@@ -272,18 +272,32 @@ class NDimArray(Printable):
 
         return type(self)(map(f, Flatten(self)), self.shape)
 
-    def _sympystr(self, printer):
+    def __str__(self):
+        """Returns string, allows to use standard functions print() and str().
+
+        Examples
+        ========
+
+        >>> from sympy import MutableDenseNDimArray
+        >>> a = MutableDenseNDimArray.zeros(2, 2)
+        >>> a
+        [[0, 0], [0, 0]]
+
+        """
         def f(sh, shape_left, i, j):
             if len(shape_left) == 1:
-                return "["+", ".join([printer._print(self[self._get_tuple_index(e)]) for e in range(i, j)])+"]"
+                return "["+", ".join([str(self[self._get_tuple_index(e)]) for e in range(i, j)])+"]"
 
             sh //= shape_left[0]
             return "[" + ", ".join([f(sh, shape_left[1:], i+e*sh, i+(e+1)*sh) for e in range(shape_left[0])]) + "]" # + "\n"*len(shape_left)
 
         if self.rank() == 0:
-            return printer._print(self[()])
+            return self[()].__str__()
 
         return f(self._loop_size, self.shape, 0, self._loop_size)
+
+    def __repr__(self):
+        return self.__str__()
 
     def tolist(self):
         """
