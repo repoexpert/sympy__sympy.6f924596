@@ -174,11 +174,16 @@ class KroneckerDelta(Function):
             if (dsup - j < 0) == True:
                 return S.Zero
 
-        diff = i - j
-        if diff.is_zero:
+        if (i > j) is True:
+            return cls(j, i)
+
+        diff = Abs(i - j)
+        if diff == 0:
             return S.One
-        elif fuzzy_not(diff.is_zero):
+        elif diff.is_number:
             return S.Zero
+        elif i != 0 and diff.is_nonzero:
+            return cls(0, diff.args[0])
 
         if i.assumptions0.get("below_fermi") and \
                 j.assumptions0.get("above_fermi"):
