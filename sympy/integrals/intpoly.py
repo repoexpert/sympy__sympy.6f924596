@@ -61,9 +61,9 @@ def polytope_integrate(poly, expr=None, *, clockwise=False, max_degree=None):
     >>> polytope_integrate(polygon, polys, max_degree=3)
     {1: 1, x: 1/2, y: 1/2, x*y: 1/4, x*y**2: 1/6, x**2*y: 1/6}
     """
-    if clockwise:
+    if clockwise is True:
         if isinstance(poly, Polygon):
-            poly = Polygon(*point_sort(poly.vertices), evaluate=False)
+            poly = point_sort(poly)
         else:
             raise TypeError("clockwise=True works for only 2-Polytope"
                             "V-representation input")
@@ -1080,20 +1080,19 @@ def point_sort(poly, normal=None, clockwise=True):
     >>> point_sort([Point(0, 0), Point(1, 0), Point(1, 1)])
     [Point2D(1, 1), Point2D(1, 0), Point2D(0, 0)]
     """
-    pts = poly.vertices if isinstance(poly, Polygon) else poly
-    n = len(pts)
+    n = len(poly)
     if n < 2:
-        return list(pts)
+        return poly
 
-    order = S.One if clockwise else S.NegativeOne
-    dim = len(pts[0])
+    order = S(1) if clockwise else S(-1)
+    dim = len(poly[0])
     if dim == 2:
-        center = Point(sum(map(lambda vertex: vertex.x, pts)) / n,
-                        sum(map(lambda vertex: vertex.y, pts)) / n)
+        center = Point(sum(map(lambda vertex: vertex.x, poly)) / n,
+                       sum(map(lambda vertex: vertex.y, poly)) / n)
     else:
-        center = Point(sum(map(lambda vertex: vertex.x, pts)) / n,
-                        sum(map(lambda vertex: vertex.y, pts)) / n,
-                        sum(map(lambda vertex: vertex.z, pts)) / n)
+        center = Point(sum(map(lambda vertex: vertex.x, poly)) / n,
+                       sum(map(lambda vertex: vertex.y, poly)) / n,
+                       sum(map(lambda vertex: vertex.z, poly)) / n)
 
     def compare(a, b):
         if a.x - center.x >= S.Zero and b.x - center.x < S.Zero:
@@ -1126,7 +1125,9 @@ def point_sort(poly, normal=None, clockwise=True):
         elif dot_product > 0:
             return order
 
-    return sorted(pts, key=cmp_to_key(compare if dim==2 else compare3d))
+    if dim == 2:
+        return sorted(poly, key=cmp_to_key(compare))
+    return sorted(poly, key=cmp_to_key(compare3d))
 
 
 def norm(point):
