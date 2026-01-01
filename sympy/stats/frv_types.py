@@ -23,7 +23,7 @@ from sympy import (S, sympify, Rational, binomial, cacheit, Integer,
 from sympy import beta as beta_fn
 from sympy.stats.frv import (SingleFiniteDistribution,
                              SingleFinitePSpace)
-from sympy.stats.rv import _value_check, Density, is_random
+from sympy.stats.rv import _value_check, Density, RandomSymbol
 
 
 __all__ = ['FiniteRV',
@@ -545,15 +545,6 @@ def BetaBinomial(name, n, alpha, beta):
 
 class HypergeometricDistribution(SingleFiniteDistribution):
     _argnames = ('N', 'm', 'n')
-
-    @staticmethod
-    def check(n, N, m):
-        _value_check((N.is_integer, N.is_nonnegative),
-                     "'N' must be nonnegative integer. N = %s." % str(n))
-        _value_check((n.is_integer, n.is_nonnegative),
-                     "'n' must be nonnegative integer. n = %s." % str(n))
-        _value_check((m.is_integer, m.is_nonnegative),
-                     "'m' must be nonnegative integer. m = %s." % str(n))
 
     @property
     def is_symbolic(self):
