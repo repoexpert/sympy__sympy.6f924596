@@ -3,7 +3,7 @@ from typing import Tuple
 from sympy.core.add import Add
 from sympy.core.basic import sympify, cacheit
 from sympy.core.expr import Expr
-from sympy.core.function import Function, ArgumentIndexError, PoleError, expand_mul
+from sympy.core.function import Function, ArgumentIndexError, expand_mul
 from sympy.core.logic import fuzzy_not, fuzzy_or, FuzzyBool
 from sympy.core.numbers import igcdex, Rational, pi
 from sympy.core.relational import Ne
@@ -586,9 +586,6 @@ class cos(TrigonometricFunction):
             return sin(arg + S.Pi/2)
         elif isinstance(arg, SetExpr):
             return arg._eval_func(cls)
-
-        if arg.is_extended_real and arg.is_finite is False:
-            return AccumBounds(-1, 1)
 
         if arg.could_extract_minus_sign():
             return cls(-arg)
