@@ -970,7 +970,8 @@ class LatexPrinter(Printer):
         else:
             symbols = self._print(tuple(symbols))
 
-        tex = r"\left( %s \mapsto %s \right)" % (symbols, self._print(expr))
+        args = (symbols, self._print(expr))
+        tex = r"\Lambda {\left (%s \right )}" % ", ".join(args)
 
         return tex
 
