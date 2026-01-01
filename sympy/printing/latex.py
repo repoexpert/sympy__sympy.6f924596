@@ -633,25 +633,36 @@ class LatexPrinter(Printer):
                 and expr.exp.q != 1:
             base = self.parenthesize(expr.base, PRECEDENCE['Pow'])
             p, q = expr.exp.p, expr.exp.q
-            # issue #12886: add parentheses for superscripts raised to powers
+            #fixes issue #12886, adds parentheses before superscripts raised to powers
             if expr.base.is_Symbol:
                 base = self.parenthesize_super(base)
             if expr.base.is_Function:
                 return self._print(expr.base, exp="%s/%s" % (p, q))
             return r"%s^{%s/%s}" % (base, p, q)
-        elif expr.exp.is_Rational and expr.exp.is_negative and \
-                expr.base.is_commutative:
-            # special case for 1^(-x), issue 9216
-            if expr.base == 1:
-                return r"%s^{%s}" % (expr.base, expr.exp)
-            # things like 1/x
+        elif expr.exp.is_Rational and expr.exp.is_negative and expr.base.is_commutative:
+            # Things like 1/x
             return self._print_Mul(expr)
         else:
             if expr.base.is_Function:
                 return self._print(expr.base, exp=self._print(expr.exp))
             else:
+                if expr.is_commutative and expr.exp == -1:
+                    #solves issue 4129
+                    #As Mul always simplify 1/x to x**-1
+                    #The objective is achieved with this hack
+                    #first we get the latex for -1 * expr,
+                    #which is a Mul expression
+                    tex = self._print(S.NegativeOne * expr).strip()
+                    #the result comes with a minus and a space, so we remove
+                    if tex[:1] == "-":
+                        return tex[1:].strip()
                 tex = r"%s^{%s}"
-                return self._helper_print_standard_power(expr, tex)
+                #fixes issue #12886, adds parentheses before superscripts raised to powers
+                base = self.parenthesize(expr.base, PRECEDENCE['Pow'])
+                if '^' in base and expr.base.is_Symbol:
+                    base = r"\left(%s\right)" % base
+                exp = self._print(expr.exp)
+                return tex % (base, exp)
 
     def _helper_print_standard_power(self, expr, template):
         exp = self._print(expr.exp)
