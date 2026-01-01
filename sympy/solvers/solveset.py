@@ -29,10 +29,9 @@ from sympy.functions import (log, Abs, tan, cot, sin, cos, sec, csc, exp,
                              piecewise_fold, Piecewise)
 from sympy.functions.elementary.trigonometric import (TrigonometricFunction,
                                                       HyperbolicFunction)
-from sympy.functions.elementary.miscellaneous import real_root
-from sympy.logic.boolalg import And
+from sympy.functions.elementary.miscellaneous import real_root, Application
 from sympy.sets import (FiniteSet, EmptySet, imageset, Interval, Intersection,
-                        Union, ConditionSet, ImageSet, Complement, Contains)
+                        Union, ConditionSet, ImageSet, Complement)
 from sympy.sets.sets import Set, ProductSet
 from sympy.matrices import Matrix, MatrixBase
 from sympy.ntheory import totient
@@ -212,7 +211,11 @@ def _invert_real(f, g_ys, symbol):
                             symbol)
 
     if isinstance(f, Abs):
-        return _invert_abs(f.args[0], g_ys, symbol)
+        pos = Interval(0, S.Infinity)
+        neg = Interval(S.NegativeInfinity, 0)
+        return _invert_real(f.args[0],
+                    Union(imageset(Lambda(n, n), g_ys).intersect(pos),
+                          imageset(Lambda(n, -n), g_ys).intersect(neg)), symbol)
 
     if f.is_Add:
         # f = g + h
@@ -341,55 +344,6 @@ def _invert_complex(f, g_ys, symbol):
             return _invert_complex(f.args[0], exp_invs, symbol)
 
     return (f, g_ys)
-
-
-def _invert_abs(f, g_ys, symbol):
-    """Helper function for inverting absolute value functions.
-
-    Returns the complete result of inverting an absolute value
-    function along with the conditions which must also be satisfied.
-
-    If it is certain that all these conditions are met, a `FiniteSet`
-    of all possible solutions is returned. If any condition cannot be
-    satisfied, an `EmptySet` is returned. Otherwise, a `ConditionSet`
-    of the solutions, with all the required conditions specified, is
-    returned.
-
-    """
-    if not g_ys.is_FiniteSet:
-        # this could be used for FiniteSet, but the
-        # results are more compact if they aren't, e.g.
-        # ConditionSet(x, Contains(n, Interval(0, oo)), {-n, n}) vs
-        # Union(Intersection(Interval(0, oo), {n}), Intersection(Interval(-oo, 0), {-n}))
-        # for the solution of abs(x) - n
-        pos = Intersection(g_ys, Interval(0, S.Infinity))
-        parg = _invert_real(f, pos, symbol)
-        narg = _invert_real(-f, pos, symbol)
-        if parg[0] != narg[0]:
-            raise NotImplementedError
-        return parg[0], Union(narg[1], parg[1])
-
-    # check conditions: all these must be true. If any are unknown
-    # then return them as conditions which must be satisfied
-    unknown = []
-    for a in g_ys.args:
-        ok = a.is_nonnegative if a.is_Number else a.is_positive
-        if ok is None:
-            unknown.append(a)
-        elif not ok:
-            return symbol, S.EmptySet
-    if unknown:
-        conditions = And(*[Contains(i, Interval(0, oo))
-            for i in unknown])
-    else:
-        conditions = True
-    n = Dummy('n', real=True)
-    # this is slightly different than above: instead of solving
-    # +/-f on positive values, here we solve for f on +/- g_ys
-    g_x, values = _invert_real(f, Union(
-        imageset(Lambda(n, n), g_ys),
-        imageset(Lambda(n, -n), g_ys)), symbol)
-    return g_x, ConditionSet(g_x, conditions, values)
 
 
 def domain_check(f, symbol, p):
@@ -2707,9 +2661,10 @@ def linsolve(system, *symbols):
 
 def _return_conditionset(eqs, symbols):
         # return conditionset
-        eqs = (Eq(lhs, 0) for lhs in eqs)
         condition_set = ConditionSet(
-            Tuple(*symbols), And(*eqs), S.Complexes**len(symbols))
+            FiniteSet(*symbols),
+            FiniteSet(*eqs),
+            S.Complexes)
         return condition_set
 
 
@@ -3521,7 +3476,7 @@ def nonlinsolve(system, *symbols):
             return res
 
     else:
-        # If all the equations are not polynomial.
+        # If alll the equations are not polynomial.
         # Use `substitution` method for the system
         result = substitution(
             polys_expr + nonpolys, symbols, exclude=denominators)
