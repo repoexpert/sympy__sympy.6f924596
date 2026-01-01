@@ -517,12 +517,6 @@ class RisingFactorial(CombinatorialFunction):
     more information check "Concrete mathematics" by Graham, pp. 66
     or visit http://mathworld.wolfram.com/RisingFactorial.html page.
 
-    When `x` is a Poly instance of degree >= 1 with a single variable,
-    `rf(x,k) = x(y) \cdot x(y+1) \cdots x(y+k-1)`, where `y` is the
-    variable of `x`. This is as described in Peter Paule, "Greatest
-    Factorial Factorization and Symbolic Summation", Journal of
-    Symbolic Computation, vol. 20, pp. 235-268, 1995.
-
     Examples
     ========
 
@@ -534,8 +528,6 @@ class RisingFactorial(CombinatorialFunction):
     120
     >>> rf(x, 5) == x*(1 + x)*(2 + x)*(3 + x)*(4 + x)
     True
-    >>> rf(Poly(x**3, x), 2)
-    Poly(x**6 + 3*x**5 + 3*x**4 + x**3, x, domain='ZZ')
 
     Rewriting is complicated unless the relationship between
     the arguments is known, but rising factorial can
@@ -588,18 +580,8 @@ class RisingFactorial(CombinatorialFunction):
                         else:
                             return S.Infinity
                     else:
-                        if isinstance(x, Poly):
-                            gens = x.gens
-                            if len(gens)!= 1:
-                                raise ValueError("rf only defined for "
-                                            "polynomials on one generator")
-                            else:
-                                return reduce(lambda r, i:
-                                              r*(x.shift(i)),
-                                              range(0, int(k)), 1)
-                        else:
-                            return reduce(lambda r, i: r*(x + i),
-                                        range(0, int(k)), 1)
+                        return reduce(lambda r, i: r*(x + i),
+                                    range(0, int(k)), 1)
 
                 else:
                     if x is S.Infinity:
@@ -607,19 +589,9 @@ class RisingFactorial(CombinatorialFunction):
                     elif x is S.NegativeInfinity:
                         return S.Infinity
                     else:
-                        if isinstance(x, Poly):
-                            gens = x.gens
-                            if len(gens)!= 1:
-                                raise ValueError("rf only defined for "
-                                            "polynomials on one generator")
-                            else:
-                                return 1/reduce(lambda r, i:
-                                                r*(x.shift(-i)),
-                                                range(1, abs(int(k)) + 1), 1)
-                        else:
-                            return 1/reduce(lambda r, i:
-                                            r*(x - i),
-                                            range(1, abs(int(k)) + 1), 1)
+                        return 1/reduce(lambda r, i:
+                                        r*(x - i),
+                                        range(1, abs(int(k)) + 1), 1)
 
         if k.is_integer == False:
             if x.is_integer and x.is_negative:
@@ -681,12 +653,6 @@ class FallingFactorial(CombinatorialFunction):
     more information check "Concrete mathematics" by Graham, pp. 66
     or visit http://mathworld.wolfram.com/FallingFactorial.html page.
 
-    When `x` is a Poly instance of degree >= 1 with single variable,
-    `ff(x,k) = x(y) \cdot x(y-1) \cdots x(y-k+1)`, where `y` is the
-    variable of `x`. This is as described in Peter Paule, "Greatest
-    Factorial Factorization and Symbolic Summation", Journal of
-    Symbolic Computation, vol. 20, pp. 235-268, 1995.
-
     >>> from sympy import ff, Poly, Symbol
     >>> from sympy.abc import x
     >>> n = Symbol('n', integer=True)
@@ -697,8 +663,6 @@ class FallingFactorial(CombinatorialFunction):
     120
     >>> ff(x, 5) == x*(x - 1)*(x - 2)*(x - 3)*(x - 4)
     True
-    >>> ff(Poly(x**2, x), 2)
-    Poly(x**4 - 2*x**3 + x**2, x, domain='ZZ')
     >>> ff(n, n)
     factorial(n)
 
@@ -753,36 +717,16 @@ class FallingFactorial(CombinatorialFunction):
                         else:
                             return S.Infinity
                     else:
-                        if isinstance(x, Poly):
-                            gens = x.gens
-                            if len(gens)!= 1:
-                                raise ValueError("ff only defined for "
-                                            "polynomials on one generator")
-                            else:
-                                return reduce(lambda r, i:
-                                              r*(x.shift(-i)),
-                                              range(0, int(k)), 1)
-                        else:
-                            return reduce(lambda r, i: r*(x - i),
-                                          range(0, int(k)), 1)
+                        return reduce(lambda r, i: r*(x - i),
+                                      range(0, int(k)), 1)
                 else:
                     if x is S.Infinity:
                         return S.Infinity
                     elif x is S.NegativeInfinity:
                         return S.Infinity
                     else:
-                        if isinstance(x, Poly):
-                            gens = x.gens
-                            if len(gens)!= 1:
-                                raise ValueError("rf only defined for "
-                                            "polynomials on one generator")
-                            else:
-                                return 1/reduce(lambda r, i:
-                                                r*(x.shift(i)),
-                                                range(1, abs(int(k)) + 1), 1)
-                        else:
-                            return 1/reduce(lambda r, i: r*(x + i),
-                                            range(1, abs(int(k)) + 1), 1)
+                        return 1/reduce(lambda r, i: r*(x + i),
+                                        range(1, abs(int(k)) + 1), 1)
 
     def _eval_rewrite_as_gamma(self, x, k, piecewise=True, **kwargs):
         from sympy import gamma, Piecewise
