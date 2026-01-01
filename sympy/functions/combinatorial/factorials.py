@@ -50,6 +50,7 @@ class factorial(CombinatorialFunction):
        small arguments a precomputed look up table is used. However for bigger
        input algorithm Prime-Swing is used. It is the fastest algorithm
        known and computes `n!` via prime factorization of special class
+
        of numbers, called here the 'Swing Numbers'.
 
        Examples
@@ -245,7 +246,7 @@ class factorial(CombinatorialFunction):
             return Product(i, (i, 1, n))
 
     def _eval_is_integer(self):
-        if self.args[0].is_integer and self.args[0].is_nonnegative:
+        if self.args[0].is_integer:
             return True
 
     def _eval_is_positive(self):
