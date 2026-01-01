@@ -2,9 +2,7 @@ from operator import attrgetter
 from typing import Tuple, Type
 from collections import defaultdict
 
-from sympy.utilities.exceptions import SymPyDeprecationWarning
-
-from sympy.core.sympify import _sympify as _sympify_, sympify
+from sympy.core.sympify import _sympify, sympify
 from sympy.core.basic import Basic
 from sympy.core.cache import cacheit
 from sympy.core.compatibility import ordered
@@ -41,41 +39,24 @@ class AssocOp(Basic):
     # and keep it right here
     __slots__ = ('is_commutative',)  # type: Tuple[str, ...]
 
-    _args_type = None  # type: Type[Basic]
-
     @cacheit
-    def __new__(cls, *args, evaluate=None, _sympify=True):
+    def __new__(cls, *args, **options):
         from sympy import Order
+        args = list(map(_sympify, args))
+        args = [a for a in args if a is not cls.identity]
 
-        # Allow faster processing by passing ``_sympify=False``, if all arguments
-        # are already sympified.
-        if _sympify:
-            args = list(map(_sympify_, args))
+        # XXX: Maybe only Expr should be allowed here...
+        from sympy.core.relational import Relational
+        if any(isinstance(arg, Relational) for arg in args):
+            raise TypeError("Relational can not be used in %s" % cls.__name__)
 
-        # Disallow non-Expr args in Add/Mul
-        typ = cls._args_type
-        if typ is not None:
-            from sympy.core.relational import Relational
-            if any(isinstance(arg, Relational) for arg in args):
-                raise TypeError("Relational can not be used in %s" % cls.__name__)
-
-            # This should raise TypeError once deprecation period is over:
-            if not all(isinstance(arg, typ) for arg in args):
-                SymPyDeprecationWarning(
-                    feature="Add/Mul with non-Expr args",
-                    useinstead="Expr args",
-                    issue=19445,
-                    deprecated_since_version="1.7"
-                ).warn()
-
+        evaluate = options.get('evaluate')
         if evaluate is None:
             evaluate = global_parameters.evaluate
         if not evaluate:
             obj = cls._from_args(args)
             obj = cls._exec_constructor_postprocessors(obj)
             return obj
-
-        args = [a for a in args if a is not cls.identity]
 
         if len(args) == 0:
             return cls.identity
@@ -479,7 +460,7 @@ class LatticeOp(AssocOp):
     is_commutative = True
 
     def __new__(cls, *args, **options):
-        args = (_sympify_(arg) for arg in args)
+        args = (_sympify(arg) for arg in args)
 
         try:
             # /!\ args is a generator and _new_args_filter
@@ -620,7 +601,7 @@ class AssocOpDispatcher:
             Arguments which are operated
         """
         if _sympify:
-            args = tuple(map(_sympify_, args))
+            args = tuple(map(_sympify, args))
         handlers = frozenset(map(self._handlergetter, args))
 
         # no need to sympify again
