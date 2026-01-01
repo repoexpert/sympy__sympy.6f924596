@@ -434,19 +434,15 @@ class prettyForm(stringPict):
         """Make a pretty multiplication.
         Parentheses are needed around +, - and neg.
         """
-        quantity = {
-            'degree': "\N{DEGREE SIGN}"
-        }
-
         if len(others) == 0:
             return self # We aren't actually multiplying... So nothing to do here.
+
         args = self
         if args.binding > prettyForm.MUL:
             arg = stringPict(*args.parens())
         result = [args]
         for arg in others:
-            if arg.picture[0] not in quantity.values():
-                result.append(xsym('*'))
+            result.append(xsym('*'))
             #add parentheses for weak binders
             if arg.binding > prettyForm.MUL:
                 arg = stringPict(*arg.parens())

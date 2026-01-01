@@ -497,7 +497,6 @@ class LatexPrinter(Printer):
 
     def _print_Mul(self, expr):
         from sympy.core.power import Pow
-        from sympy.physics.units import Quantity
         from sympy.simplify import fraction
         separator = self._settings['mul_symbol_latex']
         numbersep = self._settings['mul_symbol_latex_numbers']
@@ -509,12 +508,7 @@ class LatexPrinter(Printer):
                 if self.order not in ('old', 'none'):
                     args = expr.as_ordered_factors()
                 else:
-                    args = list(expr.args)
-
-                # If quantities are present append them at the back
-                args = sorted(args, key=lambda x: isinstance(x, Quantity) or
-                              (isinstance(x, Pow) and
-                               isinstance(x.base, Quantity)))
+                    args = expr.args
 
                 return convert_args(args)
 

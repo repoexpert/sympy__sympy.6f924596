@@ -2695,13 +2695,6 @@ class PrettyPrinter(Printer):
             pform = prettyForm(*pform.left('Omega'))
         return pform
 
-    def _print_Quantity(self, e):
-        if e.name.name == 'degree':
-            pform = self._print("\N{DEGREE SIGN}")
-            return pform
-        else:
-            return self.emptyPrinter(e)
-
     def _print_AssignmentBase(self, e):
 
         op = prettyForm(' ' + xsym(e.op) + ' ')
