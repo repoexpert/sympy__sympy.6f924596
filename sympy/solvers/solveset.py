@@ -3265,7 +3265,6 @@ def _handle_positive_dimensional(polys, symbols, denominators):
         new_system, symbols, result, [],
         denominators)
     return result
-
 # end of def _handle_positive_dimensional()
 
 
@@ -3514,11 +3513,7 @@ def nonlinsolve(system, *symbols):
                 return result
 
         # positive dimensional system
-        res = _handle_positive_dimensional(polys, symbols, denominators)
-        if res is EmptySet and any(not p.domain.is_Exact for p in polys):
-            raise NotImplementedError("Equation not in exact domain. Try converting to rational")
-        else:
-            return res
+        return _handle_positive_dimensional(polys, symbols, denominators)
 
     else:
         # If all the equations are not polynomial.
