@@ -670,10 +670,7 @@ class PrettyPrinter(Printer):
         Lim = prettyForm('lim')
 
         LimArg = self._print(z)
-        if self._use_unicode:
-            LimArg = prettyForm(*LimArg.right('\N{BOX DRAWINGS LIGHT HORIZONTAL}\N{RIGHTWARDS ARROW}'))
-        else:
-            LimArg = prettyForm(*LimArg.right('->'))
+        LimArg = prettyForm(*LimArg.right('->'))
         LimArg = prettyForm(*LimArg.right(self._print(z0)))
 
         if str(dir) == '+-' or z0 in (S.Infinity, S.NegativeInfinity):
