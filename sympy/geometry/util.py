@@ -535,73 +535,36 @@ def farthest_points(*args):
     return set(rv)
 
 
-def idiff(eq, y, x, n=1):
-    """Return ``dy/dx`` assuming that ``eq == 0``.
-
-    Parameters
-    ==========
-
-    y : the dependent variable or a list of dependent variables (with y first)
-    x : the variable that the derivative is being taken with respect to
-    n : the order of the derivative (default is 1)
-
-    Examples
-    ========
+def idiff(eq, y, x, dep=None):
+    """Return dy/dx assuming that y and any other variables given in dep
+    depend on x.
 
     >>> from sympy.abc import x, y, a
     >>> from sympy.geometry.util import idiff
 
-    >>> circ = x**2 + y**2 - 4
-    >>> idiff(circ, y, x)
+    >>> idiff(x**2 + y**2 - 4, y, x)
     -x/y
-    >>> idiff(circ, y, x, 2).simplify()
-    -(x**2 + y**2)/y**3
-
-    Here, ``a`` is assumed to be independent of ``x``:
-
     >>> idiff(x + a + y, y, x)
     -1
-
-    Now the x-dependence of ``a`` is made explicit by listing ``a`` after
-    ``y`` in a list.
-
-    >>> idiff(x + a + y, [y, a], x)
+    >>> idiff(x + a + y, y, x, [a])
     -Derivative(a, x) - 1
 
     See Also
     ========
 
-    sympy.core.function.Derivative: represents unevaluated derivatives
-    sympy.core.function.diff: explicitly differentiates wrt symbols
+    sympy.core.function.Derivative
 
     """
-    if is_sequence(y):
-        dep = set(y)
-        y = y[0]
-    elif isinstance(y, Symbol):
-        dep = {y}
-    elif isinstance(y, Function):
-        pass
-    else:
-        raise ValueError("expecting x-dependent symbol(s) or function(s) but got: %s" % y)
+    if not dep:
+        dep = []
+    dep = set(dep)
+    dep.add(y)
 
-    f = {s: Function(s.name)(x) for s in eq.free_symbols
-        if s != x and s in dep}
-
-    if isinstance(y, Symbol):
-        dydx = Function(y.name)(x).diff(x)
-    else:
-        dydx = y.diff(x)
-
-    eq = eq.subs(f)
-    derivs = {}
-    for i in range(n):
-        yp = solve(eq.diff(x), dydx)[0].subs(derivs)
-        if i == n - 1:
-            return yp.subs([(v, k) for k, v in f.items()])
-        derivs[dydx] = yp
-        eq = dydx - yp
-        dydx = dydx.diff(x)
+    f = dict([(s, Function(
+        s.name)(x)) for s in eq.atoms(Symbol) if s != x and s in dep])
+    dydx = Function(y.name)(x).diff(x)
+    return solve(eq.subs(f).diff(x), dydx)[0].subs(
+        [(b, a) for a, b in f.items()])
 
 
 def intersection(*entities, pairwise=False, **kwargs):
