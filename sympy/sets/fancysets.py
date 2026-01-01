@@ -762,12 +762,6 @@ class Range(Set):
                 step = i.step or 1
                 ss = step*self.step
                 #---------------------
-                # handle infinite Range
-                #   i.e. Range(-oo, oo) or Range(oo, -oo, -1)
-                # --------------------
-                if self.start.is_infinite and self.stop.is_infinite:
-                    raise ValueError(infinite)
-                #---------------------
                 # handle infinite on right
                 #   e.g. Range(0, oo) or Range(0, -oo, -1)
                 # --------------------
