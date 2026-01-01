@@ -133,7 +133,7 @@ def qapply_Mul(e, **options):
     args = list(e.args)
 
     # If we only have 0 or 1 args, we have nothing to do and return.
-    if len(args) <= 1 or not isinstance(e, Mul):
+    if len(args) <= 1:
         return e
     rhs = args.pop()
     lhs = args.pop()
@@ -191,12 +191,8 @@ def qapply_Mul(e, **options):
     if result == 0:
         return S.Zero
     elif result is None:
-        if len(args) == 0:
-            # We had two args to begin with so args=[].
-            return e
-        else:
-            return qapply_Mul(e.func(*(args + [lhs])), **options)*rhs
+        return qapply_Mul(e._new_rawargs(*(args+[lhs])), **options)*rhs
     elif isinstance(result, InnerProduct):
-        return result*qapply_Mul(e.func(*args), **options)
+        return result*qapply_Mul(e._new_rawargs(*args), **options)
     else:  # result is a scalar times a Mul, Add or TensorProduct
-        return qapply(e.func(*args)*result, **options)
+        return qapply(e._new_rawargs(*args)*result, **options)
