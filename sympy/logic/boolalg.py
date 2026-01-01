@@ -678,21 +678,20 @@ class And(LatticeOp, BooleanFunction):
 
     @classmethod
     def _new_args_filter(cls, args):
-        args = BooleanFunction.binary_check_and_simplify(*args)
-        args = LatticeOp._new_args_filter(args, And)
         newargs = []
-        rel = set()
-        for x in ordered(args):
+        rel = []
+        args = BooleanFunction.binary_check_and_simplify(*args)
+        for x in reversed(args):
             if x.is_Relational:
                 c = x.canonical
                 if c in rel:
                     continue
-                elif c.negated.canonical in rel:
+                nc = c.negated.canonical
+                if any(r == nc for r in rel):
                     return [S.false]
-                else:
-                    rel.add(c)
+                rel.append(c)
             newargs.append(x)
-        return newargs
+        return LatticeOp._new_args_filter(newargs, And)
 
     def _eval_subs(self, old, new):
         args = []
