@@ -1200,6 +1200,7 @@ def _discrete_log_pollard_rho(n, a, b, order=None, retries=10, rseed=None):
 
     if order is None:
         order = n_order(b, n)
+
     prng = Random()
     if rseed is not None:
         prng.seed(rseed)
@@ -1262,13 +1263,10 @@ def _discrete_log_pollard_rho(n, a, b, order=None, retries=10, rseed=None):
 
             if xa == xb:
                 r = (ba - bb) % order
-                try:
-                    e = mod_inverse(r, order) * (ab - aa) % order
-                    if (pow(b, e, n) - a) % n == 0:
-                        return e
-                except ValueError:
-                    pass
+                if r != 0:
+                    return mod_inverse(r, order) * (ab - aa) % order
                 break
+
     raise ValueError("Pollard's Rho failed to find logarithm")
 
 
