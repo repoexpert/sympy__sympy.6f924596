@@ -4,6 +4,7 @@ Handlers for predicates related to set membership: integer, rational, etc.
 
 from sympy.assumptions import Q, ask
 from sympy.assumptions.handlers import CommonHandler, test_closed_group
+from sympy.functions.elementary.miscellaneous import round
 from sympy.core.numbers import pi
 from sympy.core.logic import fuzzy_bool
 from sympy.functions.elementary.exponential import exp, log
@@ -24,7 +25,7 @@ class AskIntegerHandler(CommonHandler):
     def _number(expr, assumptions):
         # helper method
         try:
-            i = int(expr.round())
+            i = int(round(expr))
             if not (expr - i).equals(0):
                 raise TypeError
             return True

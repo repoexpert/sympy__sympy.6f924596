@@ -10,7 +10,6 @@ from .decorators import call_highest_priority, sympify_method_args, sympify_retu
 from .cache import cacheit
 from .compatibility import as_int, default_sort_key
 from sympy.utilities.misc import func_name
-from mpmath.libmp import mpf_log, prec_to_dps
 
 from collections import defaultdict
 
@@ -317,11 +316,10 @@ class Expr(Basic, EvalfMixin):
         # (regardless of how much extra work we do to calculate extra decimal
         # places) we need to test whether we are off by one.
         from sympy import Dummy
+        from sympy import round
         if not self.is_number:
             raise TypeError("can't convert symbols to int")
-        r = self.round(2)
-        if not r.is_Number:
-            raise TypeError("can't convert complex to int")
+        r = round(self, 1)
         if r in (S.NaN, S.Infinity, S.NegativeInfinity):
             raise TypeError("can't convert %s to int" % r)
         i = int(r)
@@ -3699,156 +3697,6 @@ class Expr(Basic, EvalfMixin):
             return mod_inverse(self, g)
         return invert(self, g, *gens, **args)
 
-    def round(self, n=None):
-        """Return x rounded to the given decimal place.
-
-        If a complex number would results, apply round to the real
-        and imaginary components of the number.
-
-        Examples
-        ========
-
-        >>> from sympy import pi, E, I, S, Number
-        >>> pi.round()
-        3
-        >>> pi.round(2)
-        3.14
-        >>> (2*pi + E*I).round()
-        6 + 3*I
-
-        The round method has a chopping effect:
-
-        >>> (2*pi + I/10).round()
-        6
-        >>> (pi/10 + 2*I).round()
-        2*I
-        >>> (pi/10 + E*I).round(2)
-        0.31 + 2.72*I
-
-        Notes
-        =====
-
-        The Python ``round`` function uses the SymPy ``round`` method so it
-        will always return a SymPy number (not a Python float or int):
-
-        >>> isinstance(round(S(123), -2), Number)
-        True
-        """
-        from sympy.core.numbers import Float
-
-        x = self
-
-        if not x.is_number:
-            raise TypeError("can't round symbolic expression")
-        if not x.is_Atom:
-            if not pure_complex(x.n(2), or_real=True):
-                raise TypeError(
-                    'Expected a number but got %s:' % func_name(x))
-        elif x in (S.NaN, S.Infinity, S.NegativeInfinity, S.ComplexInfinity):
-            return x
-        if not x.is_extended_real:
-            r, i = x.as_real_imag()
-            return r.round(n) + S.ImaginaryUnit*i.round(n)
-        if not x:
-            return S.Zero if n is None else x
-
-        p = as_int(n or 0)
-
-        if x.is_Integer:
-            return Integer(round(int(x), p))
-
-        digits_to_decimal = _mag(x)  # _mag(12) = 2, _mag(.012) = -1
-        allow = digits_to_decimal + p
-        precs = [f._prec for f in x.atoms(Float)]
-        dps = prec_to_dps(max(precs)) if precs else None
-        if dps is None:
-            # assume everything is exact so use the Python
-            # float default or whatever was requested
-            dps = max(15, allow)
-        else:
-            allow = min(allow, dps)
-        # this will shift all digits to right of decimal
-        # and give us dps to work with as an int
-        shift = -digits_to_decimal + dps
-        extra = 1  # how far we look past known digits
-        # NOTE
-        # mpmath will calculate the binary representation to
-        # an arbitrary number of digits but we must base our
-        # answer on a finite number of those digits, e.g.
-        # .575 2589569785738035/2**52 in binary.
-        # mpmath shows us that the first 18 digits are
-        #     >>> Float(.575).n(18)
-        #     0.574999999999999956
-        # The default precision is 15 digits and if we ask
-        # for 15 we get
-        #     >>> Float(.575).n(15)
-        #     0.575000000000000
-        # mpmath handles rounding at the 15th digit. But we
-        # need to be careful since the user might be asking
-        # for rounding at the last digit and our semantics
-        # are to round toward the even final digit when there
-        # is a tie. So the extra digit will be used to make
-        # that decision. In this case, the value is the same
-        # to 15 digits:
-        #     >>> Float(.575).n(16)
-        #     0.5750000000000000
-        # Now converting this to the 15 known digits gives
-        #     575000000000000.0
-        # which rounds to integer
-        #    5750000000000000
-        # And now we can round to the desired digt, e.g. at
-        # the second from the left and we get
-        #    5800000000000000
-        # and rescaling that gives
-        #    0.58
-        # as the final result.
-        # If the value is made slightly less than 0.575 we might
-        # still obtain the same value:
-        #    >>> Float(.575-1e-16).n(16)*10**15
-        #    574999999999999.8
-        # What 15 digits best represents the known digits (which are
-        # to the left of the decimal? 5750000000000000, the same as
-        # before. The only way we will round down (in this case) is
-        # if we declared that we had more than 15 digits of precision.
-        # For example, if we use 16 digits of precision, the integer
-        # we deal with is
-        #    >>> Float(.575-1e-16).n(17)*10**16
-        #    5749999999999998.4
-        # and this now rounds to 5749999999999998 and (if we round to
-        # the 2nd digit from the left) we get 5700000000000000.
-        #
-        xf = x.n(dps + extra)*Pow(10, shift)
-        xi = Integer(xf)
-        # use the last digit to select the value of xi
-        # nearest to x before rounding at the desired digit
-        sign = 1 if x > 0 else -1
-        dif2 = sign*(xf - xi).n(extra)
-        if dif2 < 0:
-            raise NotImplementedError(
-                'not expecting int(x) to round away from 0')
-        if dif2 > .5:
-            xi += sign  # round away from 0
-        elif dif2 == .5:
-            xi += sign if xi%2 else -sign  # round toward even
-        # shift p to the new position
-        ip = p - shift
-        # let Python handle the int rounding then rescale
-        xr = round(xi.p, ip)
-        # restore scale
-        rv = Rational(xr, Pow(10, shift))
-        # return Float or Integer
-        if rv.is_Integer:
-            if n is None:  # the single-arg case
-                return rv
-            # use str or else it won't be a float
-            return Float(str(rv), dps)  # keep same precision
-        else:
-            if not allow and rv > self:
-                allow += 1
-            return Float(rv, allow)
-
-    __round__ = round
-
     def _eval_derivative_matrix_lines(self, x):
         from sympy.matrices.expressions.matexpr import _LeftRightArgs
         return [_LeftRightArgs([S.One, S.One], higher=self._eval_derivative(x))]
@@ -4049,4 +3897,4 @@ from .power import Pow
 from .function import Function, _derivative_dispatch
 from .mod import Mod
 from .exprtools import factor_terms
-from .numbers import Integer, Rational
+from .numbers import Integer

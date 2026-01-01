@@ -5,6 +5,8 @@ Handlers for keys related to number theory: prime, even, odd, etc.
 from sympy.assumptions import Q, ask
 from sympy.assumptions.handlers import CommonHandler
 from sympy.ntheory import isprime
+from sympy.ntheory.residue_ntheory import int_tested
+from sympy.functions.elementary.miscellaneous import round
 from sympy.core import S, Float
 
 
@@ -29,7 +31,7 @@ class AskPrimeHandler(CommonHandler):
         # helper method
         exact = not expr.atoms(Float)
         try:
-            i = int(expr.round())
+            i = int(round(expr))
             if (expr - i).equals(0) is False:
                 raise TypeError
         except TypeError:
@@ -117,7 +119,7 @@ class AskEvenHandler(CommonHandler):
     def _number(expr, assumptions):
         # helper method
         try:
-            i = int(expr.round())
+            i = int(round(expr))
             if not (expr - i).equals(0):
                 raise TypeError
         except TypeError:
