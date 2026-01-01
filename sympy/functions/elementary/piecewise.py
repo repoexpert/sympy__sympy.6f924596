@@ -17,11 +17,7 @@ class ExprCondPair(Tuple):
 
     def __new__(cls, expr, cond):
         expr = as_Basic(expr)
-        if cond == True:
-            return Tuple.__new__(cls, expr, true)
-        elif cond == False:
-            return Tuple.__new__(cls, expr, false)
-        elif isinstance(cond, Basic) and cond.has(Piecewise):
+        if isinstance(cond, Basic) and cond.has(Piecewise):
             cond = piecewise_fold(cond)
             if isinstance(cond, Piecewise):
                 cond = cond.rewrite(ITE)
