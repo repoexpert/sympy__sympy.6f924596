@@ -1570,6 +1570,4 @@ def N(x, n=15, **options):
     1.291
 
     """
-    # by using rational=True, any evaluation of a string
-    # will be done using exact values for the Floats
-    return sympify(x, rational=True).evalf(n, **options)
+    return sympify(x).evalf(n, **options)

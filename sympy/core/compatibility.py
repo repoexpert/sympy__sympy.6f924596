@@ -31,7 +31,7 @@ Moved modules:
     * `reduce()`
     * `StringIO()`
     * `cStringIO()` (same as `StingIO()` in Python 3)
-    * Python 2 `__builtin__`, access with Python 3 name, `builtins`
+    * Python 2 `__builtins__`, access with Python 3 name, `builtins`
 
 exec:
     * Use `exec_()`, with parameters `exec_(code, globs=None, locs=None)`

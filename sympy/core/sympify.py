@@ -67,7 +67,7 @@ def _is_numpy_instance(a):
 
 def _convert_numpy_types(a, **sympify_args):
     """
-    Converts a numpy datatype input to an appropriate SymPy type.
+    Converts a numpy datatype input to an appropriate sympy type.
     """
     import numpy as np
     if not isinstance(a, np.floating):
@@ -264,25 +264,6 @@ def sympify(a, locals=None, convert_xor=True, strict=False, rational=False,
     Notes
     =====
 
-    The keywords ``rational`` and ``convert_xor`` are only used
-    when the input is a string.
-
-    convert_xor
-    -----------
-
-    >>> sympify('x^y',convert_xor=True)
-    x**y
-    >>> sympify('x^y',convert_xor=False)
-    x ^ y
-
-    rational
-    --------
-
-    >>> sympify('0.1',rational=False)
-    0.1
-    >>> sympify('0.1',rational=True)
-    1/10
-
     Sometimes autosimplification during sympification results in expressions
     that are very different in structure than what was entered. Until such
     autosimplification is no longer done, the ``kernS`` function might be of
@@ -303,11 +284,11 @@ def sympify(a, locals=None, convert_xor=True, strict=False, rational=False,
     ==========
 
     a :
-        - any object defined in SymPy
+        - any object defined in sympy
         - standard numeric python types: int, long, float, Decimal
         - strings (like "0.09", "2e-19" or 'sin(x)')
         - booleans, including ``None`` (will leave ``None`` unchanged)
-        - dict, lists, sets or tuples containing any of the above
+        - lists, sets or tuples containing any of the above
 
     convert_xor : boolean, optional
         If true, treats XOR as exponentiation.

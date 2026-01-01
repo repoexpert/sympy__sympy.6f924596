@@ -306,9 +306,6 @@ class Dict(Basic):
         return tuple(sorted(self.args, key=default_sort_key))
 
 
-# this handles dict, defaultdict, OrderedDict
-converter[dict] = lambda d: Dict(*d.items())
-
 class OrderedSet(MutableSet):
     def __init__(self, iterable=None):
         if iterable:

@@ -154,10 +154,7 @@ class Indexed(Expr):
             base = IndexedBase(base)
         elif not hasattr(base, '__getitem__') and not isinstance(base, IndexedBase):
             raise TypeError(filldedent("""
-                The base can only be replaced with a string, Symbol,
-                IndexedBase or an object with a method for getting
-                items (i.e. an object with a `__getitem__` method).
-                """))
+                Indexed expects string, Symbol, or IndexedBase as base."""))
         args = list(map(sympify, args))
         if isinstance(base, (NDimArray, Iterable, Tuple, MatrixBase)) and all([i.is_number for i in args]):
             if len(args) == 1:
