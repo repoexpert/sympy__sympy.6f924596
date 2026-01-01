@@ -1526,20 +1526,11 @@ class Mul(Expr, AssocOp):
             return True
 
     def _eval_subs(self, old, new):
-        from sympy.functions.elementary.complexes import sign
-        from sympy.ntheory.factor_ import multiplicity
-        from sympy.simplify.powsimp import powdenest
-        from sympy.simplify.radsimp import fraction
-
         if not old.is_Mul:
             return None
 
-        # try keep replacement literal so -2*x doesn't replace 4*x
-        if old.args[0].is_Number and old.args[0] < 0:
-            if self.args[0].is_Number:
-                if self.args[0] < 0:
-                    return self._subs(-old, -new)
-                return None
+        from sympy import sign
+        from sympy.simplify.simplify import powdenest, fraction
 
         def base_exp(a):
             # if I and -1 are in a Mul, they get both end up with
@@ -1606,18 +1597,17 @@ class Mul(Expr, AssocOp):
 
         # handle the leading coefficient and use it to decide if anything
         # should even be started; we always know where to find the Rational
-        # so it's a quick test
+        # so it's a quick test; the result here is used after self and old
+        # are broken up into factors
 
         co_self = self2.args[0]
         co_old = old.args[0]
-        co_xmul = None
         if co_old.is_Rational and co_self.is_Rational:
-            # if coeffs are the same there will be no updating to do
-            # below after breakup() step; so skip (and keep co_xmul=None)
-            if co_old != co_self:
-                co_xmul = co_self.extract_multiplicatively(co_old)
+            co_xmul = co_self.extract_multiplicatively(co_old)
         elif co_old.is_Rational:
             return rv
+        else:
+            co_xmul = None
 
         # break self and old into factors
 
@@ -1625,20 +1615,19 @@ class Mul(Expr, AssocOp):
         (old_c, old_nc) = breakup(old)
 
         # update the coefficients if we had an extraction
-        # e.g. if co_self were 2*(3/35*x)**2 and co_old = 3/5
-        # then co_self in c is replaced by (3/5)**2 and co_residual
-        # is 2*(1/7)**2
 
-        if co_xmul and co_xmul.is_Rational and abs(co_old) != 1:
-            mult = S(multiplicity(abs(co_old), co_self))
-            c.pop(co_self)
-            if co_old in c:
-                c[co_old] += mult
-            else:
-                c[co_old] = mult
-            co_residual = co_self/co_old**mult
-        else:
-            co_residual = 1
+        if co_xmul and co_xmul.is_Rational:
+            c[co_self] -= 1
+            if not c[co_self]:
+                c.pop(co_self)
+            old_c[co_old] -= 1
+            if not old_c[co_old]:
+                old_c.pop(co_old)
+            # co_xmul shouldn't be there already...unless there was
+            # an unevaluated Mul; so just to be safe, treat it like the others
+            c[co_xmul] += 1
+            if not c[co_xmul]:
+                c.pop(co_xmul)
 
         # do quick tests to see if we can't succeed
 
@@ -1787,9 +1776,9 @@ class Mul(Expr, AssocOp):
             # rest of this routine
 
             margs = [Pow(new, cdid)] + margs
-        return co_residual*self2.func(*margs)*self2.func(*nc)
+        return Mul(*margs)*Mul(*nc)
 
-    def _eval_nseries(self, x, n, logx, cdir=0):
+    def _eval_nseries(self, x, n, logx):
         from sympy import degree, Mul, Order, ceiling, powsimp, PolynomialError
         from itertools import product
 
@@ -1821,7 +1810,7 @@ class Mul(Expr, AssocOp):
             facs = []
             for t, m in ords:
                 n1 = ceiling(n - n0 + m)
-                s = t.nseries(x, n=n1, logx=logx, cdir=cdir)
+                s = t.nseries(x, n=n1, logx=logx)
                 ns = s.getn()
                 if ns is not None:
                     if ns < n1:  # less than expected
@@ -1829,7 +1818,7 @@ class Mul(Expr, AssocOp):
                 facs.append(s.removeO())
 
         except (ValueError, NotImplementedError, TypeError, AttributeError):
-            facs = [t.nseries(x, n=n, logx=logx, cdir=cdir) for t in self.args]
+            facs = [t.nseries(x, n=n, logx=logx) for t in self.args]
             res = powsimp(self.func(*facs).expand(), combine='exp', deep=True)
             if res.has(Order):
                 res += Order(x**n, x)
