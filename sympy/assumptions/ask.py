@@ -1347,7 +1347,7 @@ def ask(proposition, assumptions=True, context=global_assumptions):
     False
     >>> ask(Q.even(x*y), Q.even(x) & Q.integer(y))
     True
-    >>> ask(Q.prime(4*x), Q.integer(x))
+    >>> ask(Q.prime(x*y), Q.integer(x) &  Q.integer(y))
     False
 
     **Remarks**
