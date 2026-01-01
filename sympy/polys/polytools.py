@@ -844,12 +844,6 @@ class Poly(Basic):
         >>> Poly(x**3 + 2*x + 3, x).coeffs()
         [1, 2, 3]
 
-        See Also
-        ========
-        all_coeffs
-        coeff_monomial
-        nth
-
         """
         return [f.rep.dom.to_sympy(c) for c in f.rep.coeffs(order=order)]
 
@@ -866,10 +860,6 @@ class Poly(Basic):
         >>> Poly(x**2 + 2*x*y**2 + x*y + 3*y, x, y).monoms()
         [(2, 0), (1, 2), (1, 1), (0, 1)]
 
-        See Also
-        ========
-        all_monoms
-
         """
         return f.rep.monoms(order=order)
 
@@ -885,10 +875,6 @@ class Poly(Basic):
 
         >>> Poly(x**2 + 2*x*y**2 + x*y + 3*y, x, y).terms()
         [((2, 0), 1), ((1, 2), 2), ((1, 1), 1), ((0, 1), 3)]
-
-        See Also
-        ========
-        all_terms
 
         """
         return [(m, f.rep.dom.to_sympy(c)) for m, c in f.rep.terms(order=order)]
@@ -921,10 +907,6 @@ class Poly(Basic):
 
         >>> Poly(x**3 + 2*x - 1, x).all_monoms()
         [(3,), (2,), (1,), (0,)]
-
-        See Also
-        ========
-        all_terms
 
         """
         return f.rep.all_monoms()
@@ -1026,7 +1008,7 @@ class Poly(Basic):
 
     def as_expr(f, *gens):
         """
-        Convert a Poly instance to an Expr instance.
+        Convert a polynomial an expression.
 
         Examples
         ========
@@ -2017,66 +1999,20 @@ class Poly(Basic):
         else:  # pragma: no cover
             raise OperationNotSupported(f, 'EC')
 
-    def coeff_monomial(f, monom):
-        """
-        Returns the coefficient of ``monom`` in ``f`` if there, else None.
-
-        Examples
-        ========
-
-        >>> from sympy import Poly, exp
-        >>> from sympy.abc import x, y
-
-        >>> p = Poly(24*x*y*exp(8) + 23*x, x, y)
-
-        >>> p.coeff_monomial(x)
-        23
-        >>> p.coeff_monomial(y)
-        0
-        >>> p.coeff_monomial(x*y)
-        24*exp(8)
-
-        Note that ``Expr.coeff()`` behaves differently, collecting terms
-        if possible; the Poly must be converted to an Expr to use that
-        method, however:
-
-        >>> p.as_expr().coeff(x)
-        24*y*exp(8) + 23
-        >>> p.as_expr().coeff(y)
-        24*x*exp(8)
-        >>> p.as_expr().coeff(x*y)
-        24*exp(8)
-
-        See Also
-        ========
-        nth: more efficient query using exponents of the monomial's generators
-
-        """
-        return f.nth(*Monomial(monom, f.gens).exponents)
-
     def nth(f, *N):
         """
-        Returns the ``n``-th coefficient of ``f`` where ``N`` are the
-        exponents of the generators in the term of interest.
+        Returns the ``n``-th coefficient of ``f``.
 
         Examples
         ========
 
-        >>> from sympy import Poly, sqrt
+        >>> from sympy import Poly
         >>> from sympy.abc import x, y
 
         >>> Poly(x**3 + 2*x**2 + 3*x, x).nth(2)
         2
         >>> Poly(x**3 + 2*x*y**2 + y**2, x, y).nth(1, 2)
         2
-        >>> Poly(4*sqrt(x)*y)
-        Poly(4*y*(sqrt(x)), y, sqrt(x), domain='ZZ')
-        >>> _.nth(1, 1)
-        4
-
-        See Also
-        ========
-        coeff_monomial
 
         """
         if hasattr(f.rep, 'nth'):
@@ -2087,18 +2023,6 @@ class Poly(Basic):
             raise OperationNotSupported(f, 'nth')
 
         return f.rep.dom.to_sympy(result)
-
-    def coeff(f, x, n=1, right=False):
-        # the semantics of coeff_monomial and Expr.coeff are different;
-        # if someone is working with a Poly, they should be aware of the
-        # differences and chose the method best suited for the query.
-        # Alternatively, a pure-polys method could be written here but
-        # at this time the ``right`` keyword would be ignored because Poly
-        # doesn't work with non-commutatives.
-        raise NotImplementedError(
-            'Either convert to Expr with `as_expr` method '
-            'to use Expr\'s coeff method or else use the '
-            '`coeff_monomial` method of Polys.')
 
     def LM(f, order=None):
         """
