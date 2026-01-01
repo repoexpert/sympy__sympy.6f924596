@@ -366,7 +366,7 @@ class LatexPrinter(Printer):
     _print_BooleanFalse = _print_bool
 
     def _print_NoneType(self, e):
-        return r"\text{%s}" % e
+        return r"\mathrm{%s}" % e
 
     def _print_Add(self, expr, order=None):
         terms = self._as_ordered_terms(expr, order=order)
@@ -1667,26 +1667,34 @@ class LatexPrinter(Printer):
         else:
             return r"%s^{\dagger}" % self._print(mat)
 
-    def _print_MatMul(self, expr):
-        from sympy import MatMul, Mul
-
-        parens = lambda x: self.parenthesize(x, precedence_traditional(expr),
-                                             False)
-
-        args = expr.args
-        if isinstance(args[0], Mul):
-            args = args[0].as_ordered_factors() + list(args[1:])
-        else:
-            args = list(args)
-
-        if isinstance(expr, MatMul) and _coeff_isneg(expr):
-            if args[0] == -1:
-                args = args[1:]
+    def _print_MatAdd(self, expr):
+        terms = [self._print(t) for t in expr.args]
+        l = []
+        for t in terms:
+            if t.startswith('-'):
+                sign = "-"
+                t = t[1:]
             else:
-                args[0] = -args[0]
-            return '- ' + ' '.join(map(parens, args))
+                sign = "+"
+            l.extend([sign, t])
+        sign = l.pop(0)
+        if sign == '+':
+            sign = ""
+        return sign + ' '.join(l)
+
+    def _print_MatMul(self, expr):
+        from sympy import Add, MatAdd, HadamardProduct, MatMul, Mul
+
+        def parens(x):
+            if isinstance(x, (Add, MatAdd, HadamardProduct)):
+                return r"\left(%s\right)" % self._print(x)
+            return self._print(x)
+
+        if isinstance(expr, MatMul) and expr.args[0].is_Number and expr.args[0]<0:
+            expr = Mul(-1*expr.args[0], MatMul(*expr.args[1:]))
+            return '-' + ' '.join(map(parens, expr.args))
         else:
-            return ' '.join(map(parens, args))
+            return ' '.join(map(parens, expr.args))
 
     def _print_Mod(self, expr, exp=None):
         if exp is not None:

@@ -43,7 +43,7 @@ class BlockMatrix(MatrixExpr):
     Matrix([[I, Z]])
 
     >>> print(block_collapse(C*B))
-    Matrix([[X, Z + Z*Y]])
+    Matrix([[X, Z*Y + Z]])
 
     Some matrices might be comprised of rows of blocks with
     the matrices in each row having the same height and the
@@ -694,7 +694,7 @@ def block_collapse(expr):
     Matrix([[I, Z]])
 
     >>> print(block_collapse(C*B))
-    Matrix([[X, Z + Z*Y]])
+    Matrix([[X, Z*Y + Z]])
     """
     from sympy.strategies.util import expr_fns
 
