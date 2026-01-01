@@ -1629,16 +1629,10 @@ class Mul(Expr, AssocOp):
         # then co_self in c is replaced by (3/5)**2 and co_residual
         # is 2*(1/7)**2
 
-        if co_xmul and co_xmul.is_Rational and abs(co_old) != 1:
-            mult = S(multiplicity(abs(co_old), co_self))
+        if co_xmul and co_xmul.is_Rational:
             c.pop(co_self)
-            if co_old in c:
-                c[co_old] += mult
-            else:
-                c[co_old] = mult
-            co_residual = co_self/co_old**mult
-        else:
-            co_residual = 1
+            c[co_xmul] = S.One
+            old_c.pop(co_old)
 
         # do quick tests to see if we can't succeed
 
