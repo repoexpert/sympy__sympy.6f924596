@@ -221,6 +221,8 @@ class Vector(Printable, EvalfMixin):
     def _latex(self, printer):
         """Latex Printing method. """
 
+        from sympy.physics.vector.printing import VectorLatexPrinter
+
         ar = self.args  # just to shorten things
         if len(ar) == 0:
             return str(0)
@@ -236,7 +238,7 @@ class Vector(Printable, EvalfMixin):
                 elif ar[i][0][j] != 0:
                     # If the coefficient of the basis vector is not 1 or -1;
                     # also, we might wrap it in parentheses, for readability.
-                    arg_str = printer._print(ar[i][0][j])
+                    arg_str = VectorLatexPrinter().doprint(ar[i][0][j])
                     if isinstance(ar[i][0][j], Add):
                         arg_str = "(%s)" % arg_str
                     if arg_str[0] == '-':
@@ -262,23 +264,24 @@ class Vector(Printable, EvalfMixin):
             def render(self, *args, **kwargs):
                 ar = e.args  # just to shorten things
                 if len(ar) == 0:
-                    return str(0)
+                    return unicode(0)
+                vp = printer
                 pforms = []  # output list, to be concatenated to a string
                 for i, v in enumerate(ar):
                     for j in 0, 1, 2:
                         # if the coef of the basis vector is 1, we skip the 1
                         if ar[i][0][j] == 1:
-                            pform = printer._print(ar[i][1].pretty_vecs[j])
+                            pform = vp._print(ar[i][1].pretty_vecs[j])
                         # if the coef of the basis vector is -1, we skip the 1
                         elif ar[i][0][j] == -1:
-                            pform = printer._print(ar[i][1].pretty_vecs[j])
+                            pform = vp._print(ar[i][1].pretty_vecs[j])
                             pform = prettyForm(*pform.left(" - "))
                             bin = prettyForm.NEG
                             pform = prettyForm(binding=bin, *pform)
                         elif ar[i][0][j] != 0:
                             # If the basis vector coeff is not 1 or -1,
                             # we might wrap it in parentheses, for readability.
-                            pform = printer._print(ar[i][0][j])
+                            pform = vp._print(ar[i][0][j])
 
                             if isinstance(ar[i][0][j], Add):
                                 tmp = pform.parens()
@@ -344,6 +347,8 @@ class Vector(Printable, EvalfMixin):
 
     def _sympystr(self, printer, order=True):
         """Printing method. """
+        from sympy.physics.vector.printing import VectorStrPrinter
+
         if not order or len(self.args) == 1:
             ar = list(self.args)
         elif len(self.args) == 0:
@@ -366,7 +371,7 @@ class Vector(Printable, EvalfMixin):
                 elif ar[i][0][j] != 0:
                     # If the coefficient of the basis vector is not 1 or -1;
                     # also, we might wrap it in parentheses, for readability.
-                    arg_str = printer._print(ar[i][0][j])
+                    arg_str = VectorStrPrinter().doprint(ar[i][0][j])
                     if isinstance(ar[i][0][j], Add):
                         arg_str = "(%s)" % arg_str
                     if arg_str[0] == '-':
@@ -511,8 +516,6 @@ class Vector(Printable, EvalfMixin):
         >>> from sympy import Symbol
         >>> from sympy.physics.vector import dynamicsymbols, ReferenceFrame
         >>> from sympy.physics.vector import Vector
-        >>> from sympy.physics.vector import init_vprinting
-        >>> init_vprinting(pretty_print=False)
         >>> Vector.simp = True
         >>> t = Symbol('t')
         >>> q1 = dynamicsymbols('q1')
@@ -573,8 +576,6 @@ class Vector(Printable, EvalfMixin):
         ========
 
         >>> from sympy.physics.vector import ReferenceFrame, dynamicsymbols
-        >>> from sympy.physics.vector import init_vprinting
-        >>> init_vprinting(pretty_print=False)
         >>> q1 = dynamicsymbols('q1')
         >>> N = ReferenceFrame('N')
         >>> A = N.orientnew('A', 'Axis', [q1, N.y])
