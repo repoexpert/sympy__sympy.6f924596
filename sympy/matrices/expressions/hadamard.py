@@ -119,20 +119,20 @@ class HadamardProduct(MatrixExpr):
             diagonal = [(0, 2), (3, 4)]
             diagonal = [e for j, e in enumerate(diagonal) if self.shape[j] != 1]
             for i in d:
-                l1 = i._lines[i._first_line_index]
-                l2 = i._lines[i._second_line_index]
+                ptr1 = i.first_pointer
+                ptr2 = i.second_pointer
                 subexpr = ExprBuilder(
                     CodegenArrayDiagonal,
                     [
                         ExprBuilder(
                             CodegenArrayTensorProduct,
                             [
-                                ExprBuilder(_make_matrix, [l1]),
+                                ExprBuilder(_make_matrix, [i._lines[0]]),
                                 hadam,
-                                ExprBuilder(_make_matrix, [l2]),
+                                ExprBuilder(_make_matrix, [i._lines[1]]),
                             ]
                         ),
-                    *diagonal],
+                    ] + diagonal,  # turn into *diagonal after dropping Python 2.7
 
                 )
                 i._first_pointer_parent = subexpr.args[0].args[0].args
@@ -436,29 +436,27 @@ class HadamardPower(MatrixExpr):
 
         lr = self.base._eval_derivative_matrix_lines(x)
         for i in lr:
+            ptr1 = i.first_pointer
+            ptr2 = i.second_pointer
             diagonal = [(1, 2), (3, 4)]
             diagonal = [e for j, e in enumerate(diagonal) if self.base.shape[j] != 1]
-            l1 = i._lines[i._first_line_index]
-            l2 = i._lines[i._second_line_index]
             subexpr = ExprBuilder(
                 CodegenArrayDiagonal,
                 [
                     ExprBuilder(
                         CodegenArrayTensorProduct,
                         [
-                            ExprBuilder(_make_matrix, [l1]),
+                            ExprBuilder(_make_matrix, [ptr1]),
                             self.exp*hadamard_power(self.base, self.exp-1),
-                            ExprBuilder(_make_matrix, [l2]),
+                            ExprBuilder(_make_matrix, [ptr2]),
                         ]
                     ),
-                *diagonal],
+                ] + diagonal,  # turn into *diagonal after dropping Python 2.7
                 validator=CodegenArrayDiagonal._validate
             )
             i._first_pointer_parent = subexpr.args[0].args[0].args
             i._first_pointer_index = 0
-            i._first_line_index = 0
             i._second_pointer_parent = subexpr.args[0].args[2].args
-            i._second_pointer_index = 0
-            i._second_line_index = 0
+            i._second_pointer_index = 2
             i._lines = [subexpr]
         return lr

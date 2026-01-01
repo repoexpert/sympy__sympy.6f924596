@@ -1412,7 +1412,10 @@ class Derivative(Expr):
                             zero = True
                             break
             if zero:
-                return cls._get_zero_with_shape_like(expr)
+                if isinstance(expr, (MatrixCommon, NDimArray)):
+                    return expr.zeros(*expr.shape)
+                else:
+                    return S.Zero
 
             # make the order of symbols canonical
             #TODO: check if assumption of discontinuous derivatives exist
