@@ -1226,7 +1226,7 @@ class Mul(Expr, AssocOp):
         if any(a.is_infinite for a in self.args):
             if any(a.is_zero for a in self.args):
                 return S.NaN.is_infinite
-            if any(a.is_zero is None for a in self.args):
+            if any(a.is_zero is None for a in selfargs):
                 return None
             return True
 
@@ -1308,59 +1308,50 @@ class Mul(Expr, AssocOp):
         return has_polar and \
             all(arg.is_polar or arg.is_positive for arg in self.args)
 
-    def _eval_is_extended_real(self):
-        return self._eval_real_imag(True)
-
-    def _eval_real_imag(self, real):
-        zero = False
-        t_not_re_im = None
-
+    # I*I -> R,  I*I*I -> -I
+    def _eval_is_real(self):
+        im_count = 0
+        is_neither = False
         for t in self.args:
-            if (t.is_complex or t.is_infinite) is False and t.is_extended_real is False:
-                return False
-            elif t.is_imaginary:  # I
-                real = not real
-            elif t.is_extended_real:  # 2
-                if not zero:
-                    z = t.is_zero
-                    if not z and zero is False:
-                        zero = z
-                    elif z:
-                        if all(a.is_finite for a in self.args):
-                            return True
-                        return
-            elif t.is_extended_real is False:
-                # symbolic or literal like `2 + I` or symbolic imaginary
-                if t_not_re_im:
-                    return  # complex terms might cancel
-                t_not_re_im = t
-            elif t.is_imaginary is False:  # symbolic like `2` or `2 + I`
-                if t_not_re_im:
-                    return  # complex terms might cancel
-                t_not_re_im = t
+            if t.is_imaginary:
+                im_count += 1
+                continue
+            t_real = t.is_real
+            if t_real:
+                continue
+            elif t_real is False:
+                if is_neither:
+                    return None
+                else:
+                    is_neither = True
             else:
-                return
+                return None
+        if is_neither:
+            return False
 
-        if t_not_re_im:
-            if t_not_re_im.is_extended_real is False:
-                if real:  # like 3
-                    return zero  # 3*(smthng like 2 + I or i) is not real
-            if t_not_re_im.is_imaginary is False:  # symbolic 2 or 2 + I
-                if not real:  # like I
-                    return zero  # I*(smthng like 2 or 2 + I) is not real
-        elif zero is False:
-            return real  # can't be trumped by 0
-        elif real:
-            return real  # doesn't matter what zero is
+        return (im_count % 2 == 0)
 
     def _eval_is_imaginary(self):
-        z = self.is_zero
-        if z:
+        im_count = 0
+        is_neither = False
+        for t in self.args:
+            if t.is_imaginary:
+                im_count += 1
+                continue
+            t_real = t.is_real
+            if t_real:
+                continue
+            elif t_real is False:
+                if is_neither:
+                    return None
+                else:
+                    is_neither = True
+            else:
+                return None
+        if is_neither:
             return False
-        if self.is_finite is False:
-            return False
-        elif z is False and self.is_finite is True:
-            return self._eval_real_imag(False)
+
+        return (im_count % 2 == 1)
 
     def _eval_is_hermitian(self):
         return self._eval_herm_antiherm(True)
