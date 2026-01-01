@@ -22,10 +22,6 @@ There can be any number of indices on an Indexed object.  No
 transformation properties are implemented in these Base objects, but
 implicit contraction of repeated indices is supported.
 
-Note that the support for complicated (i.e. non-atomic) integer
-expressions as indices is limited.  (This should be improved in
-future releases.)
-
 Examples
 ========
 
@@ -65,14 +61,14 @@ array is as large as the ranges of its indices:
 >>> M[i, j].shape
 (m, n)
 >>> M[i, j].ranges
-[(0, m - 1), (0, n - 1)]
+[(0, -1 + m), (0, -1 + n)]
 
-The above can be compared with the following:
+The above is can be contrasted with the following:
 
 >>> A[i, 2, j].shape
 (dim1, 2*dim1, dim2)
 >>> A[i, 2, j].ranges
-[(0, m - 1), None, (0, n - 1)]
+[(0, -1 + m), (None, None), (0, -1 + n)]
 
 To analyze the structure of indexed expressions, you can use the methods
 get_indices() and get_contraction_structure():
@@ -120,6 +116,14 @@ class IndexException(Exception):
     pass
 
 
+#FIXME only needed for 2.4 compatibility
+def _ensure_Idx(arg):
+    if isinstance(arg, Idx):
+        return arg
+    else:
+        return Idx(arg)
+
+
 class Indexed(Expr):
     """Represents a mathematical object with indices.
 
@@ -144,34 +148,16 @@ class Indexed(Expr):
     is_Atom = True
 
     def __new__(cls, base, *args, **kw_args):
-        from sympy.utilities.misc import filldedent
-        from sympy.tensor.array.ndim_array import NDimArray
-        from sympy.matrices.matrices import MatrixBase
-
         if not args:
             raise IndexException("Indexed needs at least one index.")
         if isinstance(base, (str, Symbol)):
             base = IndexedBase(base)
-        elif not hasattr(base, '__getitem__') and not isinstance(base, IndexedBase):
-            raise TypeError(filldedent("""
-                The base can only be replaced with a string, Symbol,
-                IndexedBase or an object with a method for getting
-                items (i.e. an object with a `__getitem__` method).
-                """))
-        args = list(map(sympify, args))
-        if isinstance(base, (NDimArray, Iterable, Tuple, MatrixBase)) and all([i.is_number for i in args]):
-            if len(args) == 1:
-                return base[args[0]]
-            else:
-                return base[args]
-
-        obj = Expr.__new__(cls, base, *args, **kw_args)
-
-        try:
-            IndexedBase._set_assumptions(obj, base.assumptions0)
-        except AttributeError:
-            IndexedBase._set_assumptions(obj, {})
-        return obj
+        elif not isinstance(base, IndexedBase):
+            raise TypeError("Indexed expects string, Symbol or IndexedBase as base")
+        # FIXME: 2.4 compatibility
+        args = map(_ensure_Idx, args)
+        # args = tuple([ a if isinstance(a, Idx) else Idx(a) for a in args ])
+        return Expr.__new__(cls, base, *args, **kw_args)
 
     def _hashable_content(self):
         return super()._hashable_content() + tuple(sorted(self.assumptions0.items()))
@@ -266,73 +252,19 @@ class Indexed(Expr):
 
     @property
     def shape(self):
-        """Returns a list with dimensions of each index.
-
-        Dimensions is a property of the array, not of the indices.  Still, if
-        the ``IndexedBase`` does not define a shape attribute, it is assumed
-        that the ranges of the indices correspond to the shape of the array.
-
-        >>> from sympy import IndexedBase, Idx, symbols
-        >>> n, m = symbols('n m', integer=True)
-        >>> i = Idx('i', m)
-        >>> j = Idx('j', m)
-        >>> A = IndexedBase('A', shape=(n, n))
-        >>> B = IndexedBase('B')
-        >>> A[i, j].shape
-        (n, n)
-        >>> B[i, j].shape
-        (m, m)
-        """
-        from sympy.utilities.misc import filldedent
-
+        """returns a list with dimensions of each index"""
         if self.base.shape:
             return self.base.shape
-        sizes = []
-        for i in self.indices:
-            upper = getattr(i, 'upper', None)
-            lower = getattr(i, 'lower', None)
-            if None in (upper, lower):
-                raise IndexException(filldedent("""
-                    Range is not defined for all indices in: %s""" % self))
-            try:
-                size = upper - lower + 1
-            except TypeError:
-                raise IndexException(filldedent("""
-                    Shape cannot be inferred from Idx with
-                    undefined range: %s""" % self))
-            sizes.append(size)
-        return Tuple(*sizes)
+        try:
+            return Tuple(*[i.upper - i.lower + 1 for i in self.indices])
+        except TypeError:
+            # Let's return a more meaningful error
+            raise IndexException("Shape is not defined for all indices")
 
     @property
     def ranges(self):
-        """Returns a list of tuples with lower and upper range of each index.
-
-        If an index does not define the data members upper and lower, the
-        corresponding slot in the list contains ``None`` instead of a tuple.
-
-        Examples
-        ========
-
-        >>> from sympy import Indexed,Idx, symbols
-        >>> Indexed('A', Idx('i', 2), Idx('j', 4), Idx('k', 8)).ranges
-        [(0, 1), (0, 3), (0, 7)]
-        >>> Indexed('A', Idx('i', 3), Idx('j', 3), Idx('k', 3)).ranges
-        [(0, 2), (0, 2), (0, 2)]
-        >>> x, y, z = symbols('x y z', integer=True)
-        >>> Indexed('A', x, y, z).ranges
-        [None, None, None]
-
-        """
-        ranges = []
-        for i in self.indices:
-            sentinel = object()
-            upper = getattr(i, 'upper', sentinel)
-            lower = getattr(i, 'lower', sentinel)
-            if sentinel not in (upper, lower):
-                ranges.append(Tuple(lower, upper))
-            else:
-                ranges.append(None)
-        return ranges
+        """returns a list of tuples with lower and upper range of each index"""
+        return [ (i.lower, i.upper) for i in self.indices ]
 
     def _sympystr(self, p):
         indices = list(map(p.doprint, self.indices))
