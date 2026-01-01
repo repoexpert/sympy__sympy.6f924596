@@ -292,8 +292,8 @@ class Mul(Expr, AssocOp):
                 continue
 
             elif o is S.ComplexInfinity:
-                if not coeff:
-                    # 0 * zoo = NaN
+                if not coeff or coeff is S.ComplexInfinity:
+                    # we know for sure the result will be nan
                     return [S.NaN], [], None
                 coeff = S.ComplexInfinity
                 continue
