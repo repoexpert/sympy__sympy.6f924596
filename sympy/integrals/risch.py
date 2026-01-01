@@ -36,10 +36,9 @@ from sympy.core.symbol import Symbol, Dummy
 from sympy.core.compatibility import ordered
 from sympy.integrals.heurisch import _symbols
 
-from sympy.functions import (acos, acot, asin, atan, cos, cot, exp, log,
+from sympy.functions import (acos, asin, atan, cos, exp, log,
     Piecewise, sin, tan)
 
-from sympy.functions import sinh, cosh, tanh, coth
 from sympy.integrals import Integral, integrate
 
 from sympy.polys import gcd, cancel, PolynomialError, Poly, reduced, RootSum, DomainError
@@ -167,7 +166,7 @@ class DifferentialExtension:
         'exts', 'extargs', 'cases', 'case', 't', 'd', 'newf', 'level',
         'ts', 'dummy')
 
-    def __init__(self, f=None, x=None, handle_first='log', dummy=False, extension=None, rewrite_complex=None):
+    def __init__(self, f=None, x=None, handle_first='log', dummy=True, extension=None):
         """
         Tries to build a transcendental extension tower from ``f`` with respect to ``x``.
 
@@ -228,23 +227,10 @@ class DifferentialExtension:
         self.reset()
         exp_new_extension, log_new_extension = True, True
 
-        # case of 'automatic' choosing
-        if rewrite_complex is None:
-            rewrite_complex = I in self.f.atoms()
-
-        if rewrite_complex:
-            rewritables = {
-                (sin, cos, cot, tan, sinh, cosh, coth, tanh): exp,
-                (asin, acos, acot, atan): log,
-            }
-            # rewrite the trigonometric components
-            for candidates, rule in rewritables.items():
-                self.newf = self.newf.rewrite(candidates, rule)
-            self.newf = cancel(self.newf)
-        else:
-            if any(i.has(x) for i in self.f.atoms(sin, cos, tan, atan, asin, acos)):
-                raise NotImplementedError("Trigonometric extensions are not "
-                "supported (yet!)")
+        # Get common cases out of the way:
+        if any(i.has(x) for i in self.f.atoms(sin, cos, tan, atan, asin, acos)):
+            raise NotImplementedError("Trigonometric extensions are not "
+            "supported (yet!)")
 
         exps = set()
         pows = set()
@@ -1706,8 +1692,7 @@ class NonElementaryIntegral(Integral):
 
 
 def risch_integrate(f, x, extension=None, handle_first='log',
-                    separate_integral=False, rewrite_complex=None,
-                    conds='piecewise'):
+                    separate_integral=False):
     r"""
     The Risch Integration Algorithm.
 
@@ -1816,7 +1801,7 @@ def risch_integrate(f, x, extension=None, handle_first='log',
     f = S(f)
 
     DE = extension or DifferentialExtension(f, x, handle_first=handle_first,
-            dummy=True, rewrite_complex=rewrite_complex)
+            dummy=True)
     fa, fd = DE.fa, DE.fd
 
     result = S.Zero
