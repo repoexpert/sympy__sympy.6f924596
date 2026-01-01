@@ -1334,7 +1334,7 @@ class PrettyPrinter(Printer):
     def _print_hyper(self, e):
         # FIXME refactor Matrix, Piecewise, and this into a tabular environment
         ap = [self._print(a) for a in e.ap]
-        bq = [self._print(b) for b in e.bq]
+        bq = [self._print(b) for a in e.bq]
 
         P = self._print(e.argument)
         P.baseline = P.height()//2
@@ -1957,7 +1957,7 @@ class PrettyPrinter(Printer):
             if n is S.One and d.is_Atom and not e.is_Integer and self._settings['root_notation']:
                 return self._print_nth_root(b, e)
             if e.is_Rational and e < 0:
-                return prettyForm("1")/self._print(Pow(b, -e, evaluate=False))
+                return prettyForm("1")/self._print(b)**self._print(-e)
 
         if b.is_Relational:
             return prettyForm(*self._print(b).parens()).__pow__(self._print(e))
