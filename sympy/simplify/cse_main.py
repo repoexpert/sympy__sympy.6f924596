@@ -698,15 +698,21 @@ def cse(exprs, symbols=None, optimizations=None, postprocess=None,
     ([(x0, x + 1)], [x0*y**2, 3*x0*y**2])
 
     """
-    from sympy.matrices import (MatrixBase, Matrix, ImmutableMatrix,
-                                SparseMatrix, ImmutableSparseMatrix)
+    from sympy.matrices import (Matrix, SparseMatrix, ImmutableMatrix,
+        ImmutableSparseMatrix)
 
     if isinstance(exprs, (int, float)):
         exprs = sympify(exprs)
 
     # Handle the case if just one expression was passed.
-    if isinstance(exprs, (Basic, MatrixBase)):
+    if isinstance(exprs, Basic):
         exprs = [exprs]
+
+    is_singlematrix = False
+    if isinstance(exprs, (Matrix, SparseMatrix, ImmutableMatrix,
+            ImmutableSparseMatrix)):
+        exprs = [exprs]
+        is_singlematrix = True
 
     copy = exprs
     temp = []
@@ -763,6 +769,10 @@ def cse(exprs, symbols=None, optimizations=None, postprocess=None,
             if isinstance(e, ImmutableSparseMatrix):
                 m = m.as_immutable()
             reduced_exprs[i] = m
+
+    # In case of single matrix, there is no need for a list
+    if is_singlematrix is True:
+        reduced_exprs = reduced_exprs[0]
 
     if postprocess is None:
         return replacements, reduced_exprs
