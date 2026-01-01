@@ -513,8 +513,7 @@ class BeamParameter(Expr):
     References
     ==========
 
-    .. [1] https://en.wikipedia.org/wiki/Complex_beam_parameter
-    .. [2] https://en.wikipedia.org/wiki/Gaussian_beam
+    .. [1] http://en.wikipedia.org/wiki/Complex_beam_parameter
     """
     #TODO A class Complex may be implemented. The BeamParameter may
     # subclass it. See:
@@ -571,9 +570,9 @@ class BeamParameter(Expr):
         >>> from sympy.physics.optics import BeamParameter
         >>> p = BeamParameter(530e-9, 1, w=1e-3)
         >>> p.radius
-        1 + 3.55998576005696*pi**2
+        0.2809/pi**2 + 1
         """
-        return self.z*(1 + (self.z_r/self.z)**2)
+        return self.z*(1 + (self.z/self.z_r)**2)
 
     @property
     def w(self):
