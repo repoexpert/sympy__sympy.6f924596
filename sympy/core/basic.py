@@ -1038,20 +1038,14 @@ class Basic(Printable, metaclass=ManagedProperties):
                     args[i] = arg
             if hit:
                 rv = self.func(*args)
-                hack2 = hints.get('hack2', False)
-                if hack2 and self.is_Mul and not rv.is_Mul:  # 2-arg hack
-                    coeff = S.One
-                    nonnumber = []
-                    for i in args:
-                        if i.is_Number:
-                            coeff *= i
-                        else:
-                            nonnumber.append(i)
-                    nonnumber = self.func(*nonnumber)
-                    if coeff is S.One:
-                        return nonnumber
-                    else:
-                        return self.func(coeff, nonnumber, evaluate=False)
+                if hints.get('hack2', False) and isinstance(self, C.Mul) \
+                        and not rv.is_Mul:  # 2-arg hack
+                    from sympy.core.mul import _unevaluated_Mul
+                    from sympy.utilities.iterables import sift
+                    sifted = sift(args, lambda a: a.is_Add)
+                    notadd = C.Mul(*sifted[False])
+                    add = C.Mul(*sifted[True])
+                    return _unevaluated_Mul(notadd, add)
                 return rv
             return self
 
