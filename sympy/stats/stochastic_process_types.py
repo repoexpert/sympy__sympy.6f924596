@@ -525,71 +525,25 @@ class MarkovProcess(StochasticProcess):
             trans_probs = self.transition_probabilities(mat)
         elif isinstance(self, DiscreteMarkovChain):
             trans_probs = mat
-        condition = self.replace_with_index(condition)
-        given_condition = self.replace_with_index(given_condition)
-        new_given_condition = self.replace_with_index(new_given_condition)
+        condition=self.replace_with_index(condition)
+        given_condition=self.replace_with_index(given_condition)
+        new_given_condition=self.replace_with_index(new_given_condition)
 
         if isinstance(condition, Relational):
+            rv, states = (list(condition.atoms(RandomIndexedSymbol))[0], condition.as_set())
             if isinstance(new_given_condition, And):
                 gcs = new_given_condition.args
             else:
                 gcs = (new_given_condition, )
-            min_key_rv = list(new_given_condition.atoms(RandomIndexedSymbol))
+            grvs = new_given_condition.atoms(RandomIndexedSymbol)
 
-            if len(min_key_rv):
-                min_key_rv = min_key_rv[0]
-                for r in rv:
-                    if min_key_rv.key.is_symbol or r.key.is_symbol:
-                        continue
-                    if min_key_rv.key > r.key:
-                        return Probability(condition)
-            else:
-                min_key_rv = None
+            min_key_rv = None
+            for grv in grvs:
+                if grv.key <= rv.key:
+                    min_key_rv = grv
+            if min_key_rv == None:
                 return Probability(condition)
 
-            if symbolic:
-                return self._symbolic_probability(condition, new_given_condition, rv, min_key_rv)
-
-            if len(rv) > 1:
-                rv[0] = condition.lhs
-                rv[1] = condition.rhs
-                if rv[0].key < rv[1].key:
-                        rv[0], rv[1] = rv[1], rv[0]
-                        if isinstance(condition, Gt):
-                            condition = Lt(condition.lhs, condition.rhs)
-                        elif isinstance(condition, Lt):
-                            condition = Gt(condition.lhs, condition.rhs)
-                        elif isinstance(condition, Ge):
-                            condition = Le(condition.lhs, condition.rhs)
-                        elif isinstance(condition, Le):
-                            condition = Ge(condition.lhs, condition.rhs)
-                s = Rational(0, 1)
-                n = len(self.state_space)
-
-                if isinstance(condition, Eq) or isinstance(condition, Ne):
-                    for i in range(0, n):
-                        s += self.probability(Eq(rv[0], i), Eq(rv[1], i)) * self.probability(Eq(rv[1], i), new_given_condition)
-                    return s if isinstance(condition, Eq) else 1 - s
-                else:
-                    upper = 0
-                    greater = False
-                    if isinstance(condition, Ge) or isinstance(condition, Lt):
-                        upper = 1
-                    if isinstance(condition, Gt) or isinstance(condition, Ge):
-                        greater = True
-
-                    for i in range(0, n):
-                        if i <= n//2:
-                            for j in range(0, i + upper):
-                                s += self.probability(Eq(rv[0], i), Eq(rv[1], j)) * self.probability(Eq(rv[1], j), new_given_condition)
-                        else:
-                            s += self.probability(Eq(rv[0], i), new_given_condition)
-                            for j in range(i + upper, n):
-                                s -= self.probability(Eq(rv[0], i), Eq(rv[1], j)) * self.probability(Eq(rv[1], j), new_given_condition)
-                    return s if greater else 1 - s
-
-            rv = rv[0]
-            states = condition.as_set()
             prob, gstate = dict(), None
             for gc in gcs:
                 if gc.has(min_key_rv):
@@ -842,40 +796,6 @@ class DiscreteMarkovChain(DiscreteTimeStochasticProcess, MarkovProcess):
 
     >>> E(Y[3], Eq(Y[1], cloudy))
     0.38*Cloudy + 0.36*Rainy + 0.26*Sunny
-
-    Probability of expressions with multiple RandomIndexedSymbols
-    can also be calculated provided there is only 1 RandomIndexedSymbol
-    in the given condition. It is always better to use Rational instead
-    of floating point numbers for the probabilities in the
-    transition matrix to avoid errors.
-
-    >>> from sympy import Gt, Le, Rational
-    >>> T = Matrix([[Rational(5, 10), Rational(3, 10), Rational(2, 10)], [Rational(2, 10), Rational(7, 10), Rational(1, 10)], [Rational(3, 10), Rational(3, 10), Rational(4, 10)]])
-    >>> Y = DiscreteMarkovChain("Y", [0, 1, 2], T)
-    >>> P(Eq(Y[3], Y[1]), Eq(Y[0], 0)).round(3)
-    0.409
-    >>> P(Gt(Y[3], Y[1]), Eq(Y[0], 0)).round(2)
-    0.36
-    >>> P(Le(Y[15], Y[10]), Eq(Y[8], 2)).round(7)
-    0.6963328
-
-    Symbolic probability queries are also supported
-
-    >>> from sympy import symbols, Matrix, Rational, Eq, Gt
-    >>> from sympy.stats import P, DiscreteMarkovChain
-    >>> a, b, c, d = symbols('a b c d')
-    >>> T = Matrix([[Rational(1, 10), Rational(4, 10), Rational(5, 10)], [Rational(3, 10), Rational(4, 10), Rational(3, 10)], [Rational(7, 10), Rational(2, 10), Rational(1, 10)]])
-    >>> Y = DiscreteMarkovChain("Y", [0, 1, 2], T)
-    >>> query = P(Eq(Y[a], b), Eq(Y[c], d))
-    >>> query.subs({a:10 ,b:2, c:5, d:1}).round(4)
-    0.3096
-    >>> P(Eq(Y[10], 2), Eq(Y[5], 1)).evalf().round(4)
-    0.3096
-    >>> query_gt = P(Gt(Y[a], b), Eq(Y[c], d))
-    >>> query_gt.subs({a:21, b:0, c:5, d:0}).evalf().round(5)
-    0.64705
-    >>> P(Gt(Y[21], 0), Eq(Y[5], 0)).round(5)
-    0.64705
 
     There is limited support for arbitrarily sized states:
 
