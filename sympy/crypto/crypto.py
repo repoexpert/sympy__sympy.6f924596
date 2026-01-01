@@ -2674,7 +2674,7 @@ def encipher_elgamal(i, key, seed=None):
     """
     p, r, e = key
     if i < 0 or i >= p:
-        raise ValueError(
+        ValueError(
             'Message (%s) should be in range(%s)' % (i, p))
     randrange = _randrange(seed)
     a = randrange(2, p)
@@ -2863,7 +2863,7 @@ def dh_shared_key(key, b):
     """
     p, _, x = key
     if 1 >= b or b >= p:
-        raise ValueError(filldedent('''
+        ValueError(filldedent('''
             Value of b should be greater 1 and less
             than prime %s.''' % p))
 
