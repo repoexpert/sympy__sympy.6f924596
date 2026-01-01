@@ -226,13 +226,9 @@ class LatexPrinter(Printer):
     def _add_parens_lspace(self, s):
         return r"\left( {}\right)".format(s)
 
-    def parenthesize(self, item, level, is_neg=False, strict=False):
-        prec_val = precedence_traditional(item)
-        if is_neg and strict:
-            return self._add_parens(self._print(item))
-
-        if (prec_val < level) or ((not strict) and prec_val <= level):
-            return self._add_parens(self._print(item))
+    def parenthesize(self, item, level):
+        if precedence(item) <= level:
+            return r"\left(%s\right)" % self._print(item)
         else:
             return self._print(item)
 
@@ -820,11 +816,7 @@ class LatexPrinter(Printer):
 
                 symbols.insert(0, r"\, d%s" % self._print(symbol))
 
-        return r"%s %s%s" % (tex, self.parenthesize(expr.function,
-                                                    PRECEDENCE["Mul"],
-                                                    is_neg=any(_coeff_isneg(i) for i in expr.args),
-                                                    strict=True),
-                             "".join(symbols))
+        return r"%s %s%s" % (tex, str(self._print(expr.function)), "".join(symbols))
 
     def _print_Limit(self, expr):
         e, z, z0, dir = expr.args

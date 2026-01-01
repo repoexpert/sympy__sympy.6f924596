@@ -784,7 +784,7 @@ class PolyElement(DomainElement, DefaultPrinting, CantSympify, dict):
     def str(self, printer, precedence, exp_pattern, mul_symbol):
         if not self:
             return printer._print(self.ring.domain.zero)
-        prec_mul = precedence["Mul"]
+        prec_add = precedence["Add"]
         prec_atom = precedence["Atom"]
         ring = self.ring
         symbols = ring.symbols
@@ -803,7 +803,7 @@ class PolyElement(DomainElement, DefaultPrinting, CantSympify, dict):
                 if negative:
                     coeff = -coeff
                 if coeff != self.ring.one:
-                    scoeff = printer.parenthesize(coeff, prec_mul, strict=True)
+                    scoeff = printer.parenthesize(coeff, prec_add)
                 else:
                     scoeff = ''
             sexpv = []
@@ -811,10 +811,10 @@ class PolyElement(DomainElement, DefaultPrinting, CantSympify, dict):
                 exp = expv[i]
                 if not exp:
                     continue
-                symbol = printer.parenthesize(symbols[i], prec_atom, strict=True)
+                symbol = printer.parenthesize(symbols[i], prec_atom-1)
                 if exp != 1:
                     if exp != int(exp) or exp < 0:
-                        sexp = printer.parenthesize(exp, prec_atom, strict=False)
+                        sexp = printer.parenthesize(exp, prec_atom)
                     else:
                         sexp = exp
                     sexpv.append(exp_pattern % (symbol, sexp))

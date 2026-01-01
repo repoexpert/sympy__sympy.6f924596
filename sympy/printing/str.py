@@ -28,8 +28,8 @@ class StrPrinter(Printer):
 
     _relationals = dict()  # type: Dict[str, str]
 
-    def parenthesize(self, item, level, strict=False):
-        if (precedence(item) < level) or ((not strict) and precedence(item) <= level):
+    def parenthesize(self, item, level):
+        if precedence(item) <= level:
             return "(%s)" % self._print(item)
         else:
             return self._print(item)
@@ -294,8 +294,8 @@ class StrPrinter(Printer):
 
         a = a or [S.One]
 
-        a_str = [self.parenthesize(x, prec, strict=False) for x in a]
-        b_str = [self.parenthesize(x, prec, strict=False) for x in b]
+        a_str = [self.parenthesize(x, prec) for x in a]
+        b_str = [self.parenthesize(x, prec) for x in b]
 
         # To parenthesize Pow with exp = -1 and having more than one Symbol
         for item in pow_paren:
@@ -448,8 +448,8 @@ class StrPrinter(Printer):
         if frac.denom == 1:
             return self._print(frac.numer)
         else:
-            numer = self.parenthesize(frac.numer, PRECEDENCE["Mul"], strict=True)
-            denom = self.parenthesize(frac.denom, PRECEDENCE["Atom"], strict=True)
+            numer = self.parenthesize(frac.numer, PRECEDENCE["Add"])
+            denom = self.parenthesize(frac.denom, PRECEDENCE["Atom"]-1)
             return numer + "/" + denom
 
     def _print_Poly(self, expr):
@@ -579,23 +579,23 @@ class StrPrinter(Printer):
             if expr.exp is -S.One:
                 # Similarly to the S.Half case, don't test with "==" here.
                 return '%s/%s' % (self._print(S.One),
-                                  self.parenthesize(expr.base, PREC, strict=False))
+                                  self.parenthesize(expr.base, PREC))
 
-        e = self.parenthesize(expr.exp, PREC, strict=False)
+        e = self.parenthesize(expr.exp, PREC)
         if self.printmethod == '_sympyrepr' and expr.exp.is_Rational and expr.exp.q != 1:
             # the parenthesized exp should be '(Rational(a, b))' so strip parens,
             # but just check to be sure.
             if e.startswith('(Rational'):
-                return '%s**%s' % (self.parenthesize(expr.base, PREC, strict=False), e[1:-1])
-        return '%s**%s' % (self.parenthesize(expr.base, PREC, strict=False), e)
+                return '%s**%s' % (self.parenthesize(expr.base, PREC), e[1:-1])
+        return '%s**%s' % (self.parenthesize(expr.base, PREC), e)
 
     def _print_UnevaluatedExpr(self, expr):
         return self._print(expr.args[0])
 
     def _print_MatPow(self, expr):
         PREC = precedence(expr)
-        return '%s**%s' % (self.parenthesize(expr.base, PREC, strict=False),
-                         self.parenthesize(expr.exp, PREC, strict=False))
+        return '%s**%s' % (self.parenthesize(expr.base, PREC),
+                         self.parenthesize(expr.exp, PREC))
 
     def _print_Integer(self, expr):
         if self._settings.get("sympy_integers", False):
