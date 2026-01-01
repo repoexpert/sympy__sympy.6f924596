@@ -218,26 +218,23 @@ def %(name)s():
 class CythonCodeWrapper(CodeWrapper):
     """Wrapper that uses Cython"""
 
-    setup_template = """\
-try:
-    from setuptools import setup
-    from setuptools import Extension
-except ImportError:
-    from distutils.core import setup
-    from distutils.extension import Extension
-from Cython.Build import cythonize
-cy_opts = {cythonize_options}
-{np_import}
-ext_mods = [Extension(
-    {ext_args},
-    include_dirs={include_dirs},
-    library_dirs={library_dirs},
-    libraries={libraries},
-    extra_compile_args={extra_compile_args},
-    extra_link_args={extra_link_args}
-)]
-setup(ext_modules=cythonize(ext_mods, **cy_opts))
-"""
+    setup_template = (
+        "from distutils.core import setup\n"
+        "from distutils.extension import Extension\n"
+        "from Cython.Distutils import build_ext\n"
+        "{np_import}"
+        "\n"
+        "setup(\n"
+        "  ext_modules = [Extension(\n"
+        "    {ext_args},\n"
+        "    include_dirs={include_dirs},\n"
+        "    library_dirs={library_dirs},\n"
+        "    libraries={libraries},\n"
+        "    extra_compile_args={extra_compile_args},\n"
+        "    extra_link_args={extra_link_args})],\n"
+        "  cmdclass = {{'build_ext': build_ext}}\n"
+        "  )\n"
+    )
 
     pyx_imports = (
         "import numpy as np\n"
