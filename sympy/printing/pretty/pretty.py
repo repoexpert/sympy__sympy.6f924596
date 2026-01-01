@@ -2670,13 +2670,6 @@ class PrettyPrinter(Printer):
             pform = prettyForm(*pform.parens())
             return prettyForm(*pform.left("\N{DOUBLE-STRUCK ITALIC SMALL D}"))
 
-    def _print_Tr(self, p):
-        #TODO: Handle indices
-        pform = self._print(p.args[0])
-        pform = prettyForm(*pform.left('%s(' % (p.__class__.__name__)))
-        pform = prettyForm(*pform.right(')'))
-        return pform
-
     def _print_primenu(self, e):
         pform = self._print(e.args[0])
         pform = prettyForm(*pform.parens())

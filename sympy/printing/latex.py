@@ -2708,7 +2708,6 @@ def translate(s):
 
 
 
-@print_function(LatexPrinter)
 def latex(expr, **settings):
     r"""Convert the given expression to LaTeX string representation.
 

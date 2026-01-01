@@ -864,10 +864,6 @@ class StrPrinter(Printer):
         else:
             return 'd(%s)' % self._print(field)
 
-    def _print_Tr(self, expr):
-        #TODO : Handle indices
-        return "%s(%s)" % ("Tr", self._print(expr.args[0]))
-
     def _print_Str(self, s):
         return self._print(s.name)
 
