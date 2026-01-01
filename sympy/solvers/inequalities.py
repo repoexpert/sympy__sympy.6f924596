@@ -391,289 +391,92 @@ def reduce_abs_inequalities(exprs, gen):
         for expr, rel in exprs ])
 
 
-def solve_univariate_inequality(expr, gen, relational=True, domain=S.Reals, continuous=False):
+def solve_univariate_inequality(expr, gen, relational=True):
     """Solves a real univariate inequality.
-
-    Parameters
-    ==========
-
-    expr : Relational
-        The target inequality
-    gen : Symbol
-        The variable for which the inequality is solved
-    relational : bool
-        A Relational type output is expected or not
-    domain : Set
-        The domain over which the equation is solved
-    continuous: bool
-        True if expr is known to be continuous over the given domain
-        (and so continuous_domain() doesn't need to be called on it)
-
-    Raises
-    ======
-
-    NotImplementedError
-        The solution of the inequality cannot be determined due to limitation
-        in :func:`sympy.solvers.solveset.solvify`.
-
-    Notes
-    =====
-
-    Currently, we cannot solve all the inequalities due to limitations in
-    :func:`sympy.solvers.solveset.solvify`. Also, the solution returned for trigonometric inequalities
-    are restricted in its periodic interval.
-
-    See Also
-    ========
-
-    sympy.solvers.solveset.solvify: solver returning solveset solutions with solve's output API
 
     Examples
     ========
 
     >>> from sympy.solvers.inequalities import solve_univariate_inequality
-    >>> from sympy import Symbol, sin, Interval, S
-    >>> x = Symbol('x')
+    >>> from sympy import Symbol, sin
+    >>> x = Symbol('x', real=True)
 
     >>> solve_univariate_inequality(x**2 >= 4, x)
-    ((2 <= x) & (x < oo)) | ((x <= -2) & (-oo < x))
-
-    >>> solve_univariate_inequality(x**2 >= 4, x, relational=False)
-    Union(Interval(-oo, -2), Interval(2, oo))
-
-    >>> domain = Interval(0, S.Infinity)
-    >>> solve_univariate_inequality(x**2 >= 4, x, False, domain)
-    Interval(2, oo)
+    (x >= 2) | (x <= -2)
 
     >>> solve_univariate_inequality(sin(x) > 0, x, relational=False)
     Interval.open(0, pi)
 
     """
-    from sympy import im
-    from sympy.calculus.util import (continuous_domain, periodicity,
-        function_range)
-    from sympy.solvers.solvers import denoms
-    from sympy.solvers.solveset import solvify, solveset
+    from sympy.solvers.solvers import solve, denoms
+    from sympy.core.symbol import Dummy
 
     # This keeps the function independent of the assumptions about `gen`.
     # `solveset` makes sure this function is called only when the domain is
     # real.
+    d = Dummy('x', real=True)
     _gen = gen
-    _domain = domain
-    if gen.is_extended_real is False:
-        rv = S.EmptySet
-        return rv if not relational else rv.as_relational(_gen)
-    elif gen.is_extended_real is None:
-        gen = Dummy('gen', extended_real=True)
-        try:
-            expr = expr.xreplace({_gen: gen})
-        except TypeError:
-            raise TypeError(filldedent('''
-                When gen is real, the relational has a complex part
-                which leads to an invalid comparison like I < 0.
-                '''))
+    gen = d
 
-    rv = None
-
-    if expr is S.true:
-        rv = domain
-
-    elif expr is S.false:
-        rv = S.EmptySet
-
+    e = expr.lhs - expr.rhs
+    parts = n, d = e.as_numer_denom()
+    if all(i.is_polynomial(gen) for i in parts):
+        solns = solve(n, gen, check=False)
+        singularities = solve(d, gen, check=False)
     else:
-        e = expr.lhs - expr.rhs
-        period = periodicity(e, gen)
-        if period == S.Zero:
-            e = expand_mul(e)
-            const = expr.func(e, 0)
-            if const is S.true:
-                rv = domain
-            elif const is S.false:
-                rv = S.EmptySet
-        elif period is not None:
-            frange = function_range(e, gen, domain)
+        solns = solve(e, gen, check=False)
+        singularities = []
+        for d in denoms(e):
+            singularities.extend(solve(d, gen))
 
-            rel = expr.rel_op
-            if rel == '<' or rel == '<=':
-                if expr.func(frange.sup, 0):
-                    rv = domain
-                elif not expr.func(frange.inf, 0):
-                    rv = S.EmptySet
+    include_x = expr.func(0, 0)
 
-            elif rel == '>' or rel == '>=':
-                if expr.func(frange.inf, 0):
-                    rv = domain
-                elif not expr.func(frange.sup, 0):
-                    rv = S.EmptySet
+    def valid(x):
+        v = e.subs(gen, x)
+        try:
+            r = expr.func(v, 0)
+        except TypeError:
+            r = S.false
+        if r in (S.true, S.false):
+            return r
+        if v.is_real is False:
+            return S.false
+        else:
+            v = v.n(2)
+            if v.is_comparable:
+                return expr.func(v, 0)
+            return S.false
 
-            inf, sup = domain.inf, domain.sup
-            if sup - inf is S.Infinity:
-                domain = Interval(0, period, False, True).intersect(_domain)
-                _domain = domain
+    start = S.NegativeInfinity
+    sol_sets = [S.EmptySet]
+    try:
+        reals = _nsort(set(solns + singularities), separated=True)[0]
+    except NotImplementedError:
+        raise NotImplementedError('sorting of these roots is not supported')
+    for x in reals:
+        end = x
 
-        if rv is None:
-            n, d = e.as_numer_denom()
-            try:
-                if gen not in n.free_symbols and len(e.free_symbols) > 1:
-                    raise ValueError
-                # this might raise ValueError on its own
-                # or it might give None...
-                solns = solvify(e, gen, domain)
-                if solns is None:
-                    # in which case we raise ValueError
-                    raise ValueError
-            except (ValueError, NotImplementedError):
-                # replace gen with generic x since it's
-                # univariate anyway
-                raise NotImplementedError(filldedent('''
-                    The inequality, %s, cannot be solved using
-                    solve_univariate_inequality.
-                    ''' % expr.subs(gen, Symbol('x'))))
+        if end in [S.NegativeInfinity, S.Infinity]:
+            if valid(S(0)):
+                sol_sets.append(Interval(start, S.Infinity, True, True))
+                break
 
-            expanded_e = expand_mul(e)
-            def valid(x):
-                # this is used to see if gen=x satisfies the
-                # relational by substituting it into the
-                # expanded form and testing against 0, e.g.
-                # if expr = x*(x + 1) < 2 then e = x*(x + 1) - 2
-                # and expanded_e = x**2 + x - 2; the test is
-                # whether a given value of x satisfies
-                # x**2 + x - 2 < 0
-                #
-                # expanded_e, expr and gen used from enclosing scope
-                v = expanded_e.subs(gen, expand_mul(x))
-                try:
-                    r = expr.func(v, 0)
-                except TypeError:
-                    r = S.false
-                if r in (S.true, S.false):
-                    return r
-                if v.is_extended_real is False:
-                    return S.false
-                else:
-                    v = v.n(2)
-                    if v.is_comparable:
-                        return expr.func(v, 0)
-                    # not comparable or couldn't be evaluated
-                    raise NotImplementedError(
-                        'relationship did not evaluate: %s' % r)
+        if valid((start + end)/2 if start != S.NegativeInfinity else end - 1):
+            sol_sets.append(Interval(start, end, True, True))
 
-            singularities = []
-            for d in denoms(expr, gen):
-                singularities.extend(solvify(d, gen, domain))
-            if not continuous:
-                domain = continuous_domain(expanded_e, gen, domain)
+        if x in singularities:
+            singularities.remove(x)
+        elif include_x:
+            sol_sets.append(FiniteSet(x))
 
-            include_x = '=' in expr.rel_op and expr.rel_op != '!='
+        start = end
 
-            try:
-                discontinuities = set(domain.boundary -
-                    FiniteSet(domain.inf, domain.sup))
-                # remove points that are not between inf and sup of domain
-                critical_points = FiniteSet(*(solns + singularities + list(
-                    discontinuities))).intersection(
-                    Interval(domain.inf, domain.sup,
-                    domain.inf not in domain, domain.sup not in domain))
-                if all(r.is_number for r in critical_points):
-                    reals = _nsort(critical_points, separated=True)[0]
-                else:
-                    sifted = sift(critical_points, lambda x: x.is_extended_real)
-                    if sifted[None]:
-                        # there were some roots that weren't known
-                        # to be real
-                        raise NotImplementedError
-                    try:
-                        reals = sifted[True]
-                        if len(reals) > 1:
-                            reals = list(sorted(reals))
-                    except TypeError:
-                        raise NotImplementedError
-            except NotImplementedError:
-                raise NotImplementedError('sorting of these roots is not supported')
+    end = S.Infinity
 
-            # If expr contains imaginary coefficients, only take real
-            # values of x for which the imaginary part is 0
-            make_real = S.Reals
-            if im(expanded_e) != S.Zero:
-                check = True
-                im_sol = FiniteSet()
-                try:
-                    a = solveset(im(expanded_e), gen, domain)
-                    if not isinstance(a, Interval):
-                        for z in a:
-                            if z not in singularities and valid(z) and z.is_extended_real:
-                                im_sol += FiniteSet(z)
-                    else:
-                        start, end = a.inf, a.sup
-                        for z in _nsort(critical_points + FiniteSet(end)):
-                            valid_start = valid(start)
-                            if start != end:
-                                valid_z = valid(z)
-                                pt = _pt(start, z)
-                                if pt not in singularities and pt.is_extended_real and valid(pt):
-                                    if valid_start and valid_z:
-                                        im_sol += Interval(start, z)
-                                    elif valid_start:
-                                        im_sol += Interval.Ropen(start, z)
-                                    elif valid_z:
-                                        im_sol += Interval.Lopen(start, z)
-                                    else:
-                                        im_sol += Interval.open(start, z)
-                            start = z
-                        for s in singularities:
-                            im_sol -= FiniteSet(s)
-                except (TypeError):
-                    im_sol = S.Reals
-                    check = False
+    if valid(start + 1):
+        sol_sets.append(Interval(start, end, True, True))
 
-                if isinstance(im_sol, EmptySet):
-                    raise ValueError(filldedent('''
-                        %s contains imaginary parts which cannot be
-                        made 0 for any value of %s satisfying the
-                        inequality, leading to relations like I < 0.
-                        '''  % (expr.subs(gen, _gen), _gen)))
-
-                make_real = make_real.intersect(im_sol)
-
-            sol_sets = [S.EmptySet]
-
-            start = domain.inf
-            if start in domain and valid(start) and start.is_finite:
-                sol_sets.append(FiniteSet(start))
-
-            for x in reals:
-                end = x
-
-                if valid(_pt(start, end)):
-                    sol_sets.append(Interval(start, end, True, True))
-
-                if x in singularities:
-                    singularities.remove(x)
-                else:
-                    if x in discontinuities:
-                        discontinuities.remove(x)
-                        _valid = valid(x)
-                    else:  # it's a solution
-                        _valid = include_x
-                    if _valid:
-                        sol_sets.append(FiniteSet(x))
-
-                start = end
-
-            end = domain.sup
-            if end in domain and valid(end) and end.is_finite:
-                sol_sets.append(FiniteSet(end))
-
-            if valid(_pt(start, end)):
-                sol_sets.append(Interval.open(start, end))
-
-            if im(expanded_e) != S.Zero and check:
-                rv = (make_real).intersect(_domain)
-            else:
-                rv = Intersection(
-                    (Union(*sol_sets)), make_real, _domain).subs(gen, _gen)
-
+    rv = Union(*sol_sets).subs(gen, _gen)
     return rv if not relational else rv.as_relational(_gen)
 
 
