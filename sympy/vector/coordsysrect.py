@@ -393,12 +393,6 @@ class CoordSys3D(Basic):
                                diff(equations(x1, x2, x3)[2], x3)**2)
                       )
 
-    def _inverse_rotation_matrix(self):
-        """
-        Returns inverse rotation matrix.
-        """
-        return simplify(self._parent_rotation_matrix**-1)
-
     @staticmethod
     def _get_transformation_lambdas(curv_coord_name):
         """
