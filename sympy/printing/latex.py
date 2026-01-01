@@ -28,16 +28,6 @@ from sympy.utilities.iterables import has_variety
 
 import re
 
-# Hand-picked functions which can be used directly in both LaTeX and MathJax
-# Complete list at
-# https://docs.mathjax.org/en/latest/tex.html#supported-latex-commands
-# This variable only contains those functions which sympy uses.
-accepted_latex_functions = ['arcsin', 'arccos', 'arctan', 'sin', 'cos', 'tan',
-                            'sinh', 'cosh', 'tanh', 'sqrt', 'ln', 'log', 'sec',
-                            'csc', 'cot', 'coth', 're', 'im', 'frac', 'root',
-                            'arg',
-                            ]
-
 tex_greek_dictionary = {
     'Alpha': 'A',
     'Beta': 'B',
@@ -907,26 +897,16 @@ class LatexPrinter(Printer):
                         can_fold_brackets = False
 
             if inv_trig_power_case:
-                if func in accepted_latex_functions:
-                    name = r"\%s^{-1}" % func
-                else:
-                    name = r"\operatorname{%s}^{-1}" % func
+                name = r"\operatorname{%s}^{-1}" % func
             elif exp is not None:
-                func_tex = self._hprint_Function(func)
-                func_tex = self.parenthesize_super(func_tex)
-                name = r'%s^{%s}' % (func_tex, exp)
+                name = r"\operatorname{%s}^{%s}" % (func, exp)
             else:
-                name = self._hprint_Function(func)
+                name = r"\operatorname{%s}" % func
 
             if can_fold_brackets:
-                if func in accepted_latex_functions:
-                    # Wrap argument safely to avoid parse-time conflicts
-                    # with the function name itself
-                    name += r" {%s}"
-                else:
-                    name += r"%s"
+                name += r"%s"
             else:
-                name += r"{\left(%s \right)}"
+                name += r"\left(%s\right)"
 
             if inv_trig_power_case and exp is not None:
                 name += r"^{%s}" % exp
@@ -970,7 +950,8 @@ class LatexPrinter(Printer):
         else:
             symbols = self._print(tuple(symbols))
 
-        tex = r"\left( %s \mapsto %s \right)" % (symbols, self._print(expr))
+        args = (symbols, self._print(expr))
+        tex = r"\operatorname{\Lambda}\left(%s\right)" % ", ".join(args)
 
         return tex
 
@@ -1026,18 +1007,18 @@ class LatexPrinter(Printer):
     _print_Determinant = _print_Abs
 
     def _print_re(self, expr, exp=None):
-        if self._settings['gothic_re_im']:
-            tex = r"\Re{%s}" % self.parenthesize(expr.args[0], PRECEDENCE['Atom'])
+        if self._needs_brackets(expr.args[0]):
+            tex = r"\Re\left(%s\right)" % self._print(expr.args[0])
         else:
-            tex = r"\operatorname{{re}}{{{}}}".format(self.parenthesize(expr.args[0], PRECEDENCE['Atom']))
+            tex = r"\Re{%s}" % self._print(expr.args[0])
 
         return self._do_exponent(tex, exp)
 
     def _print_im(self, expr, exp=None):
-        if self._settings['gothic_re_im']:
-            tex = r"\Im{%s}" % self.parenthesize(expr.args[0], PRECEDENCE['Atom'])
+        if self._needs_brackets(expr.args[0]):
+            tex = r"\Im\left(%s\right)" % self._print(expr.args[0])
         else:
-            tex = r"\operatorname{{im}}{{{}}}".format(self.parenthesize(expr.args[0], PRECEDENCE['Atom']))
+            tex = r"\Im{%s}" % self._print(expr.args[0])
 
         return self._do_exponent(tex, exp)
 
@@ -1162,18 +1143,18 @@ class LatexPrinter(Printer):
                                         self._print(expr.args[1]))
 
         if exp is not None:
-            return r"\Gamma^{%s}%s" % (exp, tex)
+            return r"\operatorname{\Gamma}^{%s}%s" % (exp, tex)
         else:
-            return r"\Gamma%s" % tex
+            return r"\operatorname{\Gamma}%s" % tex
 
     def _print_lowergamma(self, expr, exp=None):
         tex = r"\left(%s, %s\right)" % (self._print(expr.args[0]),
                                         self._print(expr.args[1]))
 
         if exp is not None:
-            return r"\gamma^{%s}%s" % (exp, tex)
+            return r"\operatorname{\gamma}^{%s}%s" % (exp, tex)
         else:
-            return r"\gamma%s" % tex
+            return r"\operatorname{\gamma}%s" % tex
 
     def _hprint_one_arg_func(self, expr, exp=None):
         tex = r"\left(%s\right)" % self._print(expr.args[0])
@@ -1183,7 +1164,13 @@ class LatexPrinter(Printer):
         else:
             return r"%s%s" % (self._print(expr.func), tex)
 
-    _print_gamma = _hprint_one_arg_func
+    def _print_gamma(self, expr, exp=None):
+        tex = r"\left(%s\right)" % self._print(expr.args[0])
+
+        if exp is not None:
+            return r"\operatorname{\Gamma}^{%s}%s" % (exp, tex)
+        else:
+            return r"\operatorname{\Gamma}%s" % tex
 
     def _print_Chi(self, expr, exp=None):
         tex = r"\left(%s\right)" % self._print(expr.args[0])
@@ -1521,20 +1508,8 @@ class LatexPrinter(Printer):
             return self._print(expr.p)
 
     def _print_Order(self, expr):
-        s = self._print(expr.expr)
-        if expr.point and any(p != S.Zero for p in expr.point) or \
-           len(expr.variables) > 1:
-            s += '; '
-            if len(expr.variables) > 1:
-                s += self._print(expr.variables)
-            elif expr.variables:
-                s += self._print(expr.variables[0])
-            s += r'\rightarrow '
-            if len(expr.point) > 1:
-                s += self._print(expr.point)
-            else:
-                s += self._print(expr.point[0])
-        return r"O\left(%s\right)" % s
+        return r"\operatorname{\mathcal{O}}\left(%s\right)" % \
+             self._print(expr.args[0])
 
     def _print_Symbol(self, expr, style='plain'):
         if expr in self._settings['symbol_names']:
@@ -2292,24 +2267,15 @@ class LatexPrinter(Printer):
         domain = "domain=%s" % self._print(poly.get_domain())
 
         args = ", ".join([expr] + gens + [domain])
-        if cls in accepted_latex_functions:
-            tex = r"\%s {\left(%s \right)}" % (cls, args)
-        else:
-            tex = r"\operatorname{%s}{\left( %s \right)}" % (cls, args)
+        tex = r"\operatorname{%s}\left(%s\right)" % (cls, args)
 
         return tex
 
     def _print_ComplexRootOf(self, root):
         cls = root.__class__.__name__
-        if cls == "ComplexRootOf":
-            cls = "CRootOf"
         expr = self._print(root.expr)
         index = root.index
-        if cls in accepted_latex_functions:
-            return r"\%s {\left(%s, %d\right)}" % (cls, expr, index)
-        else:
-            return r"\operatorname{%s} {\left(%s, %d\right)}" % (cls, expr,
-                                                                 index)
+        return r"\operatorname{%s}\left(%s, %d\right)" % (cls, expr, index)
 
     def _print_RootSum(self, expr):
         cls = expr.__class__.__name__
@@ -2318,11 +2284,7 @@ class LatexPrinter(Printer):
         if expr.fun is not S.IdentityFunction:
             args.append(self._print(expr.fun))
 
-        if cls in accepted_latex_functions:
-            return r"\%s {\left(%s\right)}" % (cls, ", ".join(args))
-        else:
-            return r"\operatorname{%s} {\left(%s\right)}" % (cls,
-                                                             ", ".join(args))
+        return r"\operatorname{%s}\left(%s\right)" % (cls, ", ".join(args))
 
     def _print_PolyElement(self, poly):
         mul_symbol = self._settings['mul_symbol_latex']
