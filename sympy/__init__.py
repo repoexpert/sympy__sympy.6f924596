@@ -221,8 +221,6 @@ from .tensor import (IndexedBase, Idx, Indexed, get_contraction_structure,
         tensorproduct, tensorcontraction, tensordiagonal, derive_by_array,
         permutedims, Array, DenseNDimArray, SparseNDimArray)
 
-from .parsing import parse_expr
-
 from .calculus import (euler_equations, singularities, is_increasing,
         is_strictly_increasing, is_decreasing, is_strictly_decreasing,
         is_monotonic, finite_diff_weights, apply_finite_diff, as_finite_diff,
@@ -461,9 +459,6 @@ __all__ = [
     'tensorproduct', 'tensorcontraction', 'tensordiagonal', 'derive_by_array',
     'permutedims', 'Array', 'DenseNDimArray', 'SparseNDimArray',
 
-    # sympy.parsing
-    'parse_expr',
-
     # sympy.calculus
     'euler_equations', 'singularities', 'is_increasing',
     'is_strictly_increasing', 'is_decreasing', 'is_strictly_decreasing',
@@ -525,7 +520,6 @@ __all__.extend([
     'interactive',
     'multipledispatch',
     'ntheory',
-    'parsing',
     'plotting',
     'polys',
     'printing',
