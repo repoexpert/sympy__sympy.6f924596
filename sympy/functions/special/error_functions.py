@@ -1102,10 +1102,6 @@ class Ei(Function):
     def eval(cls, z):
         if z.is_zero:
             return S.NegativeInfinity
-        elif z is S.Infinity:
-            return S.Infinity
-        elif z is S.NegativeInfinity:
-            return S.Zero
 
         if z.is_zero:
             return S.NegativeInfinity
