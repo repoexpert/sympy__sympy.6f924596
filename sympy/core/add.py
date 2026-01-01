@@ -605,7 +605,7 @@ class Add(Expr, AssocOp):
                 return
         if z == len(self.args):
             return True
-        if len(nz) == 0 or len(nz) == len(self.args):
+        if len(nz) == len(self.args):
             return None
         b = self.func(*nz)
         if b.is_zero:
