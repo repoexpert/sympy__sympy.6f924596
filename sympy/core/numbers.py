@@ -2842,9 +2842,6 @@ class Infinity(Number, metaclass=Singleton):
     def __new__(cls):
         return AtomicExpr.__new__(cls)
 
-    def _latex(self, printer):
-        return r"\infty"
-
     def _eval_subs(self, old, new):
         if self == old:
             return new
@@ -3007,9 +3004,6 @@ class NegativeInfinity(Number, metaclass=Singleton):
 
     def __new__(cls):
         return AtomicExpr.__new__(cls)
-
-    def _latex(self, printer):
-        return r"-\infty"
 
     def _eval_subs(self, old, new):
         if self == old:
@@ -3214,9 +3208,6 @@ class NaN(Number, metaclass=Singleton):
     def __new__(cls):
         return AtomicExpr.__new__(cls)
 
-    def _latex(self, printer):
-        return r"\text{NaN}"
-
     def __neg__(self):
         return self
 
@@ -3314,9 +3305,6 @@ class ComplexInfinity(AtomicExpr, metaclass=Singleton):
 
     def __new__(cls):
         return AtomicExpr.__new__(cls)
-
-    def _latex(self, printer):
-        return r"\tilde{\infty}"
 
     @staticmethod
     def __abs__():
@@ -3445,9 +3433,6 @@ class Exp1(NumberSymbol, metaclass=Singleton):
 
     __slots__ = ()
 
-    def _latex(self, printer):
-        return r"e"
-
     @staticmethod
     def __abs__():
         return S.Exp1
@@ -3530,9 +3515,6 @@ class Pi(NumberSymbol, metaclass=Singleton):
 
     __slots__ = ()
 
-    def _latex(self, printer):
-        return r"\pi"
-
     @staticmethod
     def __abs__():
         return S.Pi
@@ -3593,9 +3575,6 @@ class GoldenRatio(NumberSymbol, metaclass=Singleton):
     is_transcendental = False
 
     __slots__ = ()
-
-    def _latex(self, printer):
-        return r"\phi"
 
     def __int__(self):
         return 1
@@ -3732,9 +3711,6 @@ class EulerGamma(NumberSymbol, metaclass=Singleton):
 
     __slots__ = ()
 
-    def _latex(self, printer):
-        return r"\gamma"
-
     def __int__(self):
         return 0
 
@@ -3849,9 +3825,6 @@ class ImaginaryUnit(AtomicExpr, metaclass=Singleton):
     is_transcendental = False
 
     __slots__ = ()
-
-    def _latex(self, printer):
-        return printer._settings['imaginary_unit_latex']
 
     @staticmethod
     def __abs__():
