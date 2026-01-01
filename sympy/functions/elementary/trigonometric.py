@@ -2143,9 +2143,6 @@ class asin(InverseTrigonometricFunction):
         else:
             return s.is_rational
 
-    def _eval_is_positive(self):
-        return self._eval_is_extended_real() and self.args[0].is_positive
-
     def _eval_is_negative(self):
         return self._eval_is_extended_real() and self.args[0].is_negative
 
@@ -2571,9 +2568,6 @@ class atan(InverseTrigonometricFunction):
         else:
             return s.is_rational
 
-    def _eval_is_positive(self):
-        return self.args[0].is_extended_positive
-
     def _eval_is_nonnegative(self):
         return self.args[0].is_extended_nonnegative
 
@@ -2767,9 +2761,6 @@ class acot(InverseTrigonometricFunction):
                 return False
         else:
             return s.is_rational
-
-    def _eval_is_positive(self):
-        return self.args[0].is_nonnegative
 
     def _eval_is_negative(self):
         return self.args[0].is_negative
