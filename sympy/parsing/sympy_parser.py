@@ -1001,7 +1001,7 @@ def parse_expr(s, local_dict=None, transformations=standard_transformations,
                     takes 3 arguments'''))
     code = stringify_expr(s, local_dict, global_dict, transformations)
 
-    if not evaluate:
+    if evaluate is False:
         code = compile(evaluateFalse(code), '<string>', 'eval')
 
     return eval_expr(code, local_dict, global_dict)
