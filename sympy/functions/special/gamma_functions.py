@@ -685,22 +685,21 @@ class polygamma(Function):
         else:
             raise ArgumentIndexError(self, argindex)
 
-    def _eval_is_real(self):
-        if self.args[0].is_positive and self.args[1].is_positive:
-            return True
-
     def _eval_is_complex(self):
         z = self.args[1]
         is_negative_integer = fuzzy_and([z.is_negative, z.is_integer])
         return fuzzy_and([z.is_complex, fuzzy_not(is_negative_integer)])
 
     def _eval_is_positive(self):
-        if self.args[0].is_positive and self.args[1].is_positive:
+        if self.args[1].is_positive and (self.args[0] > 0) == True:
             return self.args[0].is_odd
 
     def _eval_is_negative(self):
-        if self.args[0].is_positive and self.args[1].is_positive:
+        if self.args[1].is_positive and (self.args[0] > 0) == True:
             return self.args[0].is_even
+
+    def _eval_is_real(self):
+        return self.args[0].is_real
 
     def _eval_aseries(self, n, args0, x, logx):
         from sympy import Order
@@ -848,9 +847,10 @@ class polygamma(Function):
         return polygamma(n, z)
 
     def _eval_rewrite_as_zeta(self, n, z, **kwargs):
-        if n.is_integer:
-            if (n - S.One).is_nonnegative:
-                return (-1)**(n + 1)*factorial(n)*zeta(n + 1, z)
+        if n >= S.One:
+            return (-1)**(n + 1)*factorial(n)*zeta(n + 1, z)
+        else:
+            return self
 
     def _eval_rewrite_as_harmonic(self, n, z, **kwargs):
         if n.is_integer:
