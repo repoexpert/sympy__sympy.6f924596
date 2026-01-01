@@ -140,10 +140,10 @@ class Quantity(AtomicExpr):
         return unit_system.get_quantity_scale_factor(self)
 
     def _eval_is_positive(self):
-        return True
+        return self.scale_factor.is_positive
 
     def _eval_is_constant(self):
-        return True
+        return self.scale_factor.is_constant()
 
     def _eval_Abs(self):
         return self
@@ -208,4 +208,4 @@ class Quantity(AtomicExpr):
     @property
     def free_symbols(self):
         """Return free symbols from quantity."""
-        return set()
+        return set([])

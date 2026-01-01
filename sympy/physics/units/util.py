@@ -13,6 +13,66 @@ from sympy.physics.units.quantities import Quantity
 from sympy.utilities.iterables import sift
 
 
+def dim_simplify(expr):
+    """
+    Simplify expression by recursively evaluating the dimension arguments.
+
+    This function is used to simplify dimensional expressions, for example
+    ``L/T**2`` into ``acceleration``.
+
+    It is not part of the public API.
+
+    A dimension is a pure python object, so it is not a SymPy object and one
+    cannot use subs, but it is necessary to convert all other SymPy objects
+    to dimensions.
+    The main difficulty is that dimensions can be multiplied but not added.
+    Addition of dimensions is only possible if they are the same.
+
+    This function is designed to be used to find the dimension of a SymPy
+    expression.
+    The expression is traversed and all nodes are converted to dimensions,
+    and simplified.
+    For example, ``x*y/z``, where ``x, y, z`` are symbols, will be
+    transformed into ``dim(x)*dim(y)/dim(z)``.
+    If ``x`` has dimension ``L``, ``y`` has dimension ``T``, and ``z`` has
+    dimension ``L``, we will get ``L*T/L = T``.
+
+    This is done by recursively calling this function on the arguments of
+    the expression.
+    A symbol is transformed into a dimension with the same name.
+    A number is transformed into a dimension-less object.
+    Functions are skipped, we only look at the arguments.
+    Relations are not supported.
+
+    - ``dim_simplify(x)`` => ``Dimension(x.name)``
+    - ``dim_simplify(x*y)`` => ``dim_simplify(x)*dim_simplify(y)``
+    - ``dim_simplify(x+y)`` => ``dim_simplify(x)`` if ``dim(x)==dim(y)``
+    - ``dim_simplify(x**n)`` => ``dim_simplify(x)**n``
+
+    A special care is taken for the case where the expression has a
+    dimension without being a dimension. This is necessary to avoid strange
+    behavior when Add(L, L) be transformed into Mul(2, L).
+    """
+
+    if isinstance(expr, Dimension):
+        return expr
+
+    if isinstance(expr, Pow):
+        return dim_simplify(expr.base)**dim_simplify(expr.exp)
+    elif isinstance(expr, Function):
+        return dim_simplify(expr.args[0])
+    elif isinstance(expr, Add):
+        if (all(isinstance(arg, Dimension) for arg in expr.args) or
+            all(arg.is_dimensionless for arg in expr.args if isinstance(arg, Dimension))):
+            return reduce(lambda x, y: x.add(y), expr.args)
+        else:
+            raise ValueError("Dimensions cannot be added: %s" % expr)
+    elif isinstance(expr, Mul):
+        return Dimension(Mul(*[dim_simplify(i).name for i in expr.args if isinstance(i, Dimension)]))
+
+    raise ValueError("Cannot be simplifed: %s", expr)
+
+
 def _get_conversion_matrix_for_expr(expr, target_units, unit_system):
     from sympy import Matrix
 

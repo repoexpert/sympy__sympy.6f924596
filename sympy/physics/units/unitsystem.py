@@ -49,14 +49,27 @@ class UnitSystem(_QuantityMapper):
         if self.name != "":
             return self.name
         else:
-            return "UnitSystem((%s))" % ", ".join(
-                str(d) for d in self._base_units)
+            return "UnitSystem((%s))" % ", ".join(str(d) for d in self._base_units)
 
     def __repr__(self):
         return '<UnitSystem: %s>' % repr(self._base_units)
 
+    def __getitem__(self, key):
+        """
+        Shortcut to the get_unit method, using key access.
+        """
+
+        u = self.get_unit(key)
+
+        #TODO: really want to raise an error?
+        if u is None:
+            raise KeyError(key)
+
+        return u
+
     def extend(self, base, units=(), name="", description="", dimension_system=None):
-        """Extend the current system into a new one.
+        """
+        Extend the current system into a new one.
 
         Take the base and normal units of the current system to merge
         them to the base and normal units given in argument.
