@@ -301,6 +301,8 @@ class Sum(AddWithLimits, ExprWithIntLimits):
             return None
         df = Derivative(f, x, evaluate=True)
         rv = self.func(df, limit)
+        if limit[0] not in df.free_symbols:
+            rv = rv.doit()
         return rv
 
     def _eval_difference_delta(self, n, step):
