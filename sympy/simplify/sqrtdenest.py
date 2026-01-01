@@ -1,5 +1,5 @@
 from sympy.core import Add, Expr, Mul, S, sympify
-from sympy.core.function import _mexpand, count_ops, expand_mul
+from sympy.core.function import _mexpand, expand_mul
 from sympy.core.symbol import Dummy
 from sympy.functions import root, sign, sqrt
 from sympy.polys import Poly, PolynomialError
@@ -302,15 +302,11 @@ def _sqrtdenest_rec(expr):
         num, den = rad_rationalize(b1, d_1)
         c = _mexpand(d_1/sqrt(2) + num/(den*sqrt(2)))
     else:
-        c = _sqrtdenest1(sqrt(c2))
+        c = _sqrtdenest1(sqrt(_mexpand(a**2 - b**2)))
 
     if sqrt_depth(c) > 1:
         raise SqrtdenestStopIteration
-    ac = a + c
-    if len(ac.args) >= len(expr.args):
-        if count_ops(ac) >= count_ops(expr.base):
-            raise SqrtdenestStopIteration
-    d = sqrtdenest(sqrt(ac))
+    d = sqrtdenest(sqrt(a + c))
     if sqrt_depth(d) > 1:
         raise SqrtdenestStopIteration
     num, den = rad_rationalize(b, d)
