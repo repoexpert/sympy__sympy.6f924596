@@ -2068,7 +2068,7 @@ class PrettyPrinter(Printer):
 
         return self._print_seq(u.args, None, None, delimiter,
                                parenthesize=lambda set: set.is_ProductSet or
-                               set.is_Union or set.is_Complement)
+                               set.is_Union)
 
     def _print_Union(self, u):
 
@@ -2076,7 +2076,7 @@ class PrettyPrinter(Printer):
 
         return self._print_seq(u.args, None, None, union_delimiter,
                                parenthesize=lambda set: set.is_ProductSet or
-                               set.is_Intersection or set.is_Complement)
+                               set.is_Intersection)
 
     def _print_SymmetricDifference(self, u):
         if not self._use_unicode:
