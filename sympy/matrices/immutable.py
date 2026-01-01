@@ -12,7 +12,7 @@ from sympy.multipledispatch import dispatch
 
 
 def sympify_matrix(arg):
-    return arg.as_immutable()
+    return ImmutableMatrix(arg)
 
 
 sympify_converter[MatrixBase] = sympify_matrix
