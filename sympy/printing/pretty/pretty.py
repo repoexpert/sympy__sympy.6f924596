@@ -887,24 +887,6 @@ class PrettyPrinter(Printer):
 
         return prettyForm.__mul__(*args)
 
-    def _print_Identity(self, expr):
-        if self._use_unicode:
-            return prettyForm('\N{MATHEMATICAL DOUBLE-STRUCK CAPITAL I}')
-        else:
-            return prettyForm('I')
-
-    def _print_ZeroMatrix(self, expr):
-        if self._use_unicode:
-            return prettyForm('\N{MATHEMATICAL DOUBLE-STRUCK DIGIT ZERO}')
-        else:
-            return prettyForm('0')
-
-    def _print_OneMatrix(self, expr):
-        if self._use_unicode:
-            return prettyForm('\N{MATHEMATICAL DOUBLE-STRUCK DIGIT ONE}')
-        else:
-            return prettyForm('1')
-
     def _print_DotProduct(self, expr):
         args = list(expr.args)
 
@@ -1334,7 +1316,7 @@ class PrettyPrinter(Printer):
     def _print_hyper(self, e):
         # FIXME refactor Matrix, Piecewise, and this into a tabular environment
         ap = [self._print(a) for a in e.ap]
-        bq = [self._print(b) for b in e.bq]
+        bq = [self._print(b) for a in e.bq]
 
         P = self._print(e.argument)
         P.baseline = P.height()//2

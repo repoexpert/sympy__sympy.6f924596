@@ -197,7 +197,7 @@ def canonicalize(x):
 
     >>> X = HadamardProduct(A, OneMatrix(2, 2))
     >>> X
-    A.*1
+    A.*OneMatrix(2, 2)
     >>> canonicalize(X)
     A
 
