@@ -1,13 +1,12 @@
 from sympy.core.backend import sympify
 from sympy.physics.vector import Point, ReferenceFrame, Dyadic
 
-from sympy.utilities.exceptions import SymPyDeprecationWarning
 
 __all__ = ['RigidBody']
 
 
 
-class RigidBody:
+class RigidBody(object):
     """An idealized rigid body.
 
     Explanation
@@ -56,52 +55,49 @@ class RigidBody:
         if not isinstance(name, str):
             raise TypeError('Supply a valid name.')
         self._name = name
-        self.masscenter = masscenter
-        self.mass = mass
-        self.frame = frame
-        self.inertia = inertia
-        self.potential_energy = 0
+        self.set_masscenter(masscenter)
+        self.set_mass(mass)
+        self.set_frame(frame)
+        self.set_inertia(inertia)
+        self._pe = sympify(0)
 
     def __str__(self):
         return self._name
 
-    def __repr__(self):
-        return self.__str__()
+    __repr__ = __str__
 
-    @property
-    def frame(self):
+    def get_frame(self):
         return self._frame
 
-    @frame.setter
-    def frame(self, F):
+    def set_frame(self, F):
         if not isinstance(F, ReferenceFrame):
             raise TypeError("RigdBody frame must be a ReferenceFrame object.")
         self._frame = F
 
-    @property
-    def masscenter(self):
+    frame = property(get_frame, set_frame)
+
+    def get_masscenter(self):
         return self._masscenter
 
-    @masscenter.setter
-    def masscenter(self, p):
+    def set_masscenter(self, p):
         if not isinstance(p, Point):
             raise TypeError("RigidBody center of mass must be a Point object.")
         self._masscenter = p
 
-    @property
-    def mass(self):
+    masscenter = property(get_masscenter, set_masscenter)
+
+    def get_mass(self):
         return self._mass
 
-    @mass.setter
-    def mass(self, m):
+    def set_mass(self, m):
         self._mass = sympify(m)
 
-    @property
-    def inertia(self):
+    mass = property(get_mass, set_mass)
+
+    def get_inertia(self):
         return (self._inertia, self._inertia_point)
 
-    @inertia.setter
-    def inertia(self, I):
+    def set_inertia(self, I):
         if not isinstance(I[0], Dyadic):
             raise TypeError("RigidBody inertia must be a Dyadic object.")
         if not isinstance(I[1], Point):
@@ -116,6 +112,8 @@ class RigidBody:
                                        self.masscenter.pos_from(I[1]),
                                        self.frame)
         self._central_inertia = I[0] - I_Ss_O
+
+    inertia = property(get_inertia, set_inertia)
 
     @property
     def central_inertia(self):
@@ -265,6 +263,33 @@ class RigidBody:
 
         return rotational_KE + translational_KE
 
+    def set_potential_energy(self, scalar):
+        """Used to set the potential energy of this RigidBody.
+
+        Parameters
+        ==========
+
+        scalar: Sympifyable
+            The potential energy (a scalar) of the RigidBody.
+
+        Examples
+        ========
+
+        >>> from sympy.physics.mechanics import Particle, Point, outer
+        >>> from sympy.physics.mechanics import RigidBody, ReferenceFrame
+        >>> from sympy import symbols
+        >>> b = ReferenceFrame('b')
+        >>> M, g, h = symbols('M g h')
+        >>> P = Point('P')
+        >>> I = outer (b.x, b.x)
+        >>> Inertia_tuple = (I, P)
+        >>> B = RigidBody('B', P, b, M, Inertia_tuple)
+        >>> B.set_potential_energy(M * g * h)
+
+        """
+
+        self._pe = sympify(scalar)
+
     @property
     def potential_energy(self):
         """The potential energy of the RigidBody.
@@ -280,50 +305,13 @@ class RigidBody:
         >>> I = outer (b.x, b.x)
         >>> Inertia_tuple = (I, P)
         >>> B = RigidBody('B', P, b, M, Inertia_tuple)
-        >>> B.potential_energy = M * g * h
+        >>> B.set_potential_energy(M * g * h)
         >>> B.potential_energy
         M*g*h
 
         """
 
         return self._pe
-
-    @potential_energy.setter
-    def potential_energy(self, scalar):
-        """Used to set the potential energy of this RigidBody.
-
-        Parameters
-        ==========
-
-        scalar: Sympifyable
-            The potential energy (a scalar) of the RigidBody.
-
-        Examples
-        ========
-
-        >>> from sympy.physics.mechanics import Point, outer
-        >>> from sympy.physics.mechanics import RigidBody, ReferenceFrame
-        >>> from sympy import symbols
-        >>> b = ReferenceFrame('b')
-        >>> M, g, h = symbols('M g h')
-        >>> P = Point('P')
-        >>> I = outer (b.x, b.x)
-        >>> Inertia_tuple = (I, P)
-        >>> B = RigidBody('B', P, b, M, Inertia_tuple)
-        >>> B.potential_energy = M * g * h
-
-        """
-
-        self._pe = sympify(scalar)
-
-    def set_potential_energy(self, scalar):
-        SymPyDeprecationWarning(
-                feature="Method sympy.physics.mechanics." +
-                    "RigidBody.set_potential_energy(self, scalar)",
-                useinstead="property sympy.physics.mechanics." +
-                    "RigidBody.potential_energy",
-                deprecated_since_version="1.5", issue=9800).warn()
-        self.potential_energy = scalar
 
     # XXX: To be consistent with the parallel_axis method in Particle this
     # should have a frame argument...

@@ -1,12 +1,11 @@
-from sympy.core.backend import sympify
+from sympy import sympify
 from sympy.physics.vector import Point
 
-from sympy.utilities.exceptions import SymPyDeprecationWarning
 
 __all__ = ['Particle']
 
 
-class Particle:
+class Particle(object):
     """A particle.
 
     Explanation
@@ -46,35 +45,34 @@ class Particle:
         if not isinstance(name, str):
             raise TypeError('Supply a valid name.')
         self._name = name
-        self.mass = mass
-        self.point = point
-        self.potential_energy = 0
+        self.set_mass(mass)
+        self.set_point(point)
+        self._pe = sympify(0)
 
     def __str__(self):
         return self._name
 
-    def __repr__(self):
-        return self.__str__()
+    __repr__ = __str__
 
-    @property
-    def mass(self):
+    def get_mass(self):
         """Mass of the particle."""
         return self._mass
 
-    @mass.setter
-    def mass(self, value):
-        self._mass = sympify(value)
+    def set_mass(self, mass):
+        self._mass = sympify(mass)
 
-    @property
-    def point(self):
+    mass = property(get_mass, set_mass)
+
+    def get_point(self):
         """Point of the particle."""
         return self._point
 
-    @point.setter
-    def point(self, p):
+    def set_point(self, p):
         if not isinstance(p, Point):
             raise TypeError("Particle point attribute must be a Point object.")
         self._point = p
+
+    point = property(get_point, set_point)
 
     def linear_momentum(self, frame):
         """Linear momentum of the particle.
@@ -198,28 +196,7 @@ class Particle:
         return (self.mass / sympify(2) * self.point.vel(frame) &
                 self.point.vel(frame))
 
-    @property
-    def potential_energy(self):
-        """The potential energy of the Particle.
-
-        Examples
-        ========
-
-        >>> from sympy.physics.mechanics import Particle, Point
-        >>> from sympy import symbols
-        >>> m, g, h = symbols('m g h')
-        >>> O = Point('O')
-        >>> P = Particle('P', O, m)
-        >>> P.potential_energy = m * g * h
-        >>> P.potential_energy
-        g*h*m
-
-        """
-
-        return self._pe
-
-    @potential_energy.setter
-    def potential_energy(self, scalar):
+    def set_potential_energy(self, scalar):
         """Used to set the potential energy of the Particle.
 
         Parameters
@@ -236,20 +213,35 @@ class Particle:
         >>> m, g, h = symbols('m g h')
         >>> O = Point('O')
         >>> P = Particle('P', O, m)
-        >>> P.potential_energy = m * g * h
+        >>> P.set_potential_energy(m * g * h)
 
         """
 
         self._pe = sympify(scalar)
 
-    def set_potential_energy(self, scalar):
-        SymPyDeprecationWarning(
-                feature="Method sympy.physics.mechanics." +
-                    "Particle.set_potential_energy(self, scalar)",
-                useinstead="property sympy.physics.mechanics." +
-                    "Particle.potential_energy",
-                deprecated_since_version="1.5", issue=9800).warn()
-        self.potential_energy = scalar
+    @property
+    def potential_energy(self):
+        """The potential energy of the Particle.
+
+        Examples
+        ========
+
+        >>> from sympy.physics.mechanics import Particle, Point
+        >>> from sympy import symbols
+        >>> m, g, h = symbols('m g h')
+        >>> O = Point('O')
+        >>> P = Particle('P', O, m)
+        >>> P.set_potential_energy(m * g * h)
+        >>> P.potential_energy
+        g*h*m
+
+        """
+
+        return self._pe
+
+    @potential_energy.setter
+    def potential_energy(self, scalar):
+        self._pe = sympify(scalar)
 
     def parallel_axis(self, point, frame):
         """Returns an inertia dyadic of the particle with respect to another
