@@ -1906,7 +1906,7 @@ class csc(ReciprocalTrigonometricFunction):
                     bernoulli(2*k)*x**(2*k - 1)/factorial(2*k))
 
 
-class sinc(Function):
+class sinc(TrigonometricFunction):
     r"""
     Represents an unnormalized sinc function:
 
