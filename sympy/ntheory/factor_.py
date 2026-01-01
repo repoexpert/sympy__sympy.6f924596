@@ -12,7 +12,6 @@ from sympy.core.containers import Dict
 from sympy.core.evalf import bitcount
 from sympy.core.expr import Expr
 from sympy.core.function import Function
-from sympy.core.logic import fuzzy_and
 from sympy.core.mul import Mul, prod
 from sympy.core.numbers import igcd, ilcm, Rational, Integer
 from sympy.core.power import integer_nthroot, Pow
@@ -1914,9 +1913,6 @@ class totient(Function):
             return cls._from_factors(factors)
         elif not isinstance(n, Expr) or (n.is_integer is False) or (n.is_positive is False):
             raise ValueError("n must be a positive integer")
-
-    def _eval_is_integer(self):
-        return fuzzy_and([self.args[0].is_integer, self.args[0].is_positive])
 
     @classmethod
     def _from_distinct_primes(self, *args):
