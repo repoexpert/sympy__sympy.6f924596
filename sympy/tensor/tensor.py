@@ -2504,7 +2504,7 @@ class TensAdd(TensExpr, AssocOp):
         res = TensAdd(*args).doit()
         return res
 
-    def equals(self, other):
+    def __eq__(self, other):
         other = _sympify(other)
         if isinstance(other, TensMul) and other.coeff == 0:
             return all(x.coeff == 0 for x in self.args)
@@ -3382,7 +3382,7 @@ class TensMul(TensExpr, AssocOp):
         argpos = self._get_indices_to_args_pos()
         return [(p1-arg_offset[p1], p2-arg_offset[p2], argpos[p1], argpos[p2]) for p1, p2 in self.dum]
 
-    def equals(self, other):
+    def __eq__(self, other):
         if other == 0:
             return self.coeff == 0
         other = _sympify(other)
