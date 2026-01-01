@@ -1408,10 +1408,9 @@ def integrate_primitive_polynomial(p, DE):
             aa, ad = frac_in(a, DE.t)
 
             try:
-                rv = limited_integrate(aa, ad, [(Dta, Dtb)], DE)
-                if rv is None:
-                    raise NonElementaryIntegralException
-                (ba, bd), c = rv
+                (ba, bd), c = limited_integrate(aa, ad, [(Dta, Dtb)], DE)
+                if len(c) != 1:
+                    raise ValueError("Length of c should  be 1")
             except NonElementaryIntegralException:
                 return (q, p, False)
 
@@ -1551,7 +1550,7 @@ def integrate_hyperexponential(a, d, DE, z=None, conds='piecewise'):
         i = cancel(a.as_expr()/d.as_expr() - (g1[1]*derivation(g1[0], DE) -
             g1[0]*derivation(g1[1], DE)).as_expr()/(g1[1]**2).as_expr() -
             residue_reduce_derivation(g2, DE, z))
-        i = NonElementaryIntegral(cancel(i.subs(s)), DE.x)
+        i = NonElementaryIntegral(cancel(i).subs(s), DE.x)
         return ((g1[0].as_expr()/g1[1].as_expr()).subs(s) +
             residue_reduce_to_basic(g2, DE, z), i, b)
 

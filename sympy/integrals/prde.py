@@ -23,9 +23,8 @@ from sympy.integrals.rde import (order_at, order_at_oo, weak_normalizer,
 from sympy.integrals.risch import (gcdex_diophantine, frac_in, derivation,
     residue_reduce, splitfactor, residue_reduce_derivation, DecrementLevel,
     recognize_log_derivative)
-from sympy.matrices import zeros, eye
+from sympy.matrices import Matrix, zeros, eye
 from sympy.polys import Poly, lcm, cancel, sqf_list
-from sympy.polys.polymatrix import PolyMatrix as Matrix
 from sympy.solvers import solve
 
 
@@ -95,7 +94,7 @@ def prde_special_denom(a, ba, bd, G, DE, case='auto'):
     Explanation
     ===========
 
-    Case is one of {'exp', 'tan', 'primitive'} for the hyperexponential,
+    case is on of {'exp', 'tan', 'primitive'} for the hyperexponential,
     hypertangent, and primitive cases, respectively.  For the hyperexponential
     (resp. hypertangent) case, given a derivation D on k[t] and a in k[t],
     b in k<t>, and g1, ..., gm in k(t) with Dt/t in k (resp. Dt/(t**2 + 1) in
@@ -152,9 +151,8 @@ def prde_special_denom(a, ba, bd, G, DE, case='auto'):
                     B = parametric_log_deriv(betaa, betad, etaa, etad, DE)
                     if A is not None and B is not None:
                         Q, s, z = A
-                        # TODO: Add test
                         if Q == 1:
-                            n = min(n, s/2)
+                             n = min(n, s/2)
 
     N = max(0, -nb)
     pN = p**N
@@ -197,29 +195,10 @@ def prde_linear_constraints(a, b, G, DE):
         N = max([ri.degree(DE.t) for _, ri in Q])
         M = Matrix(N + 1, m, lambda i, j: Q[j][1].nth(i))
     else:
-        M = Matrix(0, m, [])  # No constraints, return the empty matrix.
+        M = Matrix()  # No constraints, return the empty matrix.
 
     qs, _ = list(zip(*Q))
     return (qs, M)
-
-def poly_linear_constraints(p, d):
-    """
-    Given p = [p1, ..., pm] in k[t]^m and d in k[t], return
-    q = [q1, ..., qm] in k[t]^m and a matrix M with entries in k such
-    that Sum(ci*pi, (i, 1, m)), for c1, ..., cm in k, is divisible
-    by d if and only if (c1, ..., cm) is a solution of Mx = 0, in
-    which case the quotient is Sum(ci*qi, (i, 1, m)).
-    """
-    m = len(p)
-    q, r = zip(*[pi.div(d) for pi in p])
-
-    if not all([ri.is_zero for ri in r]):
-        n = max([ri.degree() for ri in r])
-        M = Matrix(n + 1, m, lambda i, j: r[j].nth(i))
-    else:
-        M = Matrix(0, m, [])  # No constraints.
-
-    return q, M
 
 def constant_system(A, u, DE):
     """
@@ -398,66 +377,9 @@ def prde_no_cancel_b_small(b, Q, n, DE):
         c = eye(m)
         A = A.row_join(zeros(A.rows, m)).col_join(c.row_join(-c))
         return (H, A)
-
-    # else: b is in k, deg(qi) < deg(Dt)
-
-    t = DE.t
-    if DE.case != 'base':
-        with DecrementLevel(DE):
-            t0 = DE.t  # k = k0(t0)
-            ba, bd = frac_in(b, t0, field=True)
-            Q0 = [frac_in(qi.TC(), t0, field=True) for qi in Q]
-            f, B = param_rischDE(ba, bd, Q0, DE)
-
-            # f = [f1, ..., fr] in k^r and B is a matrix with
-            # m + r columns and entries in Const(k) = Const(k0)
-            # such that Dy0 + b*y0 = Sum(ci*qi, (i, 1, m)) has
-            # a solution y0 in k with c1, ..., cm in Const(k)
-            # if and only y0 = Sum(dj*fj, (j, 1, r)) where
-            # d1, ..., dr ar in Const(k) and
-            # B*Matrix([c1, ..., cm, d1, ..., dr]) == 0.
-
-        # Transform fractions (fa, fd) in f into constant
-        # polynomials fa/fd in k[t].
-        # (Is there a better way?)
-        f = [Poly(fa.as_expr()/fd.as_expr(), t, field=True)
-             for fa, fd in f]
     else:
-        # Base case. Dy == 0 for all y in k and b == 0.
-        # Dy + b*y = Sum(ci*qi) is solvable if and only if
-        # Sum(ci*qi) == 0 in which case the solutions are
-        # y = d1*f1 for f1 = 1 and any d1 in Const(k) = k.
-
-        f = [Poly(1, t, field=True)]  # r = 1
-        B = Matrix([[qi.TC() for qi in Q] + [S.Zero]])
-        # The condition for solvability is
-        # B*Matrix([c1, ..., cm, d1]) == 0
-        # There are no constraints on d1.
-
-    # Coefficients of t^j (j > 0) in Sum(ci*qi) must be zero.
-    d = max([qi.degree(DE.t) for qi in Q])
-    if d > 0:
-        M = Matrix(d, m, lambda i, j: Q[j].nth(i + 1))
-        A, _ = constant_system(M, zeros(d, 1), DE)
-    else:
-        # No constraints on the hj.
-        A = Matrix(0, m, [])
-
-    # Solutions of the original equation are
-    #    y = Sum(dj*fj, (j, 1, r) + Sum(ei*hi, (i, 1, m)),
-    # where  ei == ci  (i = 1, ..., m),  when
-    # A*Matrix([c1, ..., cm]) == 0 and
-    # B*Matrix([c1, ..., cm, d1, ..., dr]) == 0
-
-    # Build combined constraint matrix with m + r + m columns.
-
-    r = len(f)
-    I = eye(m)
-    A = A.row_join(zeros(A.rows, r + m))
-    B = B.row_join(zeros(B.rows, m))
-    C = I.row_join(zeros(m, r)).row_join(-I)
-
-    return f + H, A.col_join(B).col_join(C)
+        # TODO: implement this (requires recursive param_rischDE() call)
+        raise NotImplementedError
 
 
 def prde_cancel_liouvillian(b, Q, n, DE):
