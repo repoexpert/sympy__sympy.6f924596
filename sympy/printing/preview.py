@@ -1,27 +1,21 @@
-import os
+from __future__ import with_statement
+
 from os.path import join
-import shutil
+from subprocess import STDOUT, CalledProcessError
+
 import tempfile
+import shutil
 
 try:
-    from subprocess import STDOUT, CalledProcessError, check_output
+    from subprocess import check_output as run_process
 except ImportError:
-    pass
+    from subprocess import check_call as run_process
 
 from sympy.utilities.decorator import doctest_depends_on
-from .latex import latex
+from sympy.printing.latex import latex
+from distutils.spawn import find_executable
 
 __doctest_requires__ = {('preview',): ['pyglet']}
-
-
-def _check_output_no_window(*args, **kwargs):
-    # Avoid showing a cmd.exe window when running this
-    # on Windows
-    if os.name == 'nt':
-        creation_flag = 0x08000000 # CREATE_NO_WINDOW
-    else:
-        creation_flag = 0 # Default value
-    return check_output(*args, creationflags=creation_flag, **kwargs)
 
 
 def _run_pyglet(fname, fmt):
@@ -187,12 +181,11 @@ def preview(expr, output='png', viewer=None, euler=True, packages=(),
             try:
                 candidate_viewers = candidates[output]
             except KeyError:
-                raise ValueError("Invalid output format: %s" % output) from None
+                raise ValueError("Invalid output format: %s" % output)
 
             for candidate in candidate_viewers:
-                path = shutil.which(candidate)
-                if path is not None:
-                    viewer = path
+                if find_executable(candidate):
+                    viewer = candidate
                     break
             else:
                 raise OSError(
@@ -205,7 +198,7 @@ def preview(expr, output='png', viewer=None, euler=True, packages=(),
             if outputbuffer is None:
                 raise ValueError("outputbuffer has to be a BytesIO "
                                  "compatible object if viewer=\"BytesIO\"")
-        elif viewer not in special and not shutil.which(viewer):
+        elif viewer not in special and not find_executable(viewer):
             raise OSError("Unrecognized viewer: %s" % viewer)
 
 
@@ -242,15 +235,9 @@ def preview(expr, output='png', viewer=None, euler=True, packages=(),
         if outputTexFile is not None:
             shutil.copyfile(join(workdir, 'texput.tex'), outputTexFile)
 
-        if not shutil.which('latex'):
-            raise RuntimeError("latex program is not installed")
-
         try:
-            _check_output_no_window(
-                ['latex', '-halt-on-error', '-interaction=nonstopmode',
-                 'texput.tex'],
-                cwd=workdir,
-                stderr=STDOUT)
+            run_process(['latex', '-halt-on-error', '-interaction=nonstopmode',
+                         'texput.tex'], cwd=workdir, stderr=STDOUT)
         except CalledProcessError as e:
             raise RuntimeError(
                 "'latex' exited abnormally with the following output:\n%s" %
@@ -266,45 +253,26 @@ def preview(expr, output='png', viewer=None, euler=True, packages=(),
                 "png": ["dvipng"],
                 "svg": ["dvisvgm"],
             }
+            cmd = ["dvi" + output]
             try:
-                cmd_variants = commandnames[output]
-            except KeyError:
-                raise ValueError("Invalid output format: %s" % output) from None
-
-            # find an appropriate command
-            for cmd_variant in cmd_variants:
-                cmd_path = shutil.which(cmd_variant)
-                if cmd_path:
-                    cmd = [cmd_path]
-                    break
-            else:
-                if len(cmd_variants) > 1:
-                    raise RuntimeError("None of %s are installed" % ", ".join(cmd_variants))
+                if dvioptions is not None:
+                    cmd.extend(dvioptions)
                 else:
-                    raise RuntimeError("%s is not installed" % cmd_variants[0])
+                    # See issue 4696
+                    if output == "png":
+                        cmd.extend(["-T", "tight", "-z", "9", "--truecolor"])
+                    elif output == "svg":
+                        cmd.extend(["--no-fonts"])
 
-            defaultoptions = {
-                "dvipng": ["-T", "tight", "-z", "9", "--truecolor"],
-                "dvisvgm": ["--no-fonts"],
-            }
+                # For some reason, dvipdf -o file.pdf texput.dvi
+                # wants to be run from the directory where texput.dvi is
+                if output == "pdf":
+                    cmd.extend(["-o", src, "texput.dvi"])
+                else:
+                    cmd.extend(["-o", src, "texput.dvi"])
 
-            commandend = {
-                "dvips": ["-o", src, "texput.dvi"],
-                "dvipdf": ["texput.dvi", src],
-                "dvipdfm": ["-o", src, "texput.dvi"],
-                "dvipdfmx": ["-o", src, "texput.dvi"],
-                "dvipng": ["-o", src, "texput.dvi"],
-                "dvisvgm": ["-o", src, "texput.dvi"],
-            }
+                run_process(cmd, cwd=workdir, stderr=STDOUT)
 
-            if dvioptions is not None:
-                cmd.extend(dvioptions)
-            else:
-                cmd.extend(defaultoptions.get(cmd_variant, []))
-            cmd.extend(commandend[cmd_variant])
-
-            try:
-                _check_output_no_window(cmd, cwd=workdir, stderr=STDOUT)
             except CalledProcessError as e:
                 raise RuntimeError(
                     "'%s' exited abnormally with the following output:\n%s" %
@@ -325,8 +293,7 @@ def preview(expr, output='png', viewer=None, euler=True, packages=(),
             return _run_pyglet(join(workdir, src), fmt=output)
         else:
             try:
-                _check_output_no_window(
-                    [viewer, src], cwd=workdir, stderr=STDOUT)
+                run_process([viewer, src], cwd=workdir, stderr=STDOUT)
             except CalledProcessError as e:
                 raise RuntimeError(
                     "'%s %s' exited abnormally with the following output:\n%s" %
