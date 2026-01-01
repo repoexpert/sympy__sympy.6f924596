@@ -698,7 +698,7 @@ class Point(Basic):
 
     @property
     def free_symbols(self):
-        return self._coords.free_symbols
+        raise NotImplementedError
 
 class BaseScalarField(Expr):
     """Base scalar field over a manifold for a given coordinate system.
