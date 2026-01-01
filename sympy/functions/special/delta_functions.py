@@ -215,7 +215,7 @@ class DiracDelta(Function):
         arg = sympify(arg)
         if arg is S.NaN:
             return S.NaN
-        if arg.is_nonzero:
+        if arg.is_positive or arg.is_negative:
             return S.Zero
         if fuzzy_not(im(arg).is_zero):
             raise ValueError(filldedent('''
