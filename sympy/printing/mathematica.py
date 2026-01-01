@@ -223,27 +223,6 @@ class MCodePrinter(CodePrinter):
     _print_tuple = _print_list
     _print_Tuple = _print_list
 
-    def _print_ImmutableDenseMatrix(self, expr):
-        return self.doprint(expr.tolist())
-
-    def _print_ImmutableSparseMatrix(self, expr):
-        from sympy.core.compatibility import default_sort_key
-
-        def print_rule(pos, val):
-            return '{} -> {}'.format(
-            self.doprint((pos[0]+1, pos[1]+1)), self.doprint(val))
-
-        def print_data():
-            items = sorted(expr._smat.items(), key=default_sort_key)
-            return '{' + \
-                ', '.join(print_rule(k, v) for k, v in items) + \
-                '}'
-
-        def print_dims():
-            return self.doprint(expr.shape)
-
-        return 'SparseArray[{}, {}]'.format(print_data(), print_dims())
-
     def _print_ImmutableDenseNDimArray(self, expr):
         return self.doprint(expr.tolist())
 
