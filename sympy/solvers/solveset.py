@@ -2047,12 +2047,6 @@ def solveset(f, symbol=None, domain=S.Complexes):
     f = sympify(f)
     symbol = sympify(symbol)
 
-    if f is S.true:
-        return domain
-
-    if f is S.false:
-        return S.EmptySet
-
     if not isinstance(f, (Expr, Relational, Number)):
         raise ValueError("%s is not a valid SymPy expression" % f)
 
