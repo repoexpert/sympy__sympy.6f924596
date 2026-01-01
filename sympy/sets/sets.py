@@ -11,7 +11,7 @@ from sympy.core.decorators import (deprecated, sympify_method_args,
 from sympy.core.evalf import EvalfMixin, prec_to_dps
 from sympy.core.parameters import global_parameters
 from sympy.core.expr import Expr
-from sympy.core.logic import (FuzzyBool, fuzzy_bool, fuzzy_or, fuzzy_and,
+from sympy.core.logic import (FuzzyBool, fuzzy_or, fuzzy_and,
     fuzzy_not)
 from sympy.core.numbers import Float
 from sympy.core.operations import LatticeOp
@@ -215,7 +215,11 @@ class Set(Basic):
         elif isinstance(other, FiniteSet):
             from sympy.utilities.iterables import sift
 
-            sifted = sift(other, lambda x: fuzzy_bool(self.contains(x)))
+            def ternary_sift(el):
+                contains = self.contains(el)
+                return contains if contains in [True, False] else None
+
+            sifted = sift(other, ternary_sift)
             # ignore those that are contained in self
             return Union(FiniteSet(*(sifted[False])),
                 Complement(FiniteSet(*(sifted[None])), self, evaluate=False)
