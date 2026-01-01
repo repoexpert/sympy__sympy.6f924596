@@ -147,13 +147,6 @@ class gamma(Function):
 
     def _eval_expand_func(self, **hints):
         arg = self.args[0]
-        if arg.is_Rational:
-            if abs(arg.p) > arg.q:
-                x = Dummy('x')
-                n = arg.p // arg.q
-                p = arg.p - n*arg.q
-                return self.func(x + n)._eval_expand_func().subs(x, Rational(p, arg.q))
-
         if arg.is_Add:
             coeff, tail = arg.as_coeff_add()
             if coeff and coeff.q != 1:
