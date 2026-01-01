@@ -1658,7 +1658,7 @@ class EmptySet(Set, metaclass=Singleton):
         return false
 
     def as_relational(self, symbol):
-        return false
+        return False
 
     def __len__(self):
         return 0
@@ -1724,7 +1724,7 @@ class UniversalSet(Set, metaclass=Singleton):
         return true
 
     def as_relational(self, symbol):
-        return true
+        return True
 
     @property
     def _boundary(self):
@@ -2423,8 +2423,8 @@ def simplify_intersection(args):
 
     for s in args:
         if s.is_Complement:
-            args.remove(s)
             other_sets = args + [s.args[0]]
+            other_sets.remove(s)
             return Complement(Intersection(*other_sets), s.args[1])
 
 
