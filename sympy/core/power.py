@@ -622,15 +622,12 @@ class Pow(Expr):
         if real_b and real_e:
             if self.base.is_extended_positive:
                 return True
-            elif self.base.is_extended_nonnegative and self.exp.is_extended_nonnegative:
-                return True
-            elif self.exp.is_integer and self.base.is_extended_nonzero:
-                return True
-            elif self.exp.is_integer and self.exp.is_nonnegative:
-                return True
-            elif self.base.is_extended_negative:
-                if self.exp.is_Rational:
-                    return False
+            else:   # negative or zero (or positive)
+                if self.exp.is_integer:
+                    return True
+                elif self.base.is_extended_negative:
+                    if self.exp.is_Rational:
+                        return False
         if real_e and self.exp.is_extended_negative and self.base.is_zero is False:
             return Pow(self.base, -self.exp).is_extended_real
         im_b = self.base.is_imaginary
