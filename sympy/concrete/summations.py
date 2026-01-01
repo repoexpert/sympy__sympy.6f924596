@@ -230,8 +230,7 @@ class Sum(AddWithLimits, ExprWithIntLimits):
                 # Any summation over an empty set is zero
                 return S.Zero
             if dif.is_integer and dif.is_negative:
-                a, b = b + 1, a - 1
-                f = -f
+                a, b = b, a
 
             newf = eval_sum(f, (i, a, b))
             if newf is None:
@@ -716,14 +715,8 @@ class Sum(AddWithLimits, ExprWithIntLimits):
         m = int(m)
         n = int(n)
         f = self.function
-        if len(self.limits) != 1:
-            raise ValueError("More than 1 limit")
+        assert len(self.limits) == 1
         i, a, b = self.limits[0]
-        if (a > b) == True:
-            if a - b == 1:
-                return S.Zero, S.Zero
-            a, b = b + 1, a - 1
-            f = -f
         s = S.Zero
         if m:
             if b.is_Integer and a.is_Integer:
