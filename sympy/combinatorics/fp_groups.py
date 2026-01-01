@@ -146,10 +146,7 @@ class FpGroup(DefaultPrinting):
             g, rels, _gens = reidemeister_presentation(self, gens, C=C, homomorphism=True)
         else:
             g, rels = reidemeister_presentation(self, gens, C=C)
-        if g:
-            g = FpGroup(g[0].group, rels)
-        else:
-            g = FpGroup(free_group('')[0], [])
+        g = FpGroup(g[0].group, rels)
         if homomorphism:
             from sympy.combinatorics.homomorphisms import homomorphism
             return g, homomorphism(g, self, g.generators, _gens, check=False)
@@ -235,8 +232,6 @@ class FpGroup(DefaultPrinting):
             return self._order
         if self._coset_table is not None:
             self._order = len(self._coset_table.table)
-        elif len(self.relators) == 0:
-            self._order = self.free_group.order()
         elif len(self.generators) == 1:
             self._order = abs(gcd([r.array_form[0][1] for r in self.relators]))
         elif self._is_infinite():
