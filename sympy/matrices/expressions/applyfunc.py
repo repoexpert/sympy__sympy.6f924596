@@ -1,6 +1,5 @@
 from sympy.matrices.expressions import MatrixExpr
 from sympy import MatrixBase, Dummy, Lambda, Function, FunctionClass
-from sympy.core.sympify import sympify, _sympify
 
 
 class ElementwiseApplyFunction(MatrixExpr):
@@ -18,17 +17,17 @@ class ElementwiseApplyFunction(MatrixExpr):
     >>> from sympy import exp
     >>> X = MatrixSymbol("X", 3, 3)
     >>> X.applyfunc(exp)
-    Lambda(_d, exp(_d)).(X)
+    exp(X...)
 
     Otherwise using the class constructor:
 
     >>> from sympy import eye
     >>> expr = ElementwiseApplyFunction(exp, eye(3))
     >>> expr
-    Lambda(_d, exp(_d)).(Matrix([
+    exp(Matrix([
     [1, 0, 0],
     [0, 1, 0],
-    [0, 0, 1]]))
+    [0, 0, 1]])...)
     >>> expr.doit()
     Matrix([
     [E, 1, 1],
@@ -45,42 +44,39 @@ class ElementwiseApplyFunction(MatrixExpr):
     """
 
     def __new__(cls, function, expr):
-        expr = _sympify(expr)
-        if not expr.is_Matrix:
-            raise ValueError("{} must be a matrix instance.".format(expr))
-
-        if not isinstance(function, (FunctionClass, Lambda)):
-            d = Dummy('d')
+        obj = MatrixExpr.__new__(cls, expr)
+        if not isinstance(function, FunctionClass):
+            d = Dummy("d")
             function = Lambda(d, function(d))
-
-        function = sympify(function)
-        if not isinstance(function, (FunctionClass, Lambda)):
-            raise ValueError(
-                "{} should be compatible with SymPy function classes."
-                .format(function))
-
-        if 1 not in function.nargs:
-            raise ValueError(
-                '{} should be able to accept 1 arguments.'.format(function))
-
-        if not isinstance(function, Lambda):
-            d = Dummy('d')
-            function = Lambda(d, function(d))
-
-        obj = MatrixExpr.__new__(cls, function, expr)
+        obj._function = function
+        obj._expr = expr
         return obj
+
+    def _hashable_content(self):
+        return (self.function, self.expr)
 
     @property
     def function(self):
-        return self.args[0]
+        return self._function
 
     @property
     def expr(self):
-        return self.args[1]
+        return self._expr
 
     @property
     def shape(self):
         return self.expr.shape
+
+    @property
+    def func(self):
+        # This strange construction is required by the assumptions:
+        # (.func needs to be a class)
+
+        class _(ElementwiseApplyFunction):
+            def __new__(cls, expr):
+                return ElementwiseApplyFunction(self.function, expr)
+
+        return _
 
     def doit(self, **kwargs):
         deep = kwargs.get("deep", True)

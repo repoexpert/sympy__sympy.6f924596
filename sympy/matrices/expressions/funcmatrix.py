@@ -1,6 +1,5 @@
 from .matexpr import MatrixExpr
 from sympy.core.function import FunctionClass, Lambda
-from sympy.core.symbol import Dummy
 from sympy.core.sympify import _sympify, sympify
 from sympy.matrices import Matrix
 from sympy.functions.elementary.complexes import re, im
@@ -92,11 +91,7 @@ class FunctionMatrix(MatrixExpr):
             raise ValueError(
                 '{} should be able to accept 2 arguments.'.format(lamda))
 
-        if not isinstance(lamda, Lambda):
-            i, j = Dummy('i'), Dummy('j')
-            lamda = Lambda((i, j), lamda(i, j))
-
-        return super().__new__(cls, rows, cols, lamda)
+        return super(FunctionMatrix, cls).__new__(cls, rows, cols, lamda)
 
     @property
     def shape(self):
