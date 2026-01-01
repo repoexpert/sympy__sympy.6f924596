@@ -1,6 +1,5 @@
 from sympy.core.compatibility import as_int
 from sympy.core.function import Function
-from sympy.utilities.iterables import cartes
 from sympy.core.numbers import igcd, igcdex, mod_inverse
 from sympy.core.power import isqrt
 from sympy.core.singleton import S
@@ -757,6 +756,7 @@ def _help(m, prime_modulo_method, diff_method, expr_val):
     given point
     """
     from sympy.ntheory.modular import crt
+    from sympy.utilities.iterables import cartes
     f = factorint(m)
     dd = {}
     for p, e in f.items():
@@ -797,15 +797,6 @@ def _help(m, prime_modulo_method, diff_method, expr_val):
         a.append(list(y))
     return sorted({crt(m, list(i))[0] for i in cartes(*a)})
 
-def _nthroot_mod_composite(a, n, m):
-    """
-    Find the solutions to ``x**n = a mod m`` when m is not prime.
-    """
-    return _help(m,
-        lambda p: nthroot_mod(a, n, p, True),
-        lambda root, p: (pow(root, n - 1, p) * (n % p)) % p,
-        lambda root, p: (pow(root, n, p) - a) % p)
-
 
 def nthroot_mod(a, n, p, all_roots=False):
     """
@@ -838,11 +829,10 @@ def nthroot_mod(a, n, p, all_roots=False):
         return sqrt_mod(a, p, all_roots)
     # see Hackman "Elementary Number Theory" (2009), page 76
     if not isprime(p):
-        return _nthroot_mod_composite(a, n, p)
-    if a % p == 0:
-        return [0]
+        raise NotImplementedError("Not implemented for composite p")
     if not is_nthpow_residue(a, n, p):
-        return [] if all_roots else None
+        return None
+
     if (p - 1) % n == 0:
         return _nthroot_mod1(a, n, p, all_roots)
     # The roots of ``x**n - a = 0 (mod p)`` are roots of
