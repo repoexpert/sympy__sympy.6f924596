@@ -939,20 +939,27 @@ def solve(f, *symbols, **flags):
             return [], set()
         return []
 
+    from sympy.core.function import Lambda
+    from sympy.core.relational import Ge
+    piece = lambda w: Piecewise((w, w >= 0), (-w, True))
     for i, fi in enumerate(f):
         # Abs
-        while True:
-            was = fi
-            fi = fi.replace(Abs, lambda arg:
-                separatevars(Abs(arg)).rewrite(Piecewise) if arg.has(*symbols)
-                else Abs(arg))
-            if was == fi:
-                break
-
-        for e in fi.find(Abs):
-            if e.has(*symbols):
+        reps = []
+        _abs = fi.atoms(Abs)
+        while _abs:
+            a = _abs.pop()
+            if not a.has(*symbols):
+                continue
+            newa = separatevars(a)
+            if not isinstance(newa, Abs):
+                _abs.update(newa.atoms(Abs))
+                continue
+            if a.args[0].is_extended_real is None:
                 raise NotImplementedError('solving %s when the argument '
-                    'is not real or imaginary.' % e)
+                    'is not real or imaginary.' % a)
+            reps.append((a, piece(a.args[0]) if a.args[0].is_extended_real else \
+                piece(a.args[0]*S.ImaginaryUnit)))
+        fi = fi.subs(reps)
 
         # arg
         fi = fi.replace(arg, lambda a: arg(a).rewrite(atan2).rewrite(atan))

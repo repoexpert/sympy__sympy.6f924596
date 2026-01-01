@@ -114,10 +114,7 @@ def _separatevars(expr, force):
         arg = expr.args[0]
         if arg.is_Mul and not arg.is_number:
             s = separatevars(arg, dict=True, force=force)
-            if s is not None:
-                return Mul(*map(expr.func, s.values()))
-            else:
-                return expr
+            return Mul(*map(expr.func, s.values()))
 
     if len(expr.free_symbols) < 2:
         return expr
