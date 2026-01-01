@@ -1139,16 +1139,7 @@ class Float(Number):
         elif isinstance(num, str):
             _mpf_ = mlib.from_str(num, precision, rnd)
         elif isinstance(num, decimal.Decimal):
-            if num.is_finite():
-                _mpf_ = mlib.from_str(str(num), precision, rnd)
-            elif num.is_nan():
-                return S.NaN
-            elif num.is_infinite():
-                if num > 0:
-                    return S.Infinity
-                return S.NegativeInfinity
-            else:
-                raise ValueError("unexpected decimal value %s" % str(num))
+            _mpf_ = mlib.from_str(str(num), precision, rnd)
         elif isinstance(num, tuple) and len(num) in (3, 4):
             if type(num[1]) is str:
                 # it's a hexadecimal (coming from a pickled object)
