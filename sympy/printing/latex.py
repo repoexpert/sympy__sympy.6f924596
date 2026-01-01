@@ -1667,26 +1667,55 @@ class LatexPrinter(Printer):
         else:
             return r"%s^{\dagger}" % self._print(mat)
 
-    def _print_MatMul(self, expr):
-        from sympy import MatMul, Mul
+    def _print_MatAdd(self, expr):
+        c, terms = expr.as_coeff_Add()
+        tex = []
+        if c < 0:
+            tex.append("-")
+            tex.append(self._print(-c))
 
-        parens = lambda x: self.parenthesize(x, precedence_traditional(expr),
-                                             False)
+        for term in Add.make_args(terms):
+            coeff, M = term.as_coeff_Mul()
 
-        args = expr.args
-        if isinstance(args[0], Mul):
-            args = args[0].as_ordered_factors() + list(args[1:])
-        else:
-            args = list(args)
-
-        if isinstance(expr, MatMul) and _coeff_isneg(expr):
-            if args[0] == -1:
-                args = args[1:]
+            if coeff < 0:
+                tex.append("-")
+                coeff = -coeff
             else:
-                args[0] = -args[0]
-            return '- ' + ' '.join(map(parens, args))
+                tex.append("+")
+
+            if coeff != 1:
+                tex.append(self._print(coeff))
+            tex.append(self._print(M))
+
+        return " ".join(tex)
+
+    def _print_MatMul(self, expr):
+        coeff, tail = expr.as_coeff_Mul()
+
+        if not coeff.is_negative:
+            tex = ""
         else:
-            return ' '.join(map(parens, args))
+            coeff = -coeff
+            tex = "- "
+
+        if not tail.is_Mul:
+            return tex + self._print(tail)
+
+        separator = " "
+
+        args = tail.args
+        for term in args:
+            pretty = self._print(term)
+
+            if term.is_Add:
+                term_tex = (r"\left(%s\right)" % pretty)
+            else:
+                term_tex = str(pretty)
+
+            tex += separator
+            tex += term_tex
+
+        return tex[1:]
 
     def _print_Mod(self, expr, exp=None):
         if exp is not None:
