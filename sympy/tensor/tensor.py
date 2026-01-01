@@ -2256,16 +2256,6 @@ class TensExpr(Expr, metaclass=_TensorMetaclass):
         last_indices, array = self._match_indices_with_other_tensor(array, indices, ret_indices, replacement_dict)
         return array
 
-    def _check_add_Sum(self, expr, index_symbols):
-        from sympy import Sum
-        indices = self.get_indices()
-        dum = self.dum
-        sum_indices = [ (index_symbols[i], 0,
-            indices[i].tensor_index_type.dim-1) for i, j in dum]
-        if sum_indices:
-            expr = Sum(expr, *sum_indices)
-        return expr
-
     def _expand_partial_derivative(self):
         # simply delegate the _expand_partial_derivative() to
         # its arguments to expand a possibly found PartialDerivative
@@ -3031,13 +3021,6 @@ class Tensor(TensExpr):
 
     def contract_delta(self, metric):
         return self.contract_metric(metric)
-
-    def _eval_rewrite_as_Indexed(self, tens, indices):
-        from sympy import Indexed
-        # TODO: replace .args[0] with .name:
-        index_symbols = [i.args[0] for i in self.get_indices()]
-        expr = Indexed(tens.args[0], *index_symbols)
-        return self._check_add_Sum(expr, index_symbols)
 
     def _eval_partial_derivative(self, s):  # type: (Tensor) -> Expr
 
@@ -3849,13 +3832,6 @@ class TensMul(TensExpr, AssocOp):
         if self.data is None:
             raise ValueError("No iteration on abstract tensors")
         return self.data.__iter__()
-
-    def _eval_rewrite_as_Indexed(self, *args):
-        from sympy import Sum
-        index_symbols = [i.args[0] for i in self.get_indices()]
-        args = [arg.args[0] if isinstance(arg, Sum) else arg for arg in args]
-        expr = Mul.fromiter(args)
-        return self._check_add_Sum(expr, index_symbols)
 
     def _eval_partial_derivative(self, s):
         # Evaluation like Mul
