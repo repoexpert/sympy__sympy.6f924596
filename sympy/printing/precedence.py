@@ -23,7 +23,6 @@ PRECEDENCE = {
 # A dictionary assigning precedence values to certain classes. These values are
 # treated like they were inherited, so not every single class has to be named
 # here.
-# Do not use this with printers other than StrPrinter
 PRECEDENCE_VALUES = {
     "Equivalent": PRECEDENCE["Xor"],
     "Xor": PRECEDENCE["Xor"],
@@ -116,9 +115,8 @@ PRECEDENCE_FUNCTIONS = {
 
 
 def precedence(item):
-    """Returns the precedence of a given object.
-
-    This is the precedence for StrPrinter.
+    """
+    Returns the precedence of a given object.
     """
     if hasattr(item, "precedence"):
         return item.precedence
