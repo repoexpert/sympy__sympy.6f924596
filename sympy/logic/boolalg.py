@@ -903,8 +903,16 @@ class Not(BooleanFunction):
     True
     >>> Not(Or(True, False))
     False
+
+    If multiple statements are given, returns an array of each result
+
+    >>> Not(True, False)
+    [False, True]
+    >>> Not(True and False, True or False, True)
+    [True, False, False]
+
     >>> Not(And(And(True, x), Or(x, False)))
-    ~x
+    Not(x)
     >>> ~x
     ~x
     >>> Not(And(Or(A, B), Or(~A, ~B)))
@@ -932,7 +940,10 @@ class Not(BooleanFunction):
     is_Not = True
 
     @classmethod
-    def eval(cls, arg):
+    def eval(cls, *args):
+        if len(args) > 1:
+            return map(cls, args)
+        arg = args[0]
         from sympy import (
             Equality, GreaterThan, LessThan,
             StrictGreaterThan, StrictLessThan, Unequality)
