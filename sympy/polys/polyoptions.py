@@ -136,37 +136,19 @@ class Options(dict):
             args = dict(args)
             args['gens'] = gens
 
-        defaults = args.pop('defaults', {})
+        for option, value in args.items():
+            try:
+                cls = self.__options__[option]
+            except KeyError:
+                raise OptionError("'%s' is not a valid option" % option)
 
-        def preprocess_options(args):
-            for option, value in args.items():
-                try:
-                    cls = self.__options__[option]
-                except KeyError:
-                    raise OptionError("'%s' is not a valid option" % option)
+            if issubclass(cls, Flag):
+                if flags is None or option not in flags:
+                    if strict:
+                        raise OptionError("'%s' flag is not allowed in this context" % option)
 
-                if issubclass(cls, Flag):
-                    if flags is None or option not in flags:
-                        if strict:
-                            raise OptionError("'%s' flag is not allowed in this context" % option)
-
-                if value is not None:
-                    self[option] = cls.preprocess(value)
-
-        preprocess_options(args)
-
-        for key, value in dict(defaults).items():
-            if key in self:
-                del defaults[key]
-            else:
-                for option in self.keys():
-                    cls = self.__options__[option]
-
-                    if key in cls.excludes:
-                        del defaults[key]
-                        break
-
-        preprocess_options(defaults)
+            if value is not None:
+                self[option] = cls.preprocess(value)
 
         for option in self.keys():
             cls = self.__options__[option]
@@ -779,13 +761,5 @@ def allowed_flags(args, flags):
         except KeyError:
             raise OptionError("'%s' is not a valid option" % arg)
 
-
-def set_defaults(options, **defaults):
-    """Update options with default values. """
-    if 'defaults' not in options:
-        options = dict(options)
-        options['defaults'] = defaults
-
-    return options
 
 Options._init_dependencies_order()

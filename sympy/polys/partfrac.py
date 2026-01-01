@@ -5,14 +5,13 @@ from sympy.core import S, Add, sympify, Function, Lambda, Dummy
 from sympy.core.basic import preorder_traversal
 from sympy.polys import Poly, RootSum, cancel, factor
 from sympy.polys.polyerrors import PolynomialError
-from sympy.polys.polyoptions import allowed_flags, set_defaults
 from sympy.polys.polytools import parallel_poly_from_expr
 from sympy.utilities import numbered_symbols, take, xthreaded, public
 
 
 @xthreaded
 @public
-def apart(f, x=None, full=False, **options):
+def apart(f, x=None, full=False, **args):
     """
     Compute partial fraction decomposition of a rational function.
 
@@ -66,8 +65,6 @@ def apart(f, x=None, full=False, **options):
 
     apart_list, assemble_partfrac_list
     """
-    allowed_flags(options, [])
-
     f = sympify(f)
 
     if f.is_Atom:
@@ -75,10 +72,9 @@ def apart(f, x=None, full=False, **options):
     else:
         P, Q = f.as_numer_denom()
 
-    _options = options.copy()
-    options = set_defaults(options, extension=True)
+    _options = args.copy()
     try:
-        (P, Q), opt = parallel_poly_from_expr((P, Q), x, **options)
+        (P, Q), opt = parallel_poly_from_expr((P, Q), x, **args)
     except PolynomialError as msg:
         if f.is_commutative:
             raise PolynomialError(msg)
