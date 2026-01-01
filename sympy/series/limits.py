@@ -237,20 +237,20 @@ class Limit(Expr):
             else:
                 newe = e.subs(z, z + z0)
             try:
-                coeff, ex = newe.leadterm(z, cdir)
-            except (ValueError, NotImplementedError):
+                coeff, exp = newe.leadterm(z)
+                if coeff is not S.ComplexInfinity:
+                    if exp > 0:
+                        return S.Zero
+                    elif exp == 0:
+                        return coeff
+                    if str(dir) == "+" or not(int(exp) & 1):
+                        return S.Infinity*sign(coeff)
+                    elif str(dir) == "-":
+                        return S.NegativeInfinity*sign(coeff)
+                    else:
+                        return S.ComplexInfinity
+            except ValueError:
                 pass
-            else:
-                if ex > 0:
-                    return S.Zero
-                elif ex == 0:
-                    return coeff
-                if str(dir) == "+" or not(int(ex) & 1):
-                    return S.Infinity*sign(coeff)
-                elif str(dir) == "-":
-                    return S.NegativeInfinity*sign(coeff)
-                else:
-                    return S.ComplexInfinity
 
         # gruntz fails on factorials but works with the gamma function
         # If no factorial term is present, e should remain unchanged.
