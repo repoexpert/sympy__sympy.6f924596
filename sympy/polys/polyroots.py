@@ -155,8 +155,8 @@ def roots_cubic(f, trig=False):
     elif q is S.Zero:
         y1, y2 = roots([1, 0, p], multiple=True)
         return [tmp - aon3 for tmp in [y1, S.Zero, y2]]
-    elif q.is_real and q.is_negative:
-        u1 = -root(-q/2 + sqrt(q**2/4 + pon3**3), 3)
+    else:
+        u1 = (q/2 + sqrt(q**2/4 + pon3**3))**Rational(1, 3)
 
     coeff = I*sqrt(3)/2
     if u1 is None:
