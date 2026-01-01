@@ -741,7 +741,7 @@ class coth(HyperbolicFunction):
             elif arg is S.NegativeInfinity:
                 return S.NegativeOne
             elif arg.is_zero:
-                return S.ComplexInfinity
+                return S.Zero
             elif arg.is_negative:
                 return -cls(-arg)
         else:
