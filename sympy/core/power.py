@@ -589,25 +589,18 @@ class Pow(Expr):
                 return False
 
     def _eval_is_integer(self):
-        b, e = self.args
-        if b.is_rational:
-            if b.is_integer is False and e.is_positive:
-                return False  # rat**nonneg
-        if b.is_integer and e.is_integer:
-            if b is S.NegativeOne:
-                return True
-            if e.is_nonnegative or e.is_positive:
-                return True
-        if b.is_integer and e.is_negative and (e.is_finite or e.is_integer):
-            if fuzzy_not((b - 1).is_zero) and fuzzy_not((b + 1).is_zero):
+        c1 = self.base.is_integer
+        c2 = self.exp.is_integer
+        if c1 is None or c2 is None:
+            return None
+        if not c1:
+            if self.exp.is_nonnegative:
                 return False
-        if b.is_Number and e.is_Number:
-            check = self.func(*self.args)
-            return check.is_Integer
-        if e.is_negative and b.is_positive and (b - 1).is_positive:
-            return False
-        if e.is_negative and b.is_negative and (b + 1).is_negative:
-            return False
+        if c1 and c2:
+            if self.exp.is_nonnegative or self.exp.is_positive:
+                return True
+            if self.exp.is_negative:
+                return False
 
     def _eval_is_extended_real(self):
         from sympy import arg, exp, log, Mul
