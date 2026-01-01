@@ -21,8 +21,8 @@ from sympy.core.mod import Mod
 from sympy.core.numbers import igcd
 from sympy.core.relational import Eq, Ne, Relational
 from sympy.core.symbol import Symbol, _uniquely_named_symbol
+from sympy.simplify.simplify import fraction, trigsimp
 from sympy.core.sympify import _sympify
-from sympy.simplify.simplify import simplify, fraction, trigsimp
 from sympy.simplify import powdenest, logcombine
 from sympy.functions import (log, Abs, tan, cot, sin, cos, sec, csc, exp,
                              acos, asin, acsc, asec, arg,
@@ -2579,7 +2579,7 @@ def linsolve(system, *symbols):
     >>> a, b, c, d, e, f = symbols('a, b, c, d, e, f')
     >>> eqns = [a*x + b*y - c, d*x + e*y - f]
     >>> linsolve(eqns, x, y)
-    FiniteSet(((-b*f + c*e)/(a*e - b*d), (a*f - c*d)/(a*e - b*d)))
+    FiniteSet(((-b*(f - c*d/a)/(a*(e - b*d/a)) + c/a, (f - c*d/a)/(a*(e - b*d/a)))))
 
     * A degenerate system returns solution as set of given
       symbols.
