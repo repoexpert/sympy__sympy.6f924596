@@ -13,7 +13,6 @@ This module contains functions to:
 from sympy.core.sympify import sympify
 from sympy.core import (S, Pow, Dummy, pi, Expr, Wild, Mul, Equality,
                         Add)
-from sympy.core.containers import Tuple
 from sympy.core.numbers import I, Number, Rational, oo
 from sympy.core.function import (Lambda, expand_complex, AppliedUndef,
                                 expand_log)
@@ -26,14 +25,14 @@ from sympy.simplify.simplify import simplify, fraction, trigsimp
 from sympy.simplify import powdenest, logcombine
 from sympy.functions import (log, Abs, tan, cot, sin, cos, sec, csc, exp,
                              acos, asin, acsc, asec, arg,
-                             piecewise_fold, Piecewise)
+                             piecewise_fold)
 from sympy.functions.elementary.trigonometric import (TrigonometricFunction,
                                                       HyperbolicFunction)
 from sympy.functions.elementary.miscellaneous import real_root
 from sympy.logic.boolalg import And
 from sympy.sets import (FiniteSet, EmptySet, imageset, Interval, Intersection,
                         Union, ConditionSet, ImageSet, Complement, Contains)
-from sympy.sets.sets import Set, ProductSet
+from sympy.sets.sets import ProductSet
 from sympy.matrices import Matrix, MatrixBase
 from sympy.ntheory import totient
 from sympy.ntheory.factor_ import divisors
@@ -49,7 +48,7 @@ from sympy.solvers.solvers import (checksol, denoms, unrad,
 from sympy.solvers.polysys import solve_poly_system
 from sympy.solvers.inequalities import solve_univariate_inequality
 from sympy.utilities import filldedent
-from sympy.utilities.iterables import numbered_symbols, has_dups
+from sympy.utilities.iterables import has_dups
 from sympy.calculus.util import periodicity, continuous_domain
 from sympy.core.compatibility import ordered, default_sort_key, is_sequence
 
@@ -63,45 +62,6 @@ class NonlinearError(ValueError):
 
 
 _rc = Dummy("R", real=True), Dummy("C", complex=True)
-
-
-def _masked(f, *atoms):
-    """Return ``f``, with all objects given by ``atoms`` replaced with
-    Dummy symbols, ``d``, and the list of replacements, ``(d, e)``,
-    where ``e`` is an object of type given by ``atoms`` in which
-    any other instances of atoms have been recursively replaced with
-    Dummy symbols, too. The tuples are ordered so that if they are
-    applied in sequence, the origin ``f`` will be restored.
-
-    Examples
-    ========
-
-    >>> from sympy import cos
-    >>> from sympy.abc import x
-    >>> from sympy.solvers.solveset import _masked
-
-    >>> f = cos(cos(x) + 1)
-    >>> f, reps = _masked(cos(1 + cos(x)), cos)
-    >>> f
-    _a1
-    >>> reps
-    [(_a1, cos(_a0 + 1)), (_a0, cos(x))]
-    >>> for d, e in reps:
-    ...     f = f.xreplace({d: e})
-    >>> f
-    cos(cos(x) + 1)
-    """
-    sym = numbered_symbols('a', cls=Dummy, real=True)
-    mask = []
-    for a in ordered(f.atoms(*atoms)):
-        for i in mask:
-            a = a.replace(*i)
-        mask.append((a, next(sym)))
-    for i, (o, n) in enumerate(mask):
-        f = f.replace(o, n)
-        mask[i] = (n, o)
-    mask = list(reversed(mask))
-    return f, mask
 
 
 def _invert(f_x, y, x, domain=S.Complexes):
@@ -171,7 +131,7 @@ def _invert(f_x, y, x, domain=S.Complexes):
     else:
         x1, s = _invert_complex(f_x, FiniteSet(y), x)
 
-    if not isinstance(s, FiniteSet) or x1 != x:
+    if not isinstance(s, FiniteSet) or x1 == f_x or x1 != x:
         return x1, s
 
     # Avoid adding gratuitous intersections with S.Complexes. Actual
@@ -984,9 +944,15 @@ def _solveset(f, symbol, domain, _check=False):
                               S.NegativeInfinity}:
             f = a/m + h  # XXX condition `m != 0` should be added to soln
 
+    f = piecewise_fold(f)
+
     # assign the solvers to use
     solver = lambda f, x, domain=domain: _solveset(f, x, domain)
-    inverter = lambda f, rhs, symbol: _invert(f, rhs, symbol, domain)
+    if domain.is_subset(S.Reals):
+        inverter_func = invert_real
+    else:
+        inverter_func = invert_complex
+    inverter = lambda f, rhs, symbol: inverter_func(f, rhs, symbol, domain)
 
     result = EmptySet
 
@@ -1010,10 +976,14 @@ def _solveset(f, symbol, domain, _check=False):
         a = f.args[0]
         result = solveset_real(a > 0, symbol)
     elif f.is_Piecewise:
-        expr_set_pairs = f.as_expr_set_pairs(domain)
+        dom = domain
+        result = EmptySet()
+        expr_set_pairs = f.as_expr_set_pairs()
         for (expr, in_set) in expr_set_pairs:
             if in_set.is_Relational:
                 in_set = in_set.as_set()
+            if in_set.is_Interval:
+                dom -= in_set
             solns = solver(expr, symbol, in_set)
             result += solns
     elif isinstance(f, Eq):
@@ -2045,7 +2015,6 @@ def solveset(f, symbol=None, domain=S.Complexes):
 
     """
     f = sympify(f)
-    symbol = sympify(symbol)
 
     if f is S.true:
         return domain
@@ -2054,7 +2023,7 @@ def solveset(f, symbol=None, domain=S.Complexes):
         return S.EmptySet
 
     if not isinstance(f, (Expr, Relational, Number)):
-        raise ValueError("%s is not a valid SymPy expression" % f)
+        raise ValueError("%s is not a valid SymPy expression" % (f))
 
     if not isinstance(symbol, (Expr, Relational)) and  symbol is not None:
         raise ValueError("%s is not a valid SymPy symbol" % symbol)
@@ -2063,16 +2032,6 @@ def solveset(f, symbol=None, domain=S.Complexes):
         raise ValueError("%s is not a valid domain" %(domain))
 
     free_symbols = f.free_symbols
-
-    if symbol is None and not free_symbols:
-        b = Eq(f, 0)
-        if b is S.true:
-            return domain
-        elif b is S.false:
-            return S.EmptySet
-        else:
-            raise NotImplementedError(filldedent('''
-                relationship between value and 0 is unknown: %s''' % b))
 
     if symbol is None:
         if len(free_symbols) == 1:
@@ -2086,32 +2045,31 @@ def solveset(f, symbol=None, domain=S.Complexes):
         # the xreplace will be needed if a ConditionSet is returned
         return solveset(f[0], s[0], domain).xreplace(swap)
 
-    # solveset should ignore assumptions on symbols
-    if symbol not in _rc:
-        x = _rc[0] if domain.is_subset(S.Reals) else _rc[1]
-        rv = solveset(f.xreplace({symbol: x}), x, domain)
-        # try to use the original symbol if possible
-        try:
-            _rv = rv.xreplace({x: symbol})
-        except TypeError:
-            _rv = rv
-        if rv.dummy_eq(_rv):
-            rv = _rv
-        return rv
+    elif not free_symbols:
+        b = Eq(f, 0)
+        if b is S.true:
+            return domain
+        elif b is S.false:
+            return S.EmptySet
+        else:
+            raise NotImplementedError(filldedent('''
+                relationship between value and 0 is unknown: %s''' % b))
 
-    # Abs has its own handling method which avoids the
-    # rewriting property that the first piece of abs(x)
-    # is for x >= 0 and the 2nd piece for x < 0 -- solutions
-    # can look better if the 2nd condition is x <= 0. Since
-    # the solution is a set, duplication of results is not
-    # an issue, e.g. {y, -y} when y is 0 will be {0}
-    f, mask = _masked(f, Abs)
-    f = f.rewrite(Piecewise) # everything that's not an Abs
-    for d, e in mask:
-        # everything *in* an Abs
-        e = e.func(e.args[0].rewrite(Piecewise))
-        f = f.xreplace({d: e})
-    f = piecewise_fold(f)
+    if isinstance(f, Eq):
+        from sympy.core import Add
+        f = Add(f.lhs, - f.rhs, evaluate=False)
+    elif f.is_Relational:
+        if not domain.is_subset(S.Reals):
+            raise NotImplementedError(filldedent('''
+                Inequalities in the complex domain are
+                not supported. Try the real domain by
+                setting domain=S.Reals'''))
+        try:
+            result = solve_univariate_inequality(
+            f, symbol, domain=domain, relational=False)
+        except NotImplementedError:
+            result = ConditionSet(symbol, f, domain)
+        return result
 
     return _solveset(f, symbol, domain, _check=True)
 
