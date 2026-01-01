@@ -238,12 +238,6 @@ class factorial(CombinatorialFunction):
         from sympy import gamma
         return gamma(n + 1)
 
-    def _eval_rewrite_as_Product(self, n, **kwargs):
-        from sympy import Product
-        if n.is_nonnegative and n.is_integer:
-            i = Dummy('i', integer=True)
-            return Product(i, (i, 1, n))
-
     def _eval_is_integer(self):
         if self.args[0].is_integer and self.args[0].is_nonnegative:
             return True
