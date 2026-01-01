@@ -2576,7 +2576,7 @@ class Expr(Basic, EvalfMixin):
         result in an expression that does not appear to be a polynomial to
         become one.
 
-        >>> from sympy import sqrt, factor, cancel
+        >>> from sympy import sqrt, factor
         >>> y = Symbol('y', positive=True)
         >>> a = sqrt(y**2 + 2*y + 1)
         >>> a.is_polynomial(y)
@@ -2909,9 +2909,7 @@ class Expr(Basic, EvalfMixin):
         from sympy import collect, Dummy, Order, Rational, Symbol, ceiling
         if x is None:
             syms = self.free_symbols
-            if not syms:
-                return self
-            elif len(syms) > 1:
+            if len(syms) > 1:
                 raise ValueError('x must be given for multivariate functions.')
             x = syms.pop()
 
