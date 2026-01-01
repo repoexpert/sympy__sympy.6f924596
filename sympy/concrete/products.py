@@ -367,7 +367,8 @@ class Product(ExprWithIntLimits):
             if not term.base.has(k):
                 s = summation(term.exp, (k, a, n))
 
-                return term.base**s
+                if not isinstance(s, Sum):
+                    return term.base**s
             elif not term.exp.has(k):
                 p = self._eval_product(term.base, (k, a, n))
 
