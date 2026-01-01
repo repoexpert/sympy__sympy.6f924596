@@ -1055,66 +1055,39 @@ class tan(TrigonometricFunction):
                     return cls(narg)
                 return None
 
-            if pi_coeff.is_Rational:
-                q = pi_coeff.q
-                p = pi_coeff.p % q
-                # ensure simplified results are returned for n*pi/5, n*pi/10
-                table10 = {
-                    1: sqrt(1 - 2*sqrt(5)/5),
-                    2: sqrt(5 - 2*sqrt(5)),
-                    3: sqrt(1 + 2*sqrt(5)/5),
-                    4: sqrt(5 + 2*sqrt(5))
-                    }
-                if q == 5 or q == 10:
-                    n = 10*p/q
-                    if n > 5:
-                        n = 10 - n
-                        return -table10[n]
-                    else:
-                        return table10[n]
-                if not pi_coeff.q % 2:
-                    narg = pi_coeff*S.Pi*2
-                    cresult, sresult = cos(narg), cos(narg - S.Pi/2)
-                    if not isinstance(cresult, cos) \
-                            and not isinstance(sresult, cos):
-                        if sresult == 0:
-                            return S.ComplexInfinity
-                        return 1/sresult - cresult/sresult
-                table2 = {
-                    12: (3, 4),
-                    20: (4, 5),
-                    30: (5, 6),
-                    15: (6, 10),
-                    24: (6, 8),
-                    40: (8, 10),
-                    60: (20, 30),
-                    120: (40, 60)
-                    }
-                if q in table2:
-                    nvala, nvalb = cls(p*S.Pi/table2[q][0]), cls(p*S.Pi/table2[q][1])
-                    if None == nvala or None == nvalb:
-                        return None
-                    return (nvala - nvalb)/(1 + nvala*nvalb)
-                narg = ((pi_coeff + S.Half) % 1 - S.Half)*S.Pi
-                # see cos() to specify which expressions should  be
-                # expanded automatically in terms of radicals
-                cresult, sresult = cos(narg), cos(narg - S.Pi/2)
-                if not isinstance(cresult, cos) \
-                        and not isinstance(sresult, cos):
-                    if cresult == 0:
-                        return S.ComplexInfinity
-                    return (sresult/cresult)
-                if narg != arg:
-                    return cls(narg)
+            cst_table = {
+                2: S.ComplexInfinity,
+                3: sqrt(3),
+                4: S.One,
+                6: 1 / sqrt(3),
+            }
+
+            try:
+                result = cst_table[pi_coeff.q]
+
+                if (2*pi_coeff.p // pi_coeff.q) % 4 in (1, 3):
+                    return -result
+                else:
+                    return result
+            except KeyError:
+                if pi_coeff.p > pi_coeff.q:
+                    p, q = pi_coeff.p % pi_coeff.q, pi_coeff.q
+                    if 2 * p > q:
+                        return -cls(Rational(q - p, q)*S.Pi)
+                    return cls(Rational(p, q)*S.Pi)
+                else:
+                    newarg = pi_coeff*S.Pi
+                    if newarg != arg:
+                        return cls(newarg)
+                    return None
 
         if arg.is_Add:
             x, m = _peeloff_pi(arg)
             if m:
-                tanm = tan(m)
-                if tanm is S.ComplexInfinity:
-                    return -cot(x)
-                else: # tanm == 0
+                if (m*2/S.Pi) % 2 == 0:
                     return tan(x)
+                else:
+                    return -cot(x)
 
         if arg.is_zero:
             return S.Zero
@@ -1185,34 +1158,7 @@ class tan(TrigonometricFunction):
         else:
             return (self.func(re), S.Zero)
 
-    def _eval_expand_trig(self, **hints):
-        from sympy import im, re
-        arg = self.args[0]
-        x = None
-        if arg.is_Add:
-            from sympy import symmetric_poly
-            n = len(arg.args)
-            TX = []
-            for x in arg.args:
-                tx = tan(x, evaluate=False)._eval_expand_trig()
-                TX.append(tx)
-
-            Yg = numbered_symbols('Y')
-            Y = [ next(Yg) for i in range(n) ]
-
-            p = [0, 0]
-            for i in range(n + 1):
-                p[1 - i % 2] += symmetric_poly(i, Y)*(-1)**((i % 4)//2)
-            return (p[0]/p[1]).subs(list(zip(Y, TX)))
-
-        else:
-            coeff, terms = arg.as_coeff_Mul(rational=True)
-            if coeff.is_Integer and coeff > 1:
-                I = S.ImaginaryUnit
-                z = Symbol('dummy', real=True)
-                P = ((1 + I*z)**coeff).expand()
-                return (im(P)/re(P)).subs([(z, tan(terms))])
-        return tan(arg)
+    # TODO: Implement _eval_expand_trig
 
     def _eval_rewrite_as_exp(self, arg, **kwargs):
         I = S.ImaginaryUnit
@@ -1242,18 +1188,6 @@ class tan(TrigonometricFunction):
         sin_in_csc_form = sin(arg).rewrite(csc)
         cos_in_csc_form = cos(arg).rewrite(csc)
         return sin_in_csc_form/cos_in_csc_form
-
-    def _eval_rewrite_as_pow(self, arg, **kwargs):
-        y = self.rewrite(cos).rewrite(pow)
-        if y.has(cos):
-            return None
-        return y
-
-    def _eval_rewrite_as_sqrt(self, arg, **kwargs):
-        y = self.rewrite(cos).rewrite(sqrt)
-        if y.has(cos):
-            return None
-        return y
 
     def _eval_as_leading_term(self, x, cdir=0):
         arg = self.args[0]
@@ -1382,51 +1316,38 @@ class cot(TrigonometricFunction):
                     return cls(narg)
                 return None
 
-            if pi_coeff.is_Rational:
-                if pi_coeff.q == 5 or pi_coeff.q == 10:
-                    return tan(S.Pi/2 - arg)
-                if pi_coeff.q > 2 and not pi_coeff.q % 2:
-                    narg = pi_coeff*S.Pi*2
-                    cresult, sresult = cos(narg), cos(narg - S.Pi/2)
-                    if not isinstance(cresult, cos) \
-                            and not isinstance(sresult, cos):
-                        return 1/sresult + cresult/sresult
-                table2 = {
-                    12: (3, 4),
-                    20: (4, 5),
-                    30: (5, 6),
-                    15: (6, 10),
-                    24: (6, 8),
-                    40: (8, 10),
-                    60: (20, 30),
-                    120: (40, 60)
-                    }
-                q = pi_coeff.q
-                p = pi_coeff.p % q
-                if q in table2:
-                    nvala, nvalb = cls(p*S.Pi/table2[q][0]), cls(p*S.Pi/table2[q][1])
-                    if None == nvala or None == nvalb:
-                        return None
-                    return (1 + nvala*nvalb)/(nvalb - nvala)
-                narg = (((pi_coeff + S.Half) % 1) - S.Half)*S.Pi
-                # see cos() to specify which expressions should be
-                # expanded automatically in terms of radicals
-                cresult, sresult = cos(narg), cos(narg - S.Pi/2)
-                if not isinstance(cresult, cos) \
-                        and not isinstance(sresult, cos):
-                    if sresult == 0:
-                        return S.ComplexInfinity
-                    return cresult/sresult
-                if narg != arg:
-                    return cls(narg)
+            cst_table = {
+                2: S.Zero,
+                3: 1 / sqrt(3),
+                4: S.One,
+                6: sqrt(3)
+            }
+
+            try:
+                result = cst_table[pi_coeff.q]
+
+                if (2*pi_coeff.p // pi_coeff.q) % 4 in (1, 3):
+                    return -result
+                else:
+                    return result
+            except KeyError:
+                if pi_coeff.p > pi_coeff.q:
+                    p, q = pi_coeff.p % pi_coeff.q, pi_coeff.q
+                    if 2 * p > q:
+                        return -cls(Rational(q - p, q)*S.Pi)
+                    return cls(Rational(p, q)*S.Pi)
+                else:
+                    newarg = pi_coeff*S.Pi
+                    if newarg != arg:
+                        return cls(newarg)
+                    return None
 
         if arg.is_Add:
             x, m = _peeloff_pi(arg)
             if m:
-                cotm = cot(m)
-                if cotm is S.ComplexInfinity:
+                if (m*2/S.Pi) % 2 == 0:
                     return cot(x)
-                else: # cotm == 0
+                else:
                     return -tan(x)
 
         if arg.is_zero:
@@ -1527,18 +1448,6 @@ class cot(TrigonometricFunction):
         sin_in_csc_form = sin(arg).rewrite(csc)
         return cos_in_csc_form/sin_in_csc_form
 
-    def _eval_rewrite_as_pow(self, arg, **kwargs):
-        y = self.rewrite(cos).rewrite(pow)
-        if y.has(cos):
-            return None
-        return y
-
-    def _eval_rewrite_as_sqrt(self, arg, **kwargs):
-        y = self.rewrite(cos).rewrite(sqrt)
-        if y.has(cos):
-            return None
-        return y
-
     def _eval_as_leading_term(self, x, cdir=0):
         from sympy import Order
         arg = self.args[0].as_leading_term(x)
@@ -1550,34 +1459,6 @@ class cot(TrigonometricFunction):
 
     def _eval_is_extended_real(self):
         return self.args[0].is_extended_real
-
-    def _eval_expand_trig(self, **hints):
-        from sympy import im, re
-        arg = self.args[0]
-        x = None
-        if arg.is_Add:
-            from sympy import symmetric_poly
-            n = len(arg.args)
-            CX = []
-            for x in arg.args:
-                cx = cot(x, evaluate=False)._eval_expand_trig()
-                CX.append(cx)
-
-            Yg = numbered_symbols('Y')
-            Y = [ next(Yg) for i in range(n) ]
-
-            p = [0, 0]
-            for i in range(n, -1, -1):
-                p[(n - i) % 2] += symmetric_poly(i, Y)*(-1)**(((n - i) % 4)//2)
-            return (p[0]/p[1]).subs(list(zip(Y, CX)))
-        else:
-            coeff, terms = arg.as_coeff_Mul(rational=True)
-            if coeff.is_Integer and coeff > 1:
-                I = S.ImaginaryUnit
-                z = Symbol('dummy', real=True)
-                P = ((z + I)**coeff).expand()
-                return (re(P)/im(P)).subs([(z, cot(terms))])
-        return cot(arg)
 
     def _eval_is_finite(self):
         arg = self.args[0]
