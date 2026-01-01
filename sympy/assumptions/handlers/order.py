@@ -25,7 +25,7 @@ class AskNegativeHandler(CommonHandler):
     """
 
     @staticmethod
-    def Expr(expr, assumptions):
+    def Symbol(expr, assumptions):
         return expr.is_negative
 
     @staticmethod
@@ -122,7 +122,7 @@ class AskNegativeHandler(CommonHandler):
 class AskNonNegativeHandler(CommonHandler):
 
     @staticmethod
-    def Expr(expr, assumptions):
+    def Symbol(expr, assumptions):
         return expr.is_nonnegative
 
     @staticmethod
@@ -142,7 +142,7 @@ class AskNonZeroHandler(CommonHandler):
     """
 
     @staticmethod
-    def Expr(expr, assumptions):
+    def Symbol(expr, assumptions):
         return expr.is_nonzero
 
     @staticmethod
@@ -187,7 +187,7 @@ class AskNonZeroHandler(CommonHandler):
 class AskZeroHandler(CommonHandler):
 
     @staticmethod
-    def Expr(expr, assumptions):
+    def Symbol(expr, assumptions):
         return expr.is_zero
 
     @staticmethod
@@ -203,7 +203,7 @@ class AskZeroHandler(CommonHandler):
 class AskNonPositiveHandler(CommonHandler):
 
     @staticmethod
-    def Expr(expr, assumptions):
+    def Symbol(expr, assumptions):
         return expr.is_nonpositive
 
     @staticmethod
@@ -222,7 +222,7 @@ class AskPositiveHandler(CommonHandler):
     """
 
     @staticmethod
-    def Expr(expr, assumptions):
+    def Symbol(expr, assumptions):
         return expr.is_positive
 
     @staticmethod

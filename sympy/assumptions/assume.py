@@ -194,10 +194,6 @@ class Predicate(Boolean):
                 if eval_ is None:
                     continue
                 res = eval_(expr, assumptions)
-                # Do not stop if value returned is None
-                # Try to check for higher classes
-                if res is None:
-                    continue
                 if _res is None:
                     _res = res
                 elif res is None:

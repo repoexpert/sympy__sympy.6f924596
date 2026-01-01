@@ -21,7 +21,7 @@ class AskPrimeHandler(CommonHandler):
     """
 
     @staticmethod
-    def Expr(expr, assumptions):
+    def Symbol(expr, assumptions):
         return expr.is_prime
 
     @staticmethod
@@ -84,7 +84,7 @@ class AskPrimeHandler(CommonHandler):
 class AskCompositeHandler(CommonHandler):
 
     @staticmethod
-    def Expr(expr, assumptions):
+    def Symbol(expr, assumptions):
         return expr.is_composite
 
     @staticmethod
@@ -110,7 +110,7 @@ class AskCompositeHandler(CommonHandler):
 class AskEvenHandler(CommonHandler):
 
     @staticmethod
-    def Expr(expr, assumptions):
+    def Symbol(expr, assumptions):
         return expr.is_even
 
     @staticmethod
@@ -238,7 +238,7 @@ class AskOddHandler(CommonHandler):
     """
 
     @staticmethod
-    def Expr(expr, assumptions):
+    def Symbol(expr, assumptions):
         return expr.is_odd
 
     @staticmethod
