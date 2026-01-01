@@ -598,9 +598,15 @@ _remove_combining = dict.fromkeys(list(range(ord('\N{COMBINING GRAVE ACCENT}'), 
                             + list(range(ord('\N{COMBINING LEFT HARPOON ABOVE}'), ord('\N{COMBINING ASTERISK ABOVE}'))))
 
 def is_combining(sym):
-    """Check whether symbol is a unicode modifier. """
+    """Check whether symbol is a unicode modifier.
 
-    return ord(sym) in _remove_combining
+    See stringPict.width on usage.
+    """
+    return True if (u'\N{COMBINING GRAVE ACCENT}' <= sym <=
+                    u'\N{COMBINING LATIN SMALL LETTER X}' or
+
+                    u'\N{COMBINING LEFT HARPOON ABOVE}' <= sym <=
+                    u'\N{COMBINING ASTERISK ABOVE}') else False
 
 
 def center_accent(string, accent):
