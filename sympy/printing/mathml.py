@@ -218,7 +218,7 @@ class MathMLContentPrinter(MathMLPrinterBase):
         coeff, terms = expr.as_coeff_mul()
         if coeff is S.One and len(terms) == 1:
             # XXX since the negative coefficient has been handled, I don't
-            # think a coeff of 1 can remain
+            # thing a coeff of 1 can remain
             return self._print(terms[0])
 
         if self.order != 'old':
@@ -238,14 +238,14 @@ class MathMLContentPrinter(MathMLPrinterBase):
         plusNodes = []
         for arg in args[1:]:
             if _coeff_isneg(arg):
-                # use minus
+                #use minus
                 x = self.dom.createElement('apply')
                 x.appendChild(self.dom.createElement('minus'))
                 x.appendChild(lastProcessed)
                 x.appendChild(self._print(-arg))
-                # invert expression since this is now minused
+                #invert expression since this is now minused
                 lastProcessed = x
-                if arg == args[-1]:
+                if(arg == args[-1]):
                     plusNodes.append(lastProcessed)
             else:
                 plusNodes.append(lastProcessed)
@@ -292,16 +292,16 @@ class MathMLContentPrinter(MathMLPrinterBase):
 
     def _print_Rational(self, e):
         if e.q == 1:
-            # don't divide
+            #don't divide
             x = self.dom.createElement('cn')
             x.appendChild(self.dom.createTextNode(str(e.p)))
             return x
         x = self.dom.createElement('apply')
         x.appendChild(self.dom.createElement('divide'))
-        # numerator
+        #numerator
         xnum = self.dom.createElement('cn')
         xnum.appendChild(self.dom.createTextNode(str(e.p)))
-        # denominator
+        #denomenator
         xdenom = self.dom.createElement('cn')
         xdenom.appendChild(self.dom.createTextNode(str(e.q)))
         x.appendChild(xnum)
@@ -456,10 +456,8 @@ class MathMLContentPrinter(MathMLPrinterBase):
     _print_RandomSymbol = _print_Symbol
 
     def _print_Pow(self, e):
-        # Here we use root instead of power if the exponent is the reciprocal
-        # of an integer
-        if (self._settings['root_notation'] and e.exp.is_Rational
-                and e.exp.p == 1):
+        #Here we use root instead of power if the exponent is the reciprocal of an integer
+        if e.exp.is_Rational and e.exp.p == 1:
             x = self.dom.createElement('apply')
             x.appendChild(self.dom.createElement('root'))
             if e.exp.q != 2:
