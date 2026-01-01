@@ -227,8 +227,8 @@ class BlockMatrix(MatrixExpr):
         >>> B = BlockMatrix([[X, Z], [ZeroMatrix(m,n), Y]])
         >>> B.transpose()
         Matrix([
-        [X.T,  0],
-        [Z.T, Y.T]])
+        [X',  0],
+        [Z', Y']])
         >>> _.transpose()
         Matrix([
         [X, Z],

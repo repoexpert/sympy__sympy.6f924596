@@ -20,13 +20,13 @@ class Transpose(MatrixExpr):
     >>> A = MatrixSymbol('A', 3, 5)
     >>> B = MatrixSymbol('B', 5, 3)
     >>> Transpose(A)
-    A.T
+    A'
     >>> A.T == transpose(A) == Transpose(A)
     True
     >>> Transpose(A*B)
-    (A*B).T
+    (A*B)'
     >>> transpose(A*B)
-    B.T*A.T
+    B'*A'
 
     """
     is_Transpose = True
@@ -93,7 +93,7 @@ def refine_Transpose(expr, assumptions):
     >>> from sympy import MatrixSymbol, Q, assuming, refine
     >>> X = MatrixSymbol('X', 2, 2)
     >>> X.T
-    X.T
+    X'
     >>> with assuming(Q.symmetric(X)):
     ...     print(refine(X.T))
     X

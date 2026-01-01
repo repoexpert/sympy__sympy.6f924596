@@ -88,7 +88,7 @@ def refine_Inverse(expr, assumptions):
     X**(-1)
     >>> with assuming(Q.orthogonal(X)):
     ...     print(refine(X.I))
-    X.T
+    X'
     """
     if ask(Q.orthogonal(expr), assumptions):
         return expr.arg.T
