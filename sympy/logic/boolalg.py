@@ -10,7 +10,6 @@ from sympy.core.cache import cacheit
 from sympy.core.compatibility import ordered, as_int
 from sympy.core.decorators import sympify_method_args, sympify_return
 from sympy.core.function import Application, Derivative
-from sympy.core.numbers import Number
 from sympy.core.operations import LatticeOp
 from sympy.core.singleton import Singleton, S
 from sympy.core.sympify import converter, _sympify, sympify
@@ -655,7 +654,6 @@ class And(LatticeOp, BooleanFunction):
     ========
 
     >>> from sympy.abc import x, y
-    >>> from sympy.logic.boolalg import And
     >>> x & y
     x & y
 
@@ -796,29 +794,9 @@ class Or(LatticeOp, BooleanFunction):
 
     It evaluates its arguments in order, giving True immediately
     if any of them are True, and False if they are all False.
-
-    Examples
-    ========
-
-    >>> from sympy.abc import x, y
-    >>> from sympy.logic.boolalg import Or
-    >>> x | y
-    x | y
-
-    Notes
-    =====
-
-    The ``|`` operator is provided as a convenience, but note that its use
-    here is different from its normal use in Python, which is bitwise
-    or. Hence, ``Or(a, b)`` and ``a | b`` will return different things if
-    ``a`` and ``b`` are integers.
-
-    >>> Or(x, y).subs(x, 0)
-    y
-
     """
-    zero = true
-    identity = false
+    zero = True
+    identity = False
 
     @classmethod
     def _new_args_filter(cls, args):
@@ -880,132 +858,6 @@ class Or(LatticeOp, BooleanFunction):
         args = (And(*arg) for arg in args)
         args = map(lambda x: to_anf(x, deep=deep) if deep else x, args)
         return Xor(*list(args), remove_true=False)
-
-
-class Not(BooleanFunction):
-    """
-    Logical Not function (negation)
-
-
-    Returns True if the statement is False
-    Returns False if the statement is True
-
-    Examples
-    ========
-
-    >>> from sympy.logic.boolalg import Not, And, Or
-    >>> from sympy.abc import x, A, B
-    >>> Not(True)
-    False
-    >>> Not(False)
-    True
-    >>> Not(And(True, False))
-    True
-    >>> Not(Or(True, False))
-    False
-    >>> Not(And(And(True, x), Or(x, False)))
-    ~x
-    >>> ~x
-    ~x
-    >>> Not(And(Or(A, B), Or(~A, ~B)))
-    ~((A | B) & (~A | ~B))
-
-    Notes
-    =====
-
-    - The ``~`` operator is provided as a convenience, but note that its use
-      here is different from its normal use in Python, which is bitwise
-      not. In particular, ``~a`` and ``Not(a)`` will be different if ``a`` is
-      an integer. Furthermore, since bools in Python subclass from ``int``,
-      ``~True`` is the same as ``~1`` which is ``-2``, which has a boolean
-      value of True.  To avoid this issue, use the SymPy boolean types
-      ``true`` and ``false``.
-
-    >>> from sympy import true
-    >>> ~True
-    -2
-    >>> ~true
-    False
-
-    """
-
-    is_Not = True
-
-    @classmethod
-    def eval(cls, arg):
-        from sympy import (
-            Equality, GreaterThan, LessThan,
-            StrictGreaterThan, StrictLessThan, Unequality)
-        if isinstance(arg, Number) or arg in (True, False):
-            return false if arg else true
-        if arg.is_Not:
-            return arg.args[0]
-        # Simplify Relational objects.
-        if isinstance(arg, Equality):
-            return Unequality(*arg.args)
-        if isinstance(arg, Unequality):
-            return Equality(*arg.args)
-        if isinstance(arg, StrictLessThan):
-            return GreaterThan(*arg.args)
-        if isinstance(arg, StrictGreaterThan):
-            return LessThan(*arg.args)
-        if isinstance(arg, LessThan):
-            return StrictGreaterThan(*arg.args)
-        if isinstance(arg, GreaterThan):
-            return StrictLessThan(*arg.args)
-
-    def _eval_as_set(self):
-        """
-        Rewrite logic operators and relationals in terms of real sets.
-
-        Examples
-        ========
-
-        >>> from sympy import Not, Symbol
-        >>> x = Symbol('x')
-        >>> Not(x > 0).as_set()
-        Interval(-oo, 0)
-        """
-        return self.args[0].as_set().complement(S.Reals)
-
-    def to_nnf(self, simplify=True):
-        if is_literal(self):
-            return self
-
-        expr = self.args[0]
-
-        func, args = expr.func, expr.args
-
-        if func == And:
-            return Or._to_nnf(*[~arg for arg in args], simplify=simplify)
-
-        if func == Or:
-            return And._to_nnf(*[~arg for arg in args], simplify=simplify)
-
-        if func == Implies:
-            a, b = args
-            return And._to_nnf(a, ~b, simplify=simplify)
-
-        if func == Equivalent:
-            return And._to_nnf(Or(*args), Or(*[~arg for arg in args]),
-                               simplify=simplify)
-
-        if func == Xor:
-            result = []
-            for i in range(1, len(args)+1, 2):
-                for neg in combinations(args, i):
-                    clause = [~s if s in neg else s for s in args]
-                    result.append(Or(*clause))
-            return And._to_nnf(*result, simplify=simplify)
-
-        if func == ITE:
-            a, b, c = args
-            return And._to_nnf(Or(a, ~c), Or(~a, ~b), simplify=simplify)
-
-        raise ValueError("Illegal operator %s in expression" % func)
-
-    def to_anf(self, deep=True):
-        return Xor._to_anf(true, self.args[0], deep=deep)
 
 
 class Xor(BooleanFunction):
@@ -1131,6 +983,117 @@ class Xor(BooleanFunction):
         patterns = simplify_patterns_xor()
         return self._apply_patternbased_simplification(rv, patterns,
             kwargs['measure'], None)
+
+
+class Not(BooleanFunction):
+    """
+    Logical Not function (negation)
+
+
+    Returns True if the statement is False
+    Returns False if the statement is True
+
+    Examples
+    ========
+
+    >>> from sympy.logic.boolalg import Not, And, Or
+    >>> from sympy.abc import x, A, B
+    >>> Not(True)
+    False
+    >>> Not(False)
+    True
+    >>> Not(And(True, False))
+    True
+    >>> Not(Or(True, False))
+    False
+    >>> Not(And(And(True, x), Or(x, False)))
+    ~x
+    >>> ~x
+    ~x
+    >>> Not(And(Or(A, B), Or(~A, ~B)))
+    ~((A | B) & (~A | ~B))
+
+    Note: De Morgan rules applied automatically
+
+    """
+
+    is_Not = True
+
+    @classmethod
+    def eval(cls, arg):
+        from sympy import (
+            Equality, GreaterThan, LessThan,
+            StrictGreaterThan, StrictLessThan, Unequality)
+        if arg in (0, 1):  # includes True and False, too
+            return not bool(arg)
+        if arg.is_Not:
+            return arg.args[0]
+        # Simplify Relational objects.
+        if isinstance(arg, Equality):
+            return Unequality(*arg.args)
+        if isinstance(arg, Unequality):
+            return Equality(*arg.args)
+        if isinstance(arg, StrictLessThan):
+            return GreaterThan(*arg.args)
+        if isinstance(arg, StrictGreaterThan):
+            return LessThan(*arg.args)
+        if isinstance(arg, LessThan):
+            return StrictGreaterThan(*arg.args)
+        if isinstance(arg, GreaterThan):
+            return StrictLessThan(*arg.args)
+
+    def _eval_as_set(self):
+        """
+        Rewrite logic operators and relationals in terms of real sets.
+
+        Examples
+        ========
+
+        >>> from sympy import Not, Symbol
+        >>> x = Symbol('x')
+        >>> Not(x > 0).as_set()
+        Interval(-oo, 0)
+        """
+        return self.args[0].as_set().complement(S.Reals)
+
+    def to_nnf(self, simplify=True):
+        if is_literal(self):
+            return self
+
+        expr = self.args[0]
+
+        func, args = expr.func, expr.args
+
+        if func == And:
+            return Or._to_nnf(*[~arg for arg in args], simplify=simplify)
+
+        if func == Or:
+            return And._to_nnf(*[~arg for arg in args], simplify=simplify)
+
+        if func == Implies:
+            a, b = args
+            return And._to_nnf(a, ~b, simplify=simplify)
+
+        if func == Equivalent:
+            return And._to_nnf(Or(*args), Or(*[~arg for arg in args]),
+                               simplify=simplify)
+
+        if func == Xor:
+            result = []
+            for i in range(1, len(args)+1, 2):
+                for neg in combinations(args, i):
+                    clause = [~s if s in neg else s for s in args]
+                    result.append(Or(*clause))
+            return And._to_nnf(*result, simplify=simplify)
+
+        if func == ITE:
+            a, b, c = args
+            return And._to_nnf(Or(a, ~c), Or(~a, ~b), simplify=simplify)
+
+        raise ValueError("Illegal operator %s in expression" % func)
+
+    def to_anf(self, deep=True):
+        return Xor._to_anf(true, self.args[0], deep=deep)
 
 
 class Nand(BooleanFunction):
