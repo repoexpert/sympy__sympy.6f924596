@@ -9,7 +9,7 @@ from sympy.core.numbers import oo, Integer
 from sympy.core.relational import Eq
 from sympy.core.singleton import Singleton, S
 from sympy.core.symbol import Dummy, symbols, Symbol
-from sympy.core.sympify import _sympify, sympify, converter
+from sympy.core.sympify import _sympify, sympify
 from sympy.logic.boolalg import And
 from sympy.sets.sets import (Set, Interval, Union, FiniteSet,
     ProductSet)
@@ -578,11 +578,6 @@ class Range(Set):
 
     def __new__(cls, *args):
         from sympy.functions.elementary.integers import ceiling
-        if len(args) == 1:
-            if isinstance(args[0], range):
-                raise TypeError(
-                    'use sympify(%s) to convert range to Range' % args[0])
-
         # expand range
         slc = slice(*args)
 
@@ -919,7 +914,6 @@ class Range(Set):
                 x >= self.inf if self.inf in self else x > self.inf,
                 x <= self.sup if self.sup in self else x < self.sup)
 
-converter[range] = lambda r: Range(r.start, r.stop, r.step)
 
 def normalize_theta_set(theta):
     """
