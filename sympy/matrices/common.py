@@ -2184,9 +2184,9 @@ class MatrixOperations(MatrixRequired):
             isinstance(perm[0], Iterable):
             if direction == 'forward':
                 perm = list(reversed(perm))
-            perm = Permutation(perm, size=max_index+1)
+            perm = Permutation(perm, size=max_index)
         else:
-            perm = Permutation(perm, size=max_index+1)
+            perm = Permutation(perm, size=max_index)
 
         if orientation == 'rows':
             return self._eval_permute_rows(perm)
