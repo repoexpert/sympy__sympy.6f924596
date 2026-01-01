@@ -27,67 +27,6 @@ from . import cse_opts
 basic_optimizations = [(cse_opts.sub_pre, cse_opts.sub_post),
                        (factor_terms, None)]
 
-# sometimes we want the output in a different format; non-trivial
-# transformations can be put here for users
-# ===============================================================
-
-
-def reps_toposort(r):
-    """Sort replacements ``r`` so (k1, v1) appears before (k2, v2)
-    if k2 is in v1's free symbols. This orders items in the
-    way that cse returns its results (hence, in order to use the
-    replacements in a substitution option it would make sense
-    to reverse the order).
-
-    Examples
-    ========
-
-    >>> from sympy.simplify.cse_main import reps_toposort
-    >>> from sympy.abc import x, y
-    >>> from sympy import Eq
-    >>> for l, r in reps_toposort([(x, y + 1), (y, 2)]):
-    ...     print(Eq(l, r))
-    ...
-    Eq(y, 2)
-    Eq(x, y + 1)
-
-    """
-    r = sympify(r)
-    E = []
-    for c1, (k1, v1) in enumerate(r):
-        for c2, (k2, v2) in enumerate(r):
-            if k1 in v2.free_symbols:
-                E.append((c1, c2))
-    return [r[i] for i in topological_sort((range(len(r)), E))]
-
-
-def cse_separate(r, e):
-    """Move expressions that are in the form (symbol, expr) out of the
-    expressions and sort them into the replacements using the reps_toposort.
-
-    Examples
-    ========
-
-    >>> from sympy.simplify.cse_main import cse_separate
-    >>> from sympy.abc import x, y, z
-    >>> from sympy import cos, exp, cse, Eq, symbols
-    >>> x0, x1 = symbols('x:2')
-    >>> eq = (x + 1 + exp((x + 1)/(y + 1)) + cos(y + 1))
-    >>> cse([eq, Eq(x, z + 1), z - 2], postprocess=cse_separate) in [
-    ... [[(x0, y + 1), (x, z + 1), (x1, x + 1)],
-    ...  [x1 + exp(x1/x0) + cos(x0), z - 2]],
-    ... [[(x1, y + 1), (x, z + 1), (x0, x + 1)],
-    ...  [x0 + exp(x0/x1) + cos(x1), z - 2]]]
-    ...
-    True
-    """
-    d = sift(e, lambda w: w.is_Equality and w.lhs.is_Symbol)
-    r = r + [w.args for w in d[True]]
-    e = d[False]
-    return [reps_toposort(r), e]
-
-# ====end of cse postprocess idioms===========================
-
 
 def preprocess_for_cse(expr, optimizations):
     """ Preprocess an expression to optimize for common subexpression
@@ -623,8 +562,7 @@ def tree_cse(exprs, symbols, opt_subs=None, order='canonical', ignore=()):
     return replacements, reduced_exprs
 
 
-def cse(exprs, symbols=None, optimizations=None, postprocess=None,
-        order='canonical', ignore=()):
+def cse(exprs, symbols=None, optimizations=None, order='canonical', ignore=()):
     """ Perform common subexpression elimination on an expression.
 
     Parameters
@@ -643,10 +581,6 @@ def cse(exprs, symbols=None, optimizations=None, postprocess=None,
         basic optimizations. Such 'basic' optimizations were used by default
         in old implementation, however they can be really slow on larger
         expressions. Now, no pre or post optimizations are made by default.
-    postprocess : a function which accepts the two return values of cse and
-        returns the desired form of output from cse, e.g. if you want the
-        replacements reversed the function might be the following lambda:
-        lambda r, e: return reversed(r), e
     order : string, 'none' or 'canonical'
         The order by which Mul and Add arguments are processed. If set to
         'canonical', arguments will be canonically ordered. If set to 'none',
@@ -764,7 +698,4 @@ def cse(exprs, symbols=None, optimizations=None, postprocess=None,
                 m = m.as_immutable()
             reduced_exprs[i] = m
 
-    if postprocess is None:
-        return replacements, reduced_exprs
-
-    return postprocess(replacements, reduced_exprs)
+    return replacements, reduced_exprs
