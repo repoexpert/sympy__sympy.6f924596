@@ -57,8 +57,8 @@ class FpGroup(DefaultPrinting):
 
     def __init__(self, fr_grp, relators):
         relators = _parse_relators(relators)
-        self.free_group = fr_grp
-        self.relators = relators
+        self._free_group = fr_grp
+        self._relators = relators
         self.generators = self._generators()
         self.dtype = type("FpGroupElement", (FpGroupElement,), {"group": self})
 
@@ -74,6 +74,13 @@ class FpGroup(DefaultPrinting):
         self._rewriting_system = RewritingSystem(self)
         self._perm_isomorphism = None
         return
+
+    @property
+    def free_group(self):
+        return self._free_group
+
+    def relators(self):
+        return tuple(self._relators)
 
     def _generators(self):
         return self.free_group.generators
@@ -235,10 +242,10 @@ class FpGroup(DefaultPrinting):
             return self._order
         if self._coset_table is not None:
             self._order = len(self._coset_table.table)
-        elif len(self.relators) == 0:
+        elif len(self.relators()) == 0:
             self._order = self.free_group.order()
         elif len(self.generators) == 1:
-            self._order = abs(gcd([r.array_form[0][1] for r in self.relators]))
+            self._order = abs(gcd([r.array_form[0][1] for r in self.relators()]))
         elif self._is_infinite():
             self._order = S.Infinity
         else:
@@ -257,7 +264,7 @@ class FpGroup(DefaultPrinting):
 
         '''
         used_gens = set()
-        for r in self.relators:
+        for r in self.relators():
             used_gens.update(r.contains_generators())
         if any([g not in used_gens for g in self.generators]):
             return True
@@ -266,7 +273,7 @@ class FpGroup(DefaultPrinting):
         from sympy.polys.solvers import RawMatrix as Matrix
         from sympy.polys.domains import ZZ
         from sympy.matrices.normalforms import invariant_factors
-        for rel in self.relators:
+        for rel in self.relators():
             abelian_rels.append([rel.exponent_sum(g) for g in self.generators])
         m = Matrix(abelian_rels)
         setattr(m, "ring", ZZ)
@@ -285,7 +292,7 @@ class FpGroup(DefaultPrinting):
         '''
         gen = self.most_frequent_generator()
         rels = list(self.generators)
-        rels.extend(self.relators)
+        rels.extend(self.relators())
         if not s:
             if len(self.generators) == 2:
                 s = [gen] + [g for g in self.generators if g != gen]
@@ -326,7 +333,7 @@ class FpGroup(DefaultPrinting):
 
     def most_frequent_generator(self):
         gens = self.generators
-        rels = self.relators
+        rels = self.relators()
         freqs = [sum([r.generator_count(g) for r in rels]) for g in gens]
         return gens[freqs.index(max(freqs))]
 
@@ -762,7 +769,7 @@ def low_index_subgroups(G, N, Y=[]):
 
     """
     C = CosetTable(G, [])
-    R = G.relators
+    R = G.relators()
     # length chosen for the length of the short relators
     len_short_rel = 5
     # elements of R2 only checked at the last step for complete
@@ -963,7 +970,7 @@ def simplify_presentation(*args, change_gens=False):
         if not isinstance(args[0], FpGroup):
             raise TypeError("The argument must be an instance of FpGroup")
         G = args[0]
-        gens, rels = simplify_presentation(G.generators, G.relators,
+        gens, rels = simplify_presentation(G.generators, G.relators(),
                                               change_gens=change_gens)
         if gens:
             return FpGroup(gens[0].group, rels)
@@ -1178,7 +1185,7 @@ def define_schreier_generators(C, homomorphism=False):
             C.P[beta][j + 1] = r**-1
 
 def reidemeister_relators(C):
-    R = C.fp_group.relators
+    R = C.fp_group.relators()
     rels = [rewrite(C, coset, word) for word in R for coset in range(C.n)]
     order_1_gens = {i for i in rels if len(i) == 1}
 
