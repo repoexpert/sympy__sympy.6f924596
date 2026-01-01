@@ -13,7 +13,7 @@ from sympy.core.logic import fuzzy_bool
 from sympy.core.numbers import Rational, oo
 from sympy.core.compatibility import ordered
 from sympy.core.symbol import Dummy, uniquely_named_symbol, _symbol
-from sympy.simplify import simplify, trigsimp
+from sympy.simplify import simplify, nsimplify, trigsimp
 from sympy.functions.elementary.miscellaneous import sqrt, Max
 from sympy.functions.elementary.trigonometric import cos, sin
 from sympy.functions.special.elliptic_integrals import elliptic_e
@@ -1590,11 +1590,11 @@ class Circle(Ellipse):
                 # Assume (center, radius) pair
                 c = Point(args[0], dim=2, evaluate=evaluate)
                 r = args[1]
+                # TODO: use this instead of the 'if evaluate' block below, but
                 # this will prohibit imaginary radius
-                try:
-                    r = Point(r, 0, evaluate=evaluate).x
-                except ValueError:
-                    raise GeometryError("Circle with imaginary radius is not permitted")
+                # r = Point(r, 0, evaluate=evaluate).x  # convert via Point as necessary
+                if evaluate:
+                    r = simplify(nsimplify(r, rational=True))
 
             if not (c is None or r is None):
                 if r == 0:
