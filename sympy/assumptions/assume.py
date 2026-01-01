@@ -1,7 +1,6 @@
 import inspect
 from sympy.core.cache import cacheit
 from sympy.core.singleton import S
-from sympy.core.sympify import _sympify
 from sympy.logic.boolalg import Boolean
 from sympy.utilities.source import get_class
 from contextlib import contextmanager
@@ -63,10 +62,9 @@ class AppliedPredicate(Boolean):
     <class 'sympy.assumptions.assume.AppliedPredicate'>
 
     """
-    __slots__ = ()
+    __slots__ = []
 
     def __new__(cls, predicate, arg):
-        arg = _sympify(arg)
         return Boolean.__new__(cls, predicate, arg)
 
     is_Atom = True  # do not attempt to decompose this
