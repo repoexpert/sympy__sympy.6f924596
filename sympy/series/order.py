@@ -254,10 +254,13 @@ class Order(Expr):
 
             expr = expr.subs(rs)
 
+        if expr.is_zero:
+            return expr
+
         if expr.is_Order:
             expr = expr.expr
 
-        if not expr.has(*variables) and not expr.is_zero:
+        if not expr.has(*variables):
             expr = S.One
 
         # create Order instance:
