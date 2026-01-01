@@ -307,9 +307,7 @@ class Piecewise(Function):
         for e, c in self.args:
             if hints.get('deep', True):
                 if isinstance(e, Basic):
-                    newe = e.doit(**hints)
-                    if newe != self:
-                        e = newe
+                    e = e.doit(**hints)
                 if isinstance(c, Basic):
                     c = c.doit(**hints)
             newargs.append((e, c))
