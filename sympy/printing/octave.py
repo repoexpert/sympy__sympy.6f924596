@@ -25,7 +25,6 @@ known_fcns_src1 = ["sin", "cos", "tan", "cot", "sec", "csc",
                    "sinh", "cosh", "tanh", "coth", "csch", "sech",
                    "asinh", "acosh", "atanh", "acoth", "asech", "acsch",
                    "erfc", "erfi", "erf", "erfinv", "erfcinv",
-                   "besseli", "besselj", "besselk", "bessely",
                    "bernoulli", "beta", "euler", "exp", "factorial", "floor",
                    "fresnelc", "fresnels", "gamma", "harmonic", "log",
                    "polylog", "sign", "zeta", "legendre"]
@@ -422,47 +421,6 @@ class OctaveCodePrinter(CodePrinter):
     def _print_sinc(self, expr):
         #Note: Divide by pi because Octave implements normalized sinc function.
         return "sinc(%s)" % self._print(expr.args[0]/S.Pi)
-
-
-    def _print_hankel1(self, expr):
-        return "besselh(%s, 1, %s)" % (self._print(expr.order),
-                                       self._print(expr.argument))
-
-
-    def _print_hankel2(self, expr):
-        return "besselh(%s, 2, %s)" % (self._print(expr.order),
-                                       self._print(expr.argument))
-
-
-    # Note: as of 2015, Octave doesn't have spherical Bessel functions
-    def _print_jn(self, expr):
-        from sympy.functions import sqrt, besselj
-        x = expr.argument
-        expr2 = sqrt(S.Pi/(2*x))*besselj(expr.order + S.Half, x)
-        return self._print(expr2)
-
-
-    def _print_yn(self, expr):
-        from sympy.functions import sqrt, bessely
-        x = expr.argument
-        expr2 = sqrt(S.Pi/(2*x))*bessely(expr.order + S.Half, x)
-        return self._print(expr2)
-
-
-    def _print_airyai(self, expr):
-        return "airy(0, %s)" % self._print(expr.args[0])
-
-
-    def _print_airyaiprime(self, expr):
-        return "airy(1, %s)" % self._print(expr.args[0])
-
-
-    def _print_airybi(self, expr):
-        return "airy(2, %s)" % self._print(expr.args[0])
-
-
-    def _print_airybiprime(self, expr):
-        return "airy(3, %s)" % self._print(expr.args[0])
 
 
     def _print_expint(self, expr):
