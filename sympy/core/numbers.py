@@ -591,8 +591,6 @@ class Number(AtomicExpr):
         if len(obj) == 1:
             obj = obj[0]
 
-        if isinstance(obj, Number):
-            return obj
         if isinstance(obj, SYMPY_INTS):
             return Integer(obj)
         if isinstance(obj, tuple) and len(obj) == 2:
@@ -614,47 +612,15 @@ class Number(AtomicExpr):
                 return val
             else:
                 raise ValueError('String "%s" does not denote a Number' % obj)
-        msg = "expected str|int|long|float|Decimal|Number object but got %r"
-        raise TypeError(msg % type(obj).__name__)
+        if isinstance(obj, Number):
+            return obj
+        raise TypeError("expected str|int|long|float|Decimal|Number object but got %r" % (obj))
 
     def invert(self, other, *gens, **args):
         from sympy.polys.polytools import invert
         if getattr(other, 'is_number', True):
             return mod_inverse(self, other)
         return invert(self, other, *gens, **args)
-
-    def __divmod__(self, other):
-        from .containers import Tuple
-        from sympy.functions.elementary.complexes import sign
-
-        try:
-            other = Number(other)
-            if self.is_infinite or S.NaN in (self, other):
-                return (S.NaN, S.NaN)
-        except TypeError:
-            return NotImplemented
-        if not other:
-            raise ZeroDivisionError('modulo by zero')
-        if self.is_Integer and other.is_Integer:
-            return Tuple(*divmod(self.p, other.p))
-        elif isinstance(other, Float):
-            rat = self/Rational(other)
-        else:
-            rat = self/other
-        if other.is_finite:
-            w = int(rat) if rat >= 0 else int(rat) - 1
-            r = self - other*w
-        else:
-            w = 0 if not self or (sign(self) == sign(other)) else -1
-            r = other if w else self
-        return Tuple(w, r)
-
-    def __rdivmod__(self, other):
-        try:
-            other = Number(other)
-        except TypeError:
-            return NotImplemented
-        return divmod(other, self)
 
     def _as_mpf_val(self, prec):
         """Evaluation of mpf tuple accurate to at least prec bits."""
@@ -808,7 +774,7 @@ class Number(AtomicExpr):
         return True
 
     def as_coeff_mul(self, *deps, rational=True, **kwargs):
-        # a -> c*t
+        # a -> c * t
         if self.is_Rational or not rational:
             return self, tuple()
         elif self.is_negative:
@@ -985,7 +951,7 @@ class Float(Number):
     307/2**10 at prec=10
 
     Finally, Floats can be instantiated with an mpf tuple (n, c, p) to
-    produce the number (-1)**n*c*2**p:
+    produce the number (-1)**n * c * 2**p:
 
     >>> n, c, p = 1, 5, 0
     >>> (-1)**n*c*2**p
@@ -1341,8 +1307,8 @@ class Float(Number):
         """
         expt is symbolic object but not equal to 0, 1
 
-        (-p)**r -> exp(r*log(-p)) -> exp(r*(log(p) + I*Pi)) ->
-                  -> p**r*(sin(Pi*r) + cos(Pi*r)*I)
+        (-p) ** r -> exp(r * log(-p)) -> exp(r * (log(p) + I*Pi)) ->
+                  -> p ** r * (sin(Pi*r) + cos(Pi*r) * I)
         """
         if self == 0:
             if expt.is_positive:
@@ -1367,7 +1333,7 @@ class Float(Number):
                 re, im = mlib.mpc_pow(
                     (mpfself, fzero), (expt, fzero), prec, rnd)
                 return Float._new(re, prec) + \
-                    Float._new(im, prec)*S.ImaginaryUnit
+                    Float._new(im, prec) * S.ImaginaryUnit
 
     def __abs__(self):
         return Float._new(mlib.mpf_abs(self._mpf_), self._prec)
@@ -1792,40 +1758,43 @@ class Rational(Number):
         return Number.__rmod__(self, other)
 
     def _eval_power(self, expt):
+        if (expt is S.NaN):
+            return S.NaN
         if isinstance(expt, Number):
             if isinstance(expt, Float):
-                return self._eval_evalf(expt._prec)**expt
-            if expt.is_extended_negative:
+                return self._eval_evalf(expt._prec) ** expt
+            if expt.is_negative:
                 # (3/4)**-2 -> (4/3)**2
                 ne = -expt
                 if (ne is S.One):
                     return Rational(self.q, self.p)
-                if self.is_negative:
-                    return S.NegativeOne**expt*Rational(self.q, -self.p)**ne
+                if self < 0:
+                    if expt.q != 1:
+                        return -(S.NegativeOne) ** ((expt.p % expt.q) / S(expt.q)) * Rational(self.q, -self.p) ** ne
+                    else:
+                        return S.NegativeOne ** ne * Rational(self.q, -self.p) ** ne
                 else:
-                    return Rational(self.q, self.p)**ne
-            if expt is S.Infinity:  # -oo already caught by test for negative
+                    return Rational(self.q, self.p) ** ne
+            if expt is S.Infinity: # neg infinity already caught by test for negative
                 if self.p > self.q:
                     # (3/2)**oo -> oo
                     return S.Infinity
                 if self.p < -self.q:
                     # (-3/2)**oo -> oo + I*oo
-                    return S.Infinity + S.Infinity*S.ImaginaryUnit
+                    return S.Infinity + S.Infinity * S.ImaginaryUnit
                 return S.Zero
             if isinstance(expt, Integer):
                 # (4/3)**2 -> 4**2 / 3**2
-                return Rational(self.p**expt.p, self.q**expt.p, 1)
+                return Rational(self.p ** expt.p, self.q ** expt.p)
             if isinstance(expt, Rational):
                 if self.p != 1:
-                    # (4/3)**(5/6) -> 4**(5/6)*3**(-5/6)
-                    return Integer(self.p)**expt*Integer(self.q)**(-expt)
+                    # (4/3)**(5/6) -> 4**(5/6) * 3**(-5/6)
+                    return Integer(self.p) ** expt * Integer(self.q) ** (-expt)
                 # as the above caught negative self.p, now self is positive
-                return Integer(self.q)**Rational(
-                expt.p*(expt.q - 1), expt.q) / \
-                    Integer(self.q)**Integer(expt.p)
+                return Integer(self.q)**Rational(expt.p * (expt.q-1), expt.q) / (Integer(self.q) ** Integer(expt.p))
 
-        if self.is_extended_negative and expt.is_even:
-            return (-self)**expt
+        if self.is_negative and expt.is_even:
+            return (-self) ** expt
 
         return
 
@@ -1905,58 +1874,49 @@ class Rational(Number):
     def __ne__(self, other):
         return not self == other
 
-    def _Rrel(self, other, attr):
-        # if you want self < other, pass self, other, __gt__
+    def __gt__(self, other):
         try:
             other = _sympify(other)
         except SympifyError:
             return NotImplemented
-        if other.is_Number:
-            op = None
-            s, o = self, other
-            if other.is_NumberSymbol:
-                op = getattr(o, attr)
-            elif other.is_Float:
-                op = getattr(o, attr)
-            elif other.is_Rational:
-                s, o = Integer(s.p*o.q), Integer(s.q*o.p)
-                op = getattr(o, attr)
-            if op:
-                return op(s)
-            if o.is_number and o.is_extended_real:
-                return Integer(s.p), s.q*o
-
-    def __gt__(self, other):
-        rv = self._Rrel(other, '__lt__')
-        if rv is None:
-            rv = self, other
-        elif not type(rv) is tuple:
-            return rv
-        return Expr.__gt__(*rv)
+        if isinstance(other, Number):
+            if isinstance(other, Float):
+                return bool(mlib.mpf_gt(self._as_mpf_val(other._prec), other._mpf_))
+            return bool(self.p * other.q > self.q * other.p)
+        return Expr.__gt__(self, other)
 
     def __ge__(self, other):
-        rv = self._Rrel(other, '__le__')
-        if rv is None:
-            rv = self, other
-        elif not type(rv) is tuple:
-            return rv
-        return Expr.__ge__(*rv)
+        try:
+            other = _sympify(other)
+        except SympifyError:
+            return NotImplemented
+        if isinstance(other, Number):
+            if isinstance(other, Float):
+                return bool(mlib.mpf_ge(self._as_mpf_val(other._prec), other._mpf_))
+            return bool(self.p * other.q >= self.q * other.p)
+        return Expr.__ge__(self, other)
 
     def __lt__(self, other):
-        rv = self._Rrel(other, '__gt__')
-        if rv is None:
-            rv = self, other
-        elif not type(rv) is tuple:
-            return rv
-        return Expr.__lt__(*rv)
+        try:
+            other = _sympify(other)
+        except SympifyError:
+            return NotImplemented
+        if isinstance(other, Number):
+            if isinstance(other, Float):
+                return bool(mlib.mpf_lt(self._as_mpf_val(other._prec), other._mpf_))
+            return bool(self.p * other.q < self.q * other.p)
+        return Expr.__lt__(self, other)
 
     def __le__(self, other):
-        rv = self._Rrel(other, '__ge__')
-        if rv is None:
-            rv = self, other
-        elif not type(rv) is tuple:
-            return rv
-        return Expr.__le__(*rv)
+        try:
+            other = _sympify(other)
+        except SympifyError:
+            return NotImplemented
+        if isinstance(other, Number):
+            if isinstance(other, Float):
+                return bool(mlib.mpf_le(self._as_mpf_val(other._prec), other._mpf_))
+            return bool(self.p * other.q <= self.q * other.p)
+        return Expr.__le__(self, other)
 
     def __hash__(self):
         return super().__hash__()
@@ -2131,14 +2091,14 @@ class Integer(Rational):
 
     def __divmod__(self, other):
         from .containers import Tuple
-        if isinstance(other, Integer) and global_parameters.evaluate:
+        if isinstance(other, Integer):
             return Tuple(*(divmod(self.p, other.p)))
         else:
             return Number.__divmod__(self, other)
 
     def __rdivmod__(self, other):
         from .containers import Tuple
-        if isinstance(other, int) and global_parameters.evaluate:
+        if isinstance(other, int):
             return Tuple(*(divmod(other, self.p)))
         else:
             try:
@@ -2614,20 +2574,22 @@ class Zero(IntegerConstant, metaclass=Singleton):
         return S.Zero
 
     def _eval_power(self, expt):
+        if expt.is_negative:
+            return S.Infinity
         if expt.is_positive:
             return self
-        if expt.is_negative:
-            return S.ComplexInfinity
-        if expt.is_extended_real is False:
-            return S.NaN
+        if expt.is_number:
+            if expt.evalf().is_negative:
+                return S.Infinity
+            return self
         # infinities are already handled with pos and neg
         # tests above; now throw away leading numbers on Mul
         # exponent
         coeff, terms = expt.as_coeff_Mul()
         if coeff.is_negative:
-            return S.ComplexInfinity**terms
-        if coeff is not S.One:  # there is a Number to discard
-            return self**terms
+            return S.Infinity ** terms
+        if coeff is not S.One: # there is a Number to discard
+            return self ** terms
 
     def _eval_order(self, *symbols):
         # Order(0,x) -> 0
@@ -2675,9 +2637,6 @@ class One(IntegerConstant, metaclass=Singleton):
     @staticmethod
     def __neg__():
         return S.NegativeOne
-
-    def _eval_power(self, expt):
-        return self
 
     def _eval_order(self, *symbols):
         return
@@ -2739,7 +2698,7 @@ class NegativeOne(IntegerConstant, metaclass=Singleton):
             return S.One
         if isinstance(expt, Number):
             if isinstance(expt, Float):
-                return Float(-1.0)**expt
+                return Float(-1.0) ** expt
             if expt is S.NaN:
                 return S.NaN
             if expt is S.Infinity or expt is S.NegativeInfinity:
@@ -2748,10 +2707,11 @@ class NegativeOne(IntegerConstant, metaclass=Singleton):
                 return S.ImaginaryUnit
             if isinstance(expt, Rational):
                 if expt.q == 2:
-                    return S.ImaginaryUnit**Integer(expt.p)
-                i, r = divmod(expt.p, expt.q)
-                if i:
-                    return self**i*self**Rational(r, expt.q)
+                    return S.ImaginaryUnit ** Integer(expt.p)
+                q = Float(expt).floor()
+                if q:
+                    q = Integer(q)
+                    return self ** q * self ** (expt - q)
         return
 
 
@@ -3236,6 +3196,12 @@ class NaN(Number, metaclass=Singleton):
     def __truediv__(self, other):
         return self
 
+    def _eval_power(self, expt):
+        if expt is S.Zero:
+            return S.One
+        else:
+            return self
+
     def floor(self):
         return self
 
@@ -3337,7 +3303,7 @@ class ComplexInfinity(AtomicExpr, metaclass=Singleton):
             return S.NaN
 
         if isinstance(expt, Number):
-            if expt.is_zero:
+            if expt is S.Zero:
                 return S.NaN
             else:
                 if expt.is_positive:
@@ -3885,6 +3851,7 @@ class ImaginaryUnit(AtomicExpr, metaclass=Singleton):
                 if expt == 2:
                     return -S.One
                 return -S.ImaginaryUnit
+            return (S.NegativeOne) ** (expt * S.Half)
         return
 
     def as_base_exp(self):
@@ -3938,7 +3905,7 @@ converter[mpnumeric] = sympify_mpmath
 
 def sympify_complex(a):
     real, imag = list(map(sympify, (a.real, a.imag)))
-    return real + S.ImaginaryUnit*imag
+    return real + S.ImaginaryUnit * imag
 
 converter[complex] = sympify_complex
 

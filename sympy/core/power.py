@@ -97,12 +97,12 @@ def _integer_nthroot_python(y, n):
     try:
         guess = int(y**(1./n) + 0.5)
     except OverflowError:
-        exp = _log(y, 2)/n
-        if exp > 53:
-            shift = int(exp - 53)
-            guess = int(2.0**(exp - shift) + 1) << shift
+        expt = _log(y, 2)/n
+        if expt > 53:
+            shift = int(expt - 53)
+            guess = int(2.0**(expt-shift) + 1) << shift
         else:
-            guess = int(2.0**exp)
+            guess = int(2.0**expt)
     if guess > 2**50:
         # Newton iteration
         xprev, x = -1, guess
