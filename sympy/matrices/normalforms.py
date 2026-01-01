@@ -1,6 +1,6 @@
 '''Functions returning normal forms of matrices'''
 
-from sympy.matrices.dense import diag, zeros
+from sympy.matrices.dense import diag
 
 
 def smith_normal_form(m, domain = None):
