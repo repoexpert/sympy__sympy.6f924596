@@ -597,11 +597,7 @@ def tree_cse(exprs, symbols, opt_subs=None, order='canonical', ignore=()):
             new_expr = expr
 
         if orig_expr in to_eliminate:
-            try:
-                sym = next(symbols)
-            except StopIteration:
-                raise ValueError("Symbols iterator ran out of symbols.")
-
+            sym = next(symbols)
             if isinstance(orig_expr, MatrixExpr):
                 sym = MatrixSymbol(sym.name, orig_expr.rows,
                     orig_expr.cols)
