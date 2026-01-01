@@ -1346,7 +1346,7 @@ class Intersection(Set, LatticeOp):
         evaluate = kwargs.get('evaluate', global_parameters.evaluate)
 
         # flatten inputs to merge intersections and iterables
-        args = list(ordered(set(_sympify(args))))
+        args = _sympify(args)
 
         # Reduce sets using known rules
         if evaluate:
