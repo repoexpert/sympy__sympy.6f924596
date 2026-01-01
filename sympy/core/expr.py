@@ -448,17 +448,13 @@ class Expr(Basic, EvalfMixin):
         """
         return all(obj.is_number for obj in self.args)
 
-    def _random(self, n=None, re_min=-1, im_min=-1, re_max=1, im_max=1):
+    def _random(self, n=None, a=1, b=2, c=3, d=4):
         """Return self evaluated, if possible, replacing free symbols with
         random complex values, if necessary.
 
-        Explanation
-        ===========
-
         The random complex value for each free symbol is generated
-        by the random_complex_number routine giving real and imaginary
-        parts in the range given by the re_min, re_max, im_min, and im_max
-        values. The returned value is evaluated to a precision of n
+        by the random_complex_number routine using values of a, b, c
+        and d. The returned value is evaluated to a precision of n
         (if given) else the maximum of 15 and the precision needed
         to get more than 1 digit of precision. If the expression
         could not be evaluated to a number, or could not be evaluated
@@ -470,39 +466,31 @@ class Expr(Basic, EvalfMixin):
         >>> from sympy import sqrt
         >>> from sympy.abc import x, y
         >>> x._random()                         # doctest: +SKIP
-        0.0392918155679172 + 0.916050214307199*I
+        2.02156676842162 + 2.09079610844169*I
         >>> x._random(2)                        # doctest: +SKIP
-        -0.77 - 0.87*I
+        1.8 + 2.8*I
         >>> (x + y/2)._random(2)                # doctest: +SKIP
-        -0.57 + 0.16*I
+        3.7 + 3.8*I
         >>> sqrt(2)._random(2)
         1.4
 
         See Also
         ========
 
-        sympy.testing.randtest.random_complex_number
+        sympy.utilities.randtest.random_complex_number
         """
 
+        mag = abs(self)
         free = self.free_symbols
         prec = 1
         if free:
-            from sympy.testing.randtest import random_complex_number
-            a, c, b, d = re_min, re_max, im_min, im_max
-            reps = dict(list(zip(free, [random_complex_number(a, b, c, d, rational=True)
-                           for zi in free])))
-            try:
-                nmag = abs(self.evalf(2, subs=reps))
-            except (ValueError, TypeError):
-                # if an out of range value resulted in evalf problems
-                # then return None -- XXX is there a way to know how to
-                # select a good random number for a given expression?
-                # e.g. when calculating n! negative values for n should not
-                # be used
-                return None
-        else:
+            from sympy.utilities.randtest import random_complex_number
+            reps = dict(zip(free, [random_complex_number(a, b, c, d, rational=True)
+                           for zi in free]))
+            nmag = mag.evalf(1, subs=reps)
+        elif mag.is_number:
             reps = {}
-            nmag = abs(self.evalf(2))
+            nmag = mag.evalf(1)
 
         if not hasattr(nmag, '_prec'):
             # e.g. exp_polar(2*I*pi) doesn't evaluate but is_number is True
@@ -512,12 +500,12 @@ class Expr(Basic, EvalfMixin):
             # increase the precision up to the default maximum
             # precision to see if we can get any significance
 
-            from mpmath.libmp.libintmath import giant_steps
+            from mpmath.libmp.libintmath import giant_steps as L
             from sympy.core.evalf import DEFAULT_MAXPREC as target
 
             # evaluate
-            for prec in giant_steps(2, target):
-                nmag = abs(self.evalf(prec, subs=reps))
+            for prec in L:
+                nmag = mag.evalf(prec, subs=reps)
                 if nmag._prec != 1:
                     break
 
@@ -647,36 +635,13 @@ class Expr(Basic, EvalfMixin):
         # try numerical evaluation to see if we get two different values
         failing_number = None
         if wrt == free:
-            # try 0 (for a) and 1 (for b)
-            try:
-                a = expr.subs(list(zip(free, [0]*len(free))),
-                    simultaneous=True)
-                if a is S.NaN:
-                    # evaluation may succeed when substitution fails
-                    a = expr._random(None, 0, 0, 0, 0)
-            except ZeroDivisionError:
-                a = None
-            if a is not None and a is not S.NaN:
-                try:
-                    b = expr.subs(list(zip(free, [1]*len(free))),
-                        simultaneous=True)
-                    if b is S.NaN:
-                        # evaluation may succeed when substitution fails
-                        b = expr._random(None, 1, 0, 1, 0)
-                except ZeroDivisionError:
-                    b = None
-                if b is not None and b is not S.NaN and b.equals(a) is False:
+            a, b = [self._random() for i in range(2)]
+            if not any(p is None for p in (a, b)):
+                if a != b:
                     return False
-                # try random real
-                b = expr._random(None, -1, 0, 1, 0)
-                if b is not None and b is not S.NaN and b.equals(a) is False:
-                    return False
-                # try random complex
-                b = expr._random()
-                if b is not None and b is not S.NaN:
-                    if b.equals(a) is False:
-                        return False
-                    failing_number = a if a.is_number else b
+                failing_number = a
+            else:
+                failing_number = None
 
         # now we will test each wrt symbol (or all free symbols) to see if the
         # expression depends on them or not using differentiation. This is
