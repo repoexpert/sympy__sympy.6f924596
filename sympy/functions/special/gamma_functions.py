@@ -741,7 +741,7 @@ class polygamma(Function):
             elif n == 1:
                 o = Order(1/z**2, x)
             r = e0._eval_nseries(z, n, logx) + o
-            return (-1 * (-1/z)**N * r)._eval_nseries(x, n, logx)
+            return -1 * (-1/z)**N * r
 
     @classmethod
     def eval(cls, n, z):

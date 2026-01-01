@@ -2261,9 +2261,6 @@ class fresnels(FresnelIntegral):
     .. [2] http://dlmf.nist.gov/7
     .. [3] http://mathworld.wolfram.com/FresnelIntegrals.html
     .. [4] http://functions.wolfram.com/GammaBetaErf/FresnelS
-    .. [5] The converging factors for the fresnel integrals
-            by John W. Wrench Jr. and Vicki Alley
-
     """
     _trigfunc = sin
     _sign = -S.One
@@ -2290,35 +2287,6 @@ class fresnels(FresnelIntegral):
     def _eval_rewrite_as_meijerg(self, z, **kwargs):
         return (pi*z**Rational(9, 4) / (sqrt(2)*(z**2)**Rational(3, 4)*(-z)**Rational(3, 4))
                 * meijerg([], [1], [Rational(3, 4)], [Rational(1, 4), 0], -pi**2*z**4/16))
-
-    def _eval_aseries(self, n, args0, x, logx):
-        from sympy import Order
-        point = args0[0]
-
-        # Expansion at oo and -oo
-        if point in [S.Infinity, -S.Infinity]:
-            z = self.args[0]
-
-            # expansion of S(x) = S1(x*sqrt(pi/2)), see reference[5] page 1-8
-            # as only real infinities are dealt with, sin and cos are O(1)
-            p = [(-1)**k * factorial(4*k + 1) /
-                 (2**(2*k + 2) * z**(4*k + 3) * 2**(2*k)*factorial(2*k))
-                 for k in range(0, n) if 4*k + 3 < n]
-            q = [1/(2*z)] + [(-1)**k * factorial(4*k - 1) /
-                 (2**(2*k + 1) * z**(4*k + 1) * 2**(2*k - 1)*factorial(2*k - 1))
-                 for k in range(1, n) if 4*k + 1 < n]
-
-            p = [-sqrt(2/pi)*t for t in p]
-            q = [-sqrt(2/pi)*t for t in q]
-            s = 1 if point is S.Infinity else -1
-            # The expansion at oo is 1/2 + some odd powers of z
-            # To get the expansion at -oo, replace z by -z and flip the sign
-            # The result -1/2 + the same odd powers of z as before.
-            return s*S.Half + (sin(z**2)*Add(*p) + cos(z**2)*Add(*q)
-                ).subs(x, sqrt(2/pi)*x) + Order(1/z**n, x)
-
-        # All other points are not handled
-        return super()._eval_aseries(n, args0, x, logx)
 
 
 class fresnelc(FresnelIntegral):
@@ -2402,10 +2370,8 @@ class fresnelc(FresnelIntegral):
     .. [2] http://dlmf.nist.gov/7
     .. [3] http://mathworld.wolfram.com/FresnelIntegrals.html
     .. [4] http://functions.wolfram.com/GammaBetaErf/FresnelC
-    .. [5] The converging factors for the fresnel integrals
-            by John W. Wrench Jr. and Vicki Alley
-
     """
+
     _trigfunc = cos
     _sign = S.One
 
@@ -2431,35 +2397,6 @@ class fresnelc(FresnelIntegral):
     def _eval_rewrite_as_meijerg(self, z, **kwargs):
         return (pi*z**Rational(3, 4) / (sqrt(2)*root(z**2, 4)*root(-z, 4))
                 * meijerg([], [1], [Rational(1, 4)], [Rational(3, 4), 0], -pi**2*z**4/16))
-
-    def _eval_aseries(self, n, args0, x, logx):
-        from sympy import Order
-        point = args0[0]
-
-        # Expansion at oo
-        if point in [S.Infinity, -S.Infinity]:
-            z = self.args[0]
-
-            # expansion of C(x) = C1(x*sqrt(pi/2)), see reference[5] page 1-8
-            # as only real infinities are dealt with, sin and cos are O(1)
-            p = [(-1)**k * factorial(4*k + 1) /
-                 (2**(2*k + 2) * z**(4*k + 3) * 2**(2*k)*factorial(2*k))
-                 for k in range(0, n) if 4*k + 3 < n]
-            q = [1/(2*z)] + [(-1)**k * factorial(4*k - 1) /
-                 (2**(2*k + 1) * z**(4*k + 1) * 2**(2*k - 1)*factorial(2*k - 1))
-                 for k in range(1, n) if 4*k + 1 < n]
-
-            p = [-sqrt(2/pi)*t for t in p]
-            q = [ sqrt(2/pi)*t for t in q]
-            s = 1 if point is S.Infinity else -1
-            # The expansion at oo is 1/2 + some odd powers of z
-            # To get the expansion at -oo, replace z by -z and flip the sign
-            # The result -1/2 + the same odd powers of z as before.
-            return s*S.Half + (cos(z**2)*Add(*p) + sin(z**2)*Add(*q)
-                ).subs(x, sqrt(2/pi)*x) + Order(1/z**n, x)
-
-        # All other points are not handled
-        return super()._eval_aseries(n, args0, x, logx)
 
 
 ###############################################################################
