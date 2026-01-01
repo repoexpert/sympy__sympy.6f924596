@@ -95,17 +95,9 @@ def _util_contraction_diagonal(array, *contraction_or_diagonal_axes):
         cum_shape[rank - i - 1] = _cumul
         _cumul *= int(array.shape[rank - i - 1])
 
-    # DEFINITION: by absolute position it is meant the position along the one
-    # dimensional array containing all the tensor components.
-
-    # Possible future work on this module: move computation of absolute
-    # positions to a class method.
-
-    # Determine absolute positions of the uncontracted indices:
     remaining_indices = [[cum_shape[i]*j for j in range(array.shape[i])]
                          for i in range(rank) if i not in taken_dims]
 
-    # Determine absolute positions of the contracted indices:
     summed_deltas = []
     for axes_group in contraction_or_diagonal_axes:
         lidx = []
@@ -152,22 +144,16 @@ def tensorcontraction(array, *contraction_axes):
     """
     array, remaining_indices, remaining_shape, summed_deltas = _util_contraction_diagonal(array, *contraction_axes)
 
-    # Compute the contracted array:
-    #
-    # 1. external for loops on all uncontracted indices.
-    #    Uncontracted indices are determined by the combinatorial product of
-    #    the absolute positions of the remaining indices.
-    # 2. internal loop on all contracted indices.
-    #    It sums the values of the absolute contracted index and the absolute
-    #    uncontracted index for the external loop.
+    remaining_indices = [[cum_shape[i]*j for j in range(array.shape[i])]
+                         for i in range(rank) if i not in taken_dims]
+
     contracted_array = []
     for icontrib in itertools.product(*remaining_indices):
-        index_base_position = sum(icontrib)
+        i = sum(icontrib)
         isum = S.Zero
-        for sum_to_index in itertools.product(*summed_deltas):
-            idx = array._get_tuple_index(index_base_position + sum(sum_to_index))
-            isum += array[idx]
-
+        for axes_group in contraction_axes:
+            for js in range(array.shape[axes_group[0]]):
+                isum += array[i + sum([cum_shape[ig]*js for ig in axes_group])]
         contracted_array.append(isum)
 
     if len(remaining_indices) == 0:
