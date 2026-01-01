@@ -305,7 +305,7 @@ class IdentityOperator(Operator):
 
     def __mul__(self, other):
 
-        if isinstance(other, (Operator, Dagger)):
+        if isinstance(other, Operator):
             return other
 
         return Mul(self, other)
