@@ -236,7 +236,7 @@ class sinh(HyperbolicFunction):
         arg = self.args[0].as_leading_term(x)
 
         if x in arg.free_symbols and Order(1, x).contains(arg):
-            return arg
+            return S.One
         else:
             return self.func(arg)
 
@@ -646,7 +646,7 @@ class tanh(HyperbolicFunction):
         arg = self.args[0].as_leading_term(x)
 
         if x in arg.free_symbols and Order(1, x).contains(arg):
-            return arg
+            return S.One
         else:
             return self.func(arg)
 
@@ -848,7 +848,7 @@ class coth(HyperbolicFunction):
         arg = self.args[0].as_leading_term(x)
 
         if x in arg.free_symbols and Order(1, x).contains(arg):
-            return 1/arg
+            return S.One
         else:
             return self.func(arg)
 
@@ -1300,7 +1300,7 @@ class acosh(InverseHyperbolicFunction):
         arg = self.args[0].as_leading_term(x)
 
         if x in arg.free_symbols and Order(1, x).contains(arg):
-            return S.ImaginaryUnit*S.Pi/2
+            return arg
         else:
             return self.func(arg)
 
@@ -1501,7 +1501,7 @@ class acoth(InverseHyperbolicFunction):
         arg = self.args[0].as_leading_term(x)
 
         if x in arg.free_symbols and Order(1, x).contains(arg):
-            return S.ImaginaryUnit*S.Pi/2
+            return arg
         else:
             return self.func(arg)
 
