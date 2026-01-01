@@ -1303,7 +1303,11 @@ class Union(Set, LatticeOp, EvalfMixin):
                    sys.exc_info()[2])
 
     def __iter__(self):
-        return roundrobin(*(iter(arg) for arg in self.args))
+        import itertools
+        if all(set.is_iterable for set in self.args):
+            return itertools.chain(*(iter(arg) for arg in self.args))
+        else:
+            raise TypeError("Not all constituent sets are iterable")
 
 
 class Intersection(Set, LatticeOp):
