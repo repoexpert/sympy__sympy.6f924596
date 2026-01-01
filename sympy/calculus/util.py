@@ -1111,14 +1111,7 @@ class AccumulationBounds(AtomicExpr):
                     other is S.NegativeInfinity and self.max is S.Infinity:
                 return AccumBounds(-oo, oo)
             elif other.is_extended_real:
-                if self.min is S.NegativeInfinity and self.max is S.Infinity:
-                    return AccumBounds(-oo, oo)
-                elif self.min is S.NegativeInfinity:
-                    return AccumBounds(-oo, self.max + other)
-                elif self.max is S.Infinity:
-                    return AccumBounds(self.min + other, oo)
-                else:
-                    return AccumBounds(Add(self.min, other), Add(self.max, other))
+                return AccumBounds(Add(self.min, other), Add(self.max, other))
             return Add(self, other, evaluate=False)
         return NotImplemented
 
@@ -1138,16 +1131,9 @@ class AccumulationBounds(AtomicExpr):
                     other is S.Infinity and self.max is S.Infinity:
                 return AccumBounds(-oo, oo)
             elif other.is_extended_real:
-                if self.min is S.NegativeInfinity and self.max is S.Infinity:
-                    return AccumBounds(-oo, oo)
-                elif self.min is S.NegativeInfinity:
-                    return AccumBounds(-oo, self.max - other)
-                elif self.max is S.Infinity:
-                    return AccumBounds(self.min - other, oo)
-                else:
-                    return AccumBounds(
-                        Add(self.min, -other),
-                        Add(self.max, -other))
+                return AccumBounds(
+                    Add(self.min, -other),
+                    Add(self.max, -other))
             return Add(self, -other, evaluate=False)
         return NotImplemented
 
@@ -1202,14 +1188,13 @@ class AccumulationBounds(AtomicExpr):
     __rmul__ = __mul__
 
     @_sympifyit('other', NotImplemented)
-    def __truediv__(self, other):
+    def __div__(self, other):
         if isinstance(other, Expr):
             if isinstance(other, AccumBounds):
-                if other.min.is_positive or other.max.is_negative:
+                if S.Zero not in other:
                     return self * AccumBounds(1/other.max, 1/other.min)
 
-                if (self.min.is_extended_nonpositive and self.max.is_extended_nonnegative and
-                    other.min.is_extended_nonpositive and other.max.is_extended_nonnegative):
+                if S.Zero in self and S.Zero in other:
                     if self.min.is_zero and other.min.is_zero:
                         return AccumBounds(0, oo)
                     if self.max.is_zero and other.min.is_zero:
@@ -1254,20 +1239,17 @@ class AccumulationBounds(AtomicExpr):
                     return AccumBounds(self.min / other, self.max / other)
                 elif other.is_extended_negative:
                     return AccumBounds(self.max / other, self.min / other)
-            if (1 / other) is S.ComplexInfinity:
-                return Mul(self, 1 / other, evaluate=False)
-            else:
-                return Mul(self, 1 / other)
+            return Mul(self, 1 / other, evaluate=False)
 
         return NotImplemented
 
     @_sympifyit('other', NotImplemented)
-    def __rtruediv__(self, other):
+    def __rdiv__(self, other):
         if isinstance(other, Expr):
             if other.is_extended_real:
                 if other.is_zero:
                     return S.Zero
-                if (self.min.is_extended_nonpositive and self.max.is_extended_nonnegative):
+                if S.Zero in self:
                     if self.min.is_zero:
                         if other.is_extended_positive:
                             return AccumBounds(Mul(other, 1 / self.max), oo)
