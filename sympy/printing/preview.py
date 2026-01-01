@@ -1,6 +1,8 @@
+from __future__ import with_statement
+
 import os
+import time
 from os.path import join
-import shutil
 import tempfile
 
 try:
@@ -81,9 +83,7 @@ def _run_pyglet(fname, fmt):
 
 @doctest_depends_on(exe=('latex', 'dvipng'), modules=('pyglet',),
             disable_viewers=('evince', 'gimp', 'superior-dvi-viewer'))
-def preview(expr, output='png', viewer=None, euler=True, packages=(),
-            filename=None, outputbuffer=None, preamble=None, dvioptions=None,
-            outputTexFile=None, **latex_settings):
+def preview(expr, output='png', viewer=None, euler=True, packages=(), **latex_settings):
     r"""
     View expression or LaTeX markup in PNG, DVI, PostScript or PDF form.
 
@@ -125,50 +125,22 @@ def preview(expr, output='png', viewer=None, euler=True, packages=(),
 
     This will skip auto-detection and will run user specified
     'superior-dvi-viewer'. If 'view' fails to find it on your system it will
-    gracefully raise an exception.
-
-    You may also enter 'file' for the viewer argument. Doing so will cause
-    this function to return a file object in read-only mode, if 'filename'
-    is unset. However, if it was set, then 'preview' writes the genereted
-    file to this filename instead.
-
-    There is also support for writing to a BytesIO like object, which needs
-    to be passed to the 'outputbuffer' argument.
-
-    >>> from io import BytesIO
-    >>> obj = BytesIO()
-    >>> preview(x + y, output='png', viewer='BytesIO',
-    ...         outputbuffer=obj)
-
-    The LaTeX preamble can be customized by setting the 'preamble' keyword
-    argument. This can be used, e.g., to set a different font size, use a
-    custom documentclass or import certain set of LaTeX packages.
-
-    >>> preamble = "\\documentclass[10pt]{article}\n" \
-    ...            "\\usepackage{amsmath,amsfonts}\\begin{document}"
-    >>> preview(x + y, output='png', preamble=preamble)
-
-    If the value of 'output' is different from 'dvi' then command line
-    options can be set ('dvioptions' argument) for the execution of the
-    'dvi'+output conversion tool. These options have to be in the form of a
-    list of strings (see subprocess.Popen).
+    gracefully raise an exception. You may also enter 'file' for the viewer
+    argument. Doing so will cause this function to return a file object in
+    read-only mode.
 
     Additional keyword args will be passed to the latex call, e.g., the
     symbol_names flag.
 
     >>> phidd = Symbol('phidd')
-    >>> preview(phidd, symbol_names={phidd:r'\ddot{\varphi}'})
-
-    For post-processing the generated TeX File can be written to a file by
-    passing the desired filename to the 'outputTexFile' keyword
-    argument. To write the TeX code to a file named
-    "sample.tex" and run the default png viewer to display the resulting
-    bitmap, do
-
-    >>> preview(x + y, outputTexFile="sample.tex")
-
+    >>> preview(phidd, symbol_names={phidd:r'\ddot{\varphi}'}) # doctest: +SKIP
 
     """
+
+    # we don't want to depend on anything not in the
+    # standard library with SymPy by default
+    import pexpect
+
     special = [ 'pyglet' ]
 
     if viewer is None:
@@ -177,7 +149,6 @@ def preview(expr, output='png', viewer=None, euler=True, packages=(),
         else:
             # sorted in order from most pretty to most ugly
             # very discussable, but indeed 'gv' looks awful :)
-            # TODO add candidates for windows to list
             candidates = {
                 "dvi": [ "evince", "okular", "kdvi", "xdvi" ],
                 "ps": [ "evince", "okular", "gsview", "gv" ],
@@ -209,29 +180,25 @@ def preview(expr, output='png', viewer=None, euler=True, packages=(),
             raise OSError("Unrecognized viewer: %s" % viewer)
 
 
-    if preamble is None:
-        actual_packages = packages + ("amsmath", "amsfonts")
-        if euler:
-            actual_packages += ("euler",)
-        package_includes = "\n" + "\n".join(["\\usepackage{%s}" % p
-                                             for p in actual_packages])
+    actual_packages = packages + ("amsmath", "amsfonts")
+    if euler:
+        actual_packages += ("euler",)
+    package_includes = "\n".join(["\\usepackage{%s}" % p
+                                  for p in actual_packages])
 
-        preamble = r"""\documentclass[varwidth,12pt]{standalone}
-%s
-
-\begin{document}
-""" % (package_includes)
-    else:
-        if packages:
-            raise ValueError("The \"packages\" keyword must not be set if a "
-                             "custom LaTeX preamble was specified")
+    format = r"""\documentclass[12pt]{article}
+                 %s
+                 \begin{document}
+                 \pagestyle{empty}
+                 %s
+                 \vfill
+                 \end{document}
+              """ % (package_includes, "%s")
 
     if isinstance(expr, str):
         latex_string = expr
     else:
-        latex_string = ('$\\displaystyle ' +
-                        latex(expr, mode='plain', **latex_settings) +
-                        '$')
+        latex_string = latex(expr, mode='inline', **latex_settings)
 
     latex_main = preamble + '\n' + latex_string + '\n\n' + r"\end{document}"
 
