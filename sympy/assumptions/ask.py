@@ -1475,11 +1475,8 @@ def compute_known_facts(known_facts, known_facts_keys):
     """Compute the various forms of knowledge compilation used by the
     assumptions system.
 
-    Explanation
-    ===========
-
-    This function is typically applied to the results of the ``get_known_facts``
-    and ``get_known_facts_keys`` functions defined at the bottom of
+    This function is typically applied to the variables
+    ``known_facts`` and ``known_facts_keys`` defined at the bottom of
     this file.
     """
     from textwrap import dedent, wrap
@@ -1487,46 +1484,27 @@ def compute_known_facts(known_facts, known_facts_keys):
     fact_string = dedent('''\
     """
     The contents of this file are the return value of
-    ``sympy.assumptions.ask.compute_known_facts``.
-
-    Do NOT manually edit this file.
-    Instead, run ./bin/ask_update.py.
+    ``sympy.assumptions.ask.compute_known_facts``.  Do NOT manually
+    edit this file.
     """
 
-    from sympy.core.cache import cacheit
-    from sympy.logic.boolalg import And
-    from sympy.assumptions.cnf import Literal
+    from sympy.logic.boolalg import And, Not, Or
     from sympy.assumptions.ask import Q
 
-    # -{ Known facts as a set }-
-    @cacheit
-    def get_all_known_facts():
-        return {
-            %s
-        }
-
-    # -{ Known facts in Conjunctive Normal Form }-
-    @cacheit
-    def get_known_facts_cnf():
-        return And(
-            %s
-        )
+    # -{ Known facts in CNF }-
+    known_facts_cnf = And(
+        %s
+    )
 
     # -{ Known facts in compressed sets }-
-    @cacheit
-    def get_known_facts_dict():
-        return {
-            %s
-        }
-    ''')
+    known_facts_dict = {
+        %s
+    }''')
     # Compute the known facts in CNF form for logical inference
-    LINE = ",\n        "
+    LINE = ",\n    "
     HANG = ' '*8
     cnf = to_cnf(known_facts)
-    cnf_ = CNF.to_CNF(known_facts)
     c = LINE.join([str(a) for a in cnf.args])
-
-    p = LINE.join(sorted(['frozenset((' + ', '.join(str(lit) for lit in sorted(clause, key=str)) +'))' for clause in cnf_.clauses]))
     mapping = single_fact_lookup(known_facts_keys, cnf)
     items = sorted(mapping.items(), key=str)
     keys = [str(i[0]) for i in items]
@@ -1536,7 +1514,7 @@ def compute_known_facts(known_facts, known_facts_keys):
             subsequent_indent=HANG,
             break_long_words=False))
         for k, v in zip(keys, values)]) + ','
-    return fact_string % (p, c, m)
+    return fact_string % (c, m)
 
 # handlers tells us what ask handler we should use
 # for a particular key
