@@ -737,7 +737,6 @@ def _rewrite_saxena_1(fac, po, g, x):
     _, s = _get_coeff_exp(po, x)
     a, b = _get_coeff_exp(g.argument, x)
     period = g.get_period()
-    a = _my_principal_branch(a, period)
 
     # We substitute t = x**b.
     C = fac/(abs(b)*a**((s + 1)/b - 1))
@@ -746,7 +745,7 @@ def _rewrite_saxena_1(fac, po, g, x):
     def tr(l):
         return [a + (1 + s)/b - 1 for a in l]
     return C, meijerg(tr(g.an), tr(g.aother), tr(g.bm), tr(g.bother),
-                      a*x)
+                      _my_principal_branch(a, period)*x)
 
 
 def _check_antecedents_1(g, x, helper=False):
