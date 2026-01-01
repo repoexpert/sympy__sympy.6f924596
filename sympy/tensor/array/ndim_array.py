@@ -510,9 +510,6 @@ class NDimArray(Printable):
 class ImmutableNDimArray(NDimArray, Basic):
     _op_priority = 11.0
 
-    def __hash__(self):
-        return Basic.__hash__(self)
-
     def as_immutable(self):
         return self
 
