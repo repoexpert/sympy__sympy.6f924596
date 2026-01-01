@@ -467,15 +467,23 @@ def ordinal(num):
     """
     # modified from https://codereview.stackexchange.com/questions/41298/producing-ordinal-numbers
     n = as_int(num)
-    k = abs(n) % 100
-    if 11 <= k <= 13:
+    if n < 0:
+        return '-%s' % ordinal(-n)
+    if n == 0 or 4 <= n <= 20:
         suffix = 'th'
-    elif k % 10 == 1:
+    elif n == 1 or (n % 10) == 1:
         suffix = 'st'
-    elif k % 10 == 2:
+    elif n == 2 or (n % 10) == 2:
         suffix = 'nd'
-    elif k % 10 == 3:
+    elif n == 3 or (n % 10) == 3:
         suffix = 'rd'
-    else:
+    elif n < 101:
         suffix = 'th'
+    else:
+        suffix = ordinal(n % 100)
+        if len(suffix) == 3:
+            # e.g. 103 -> 3rd
+            # so add other 0 back
+            suffix = '0' + suffix
+        n = str(n)[:-2]
     return str(n) + suffix
