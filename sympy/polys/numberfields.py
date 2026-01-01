@@ -848,14 +848,13 @@ def primitive_element(extension, x=None, *, ex=False, polys=False):
         x, cls = Dummy('x'), PurePoly
 
     if not ex:
-        gen, coeffs = extension[0], [1]
-        g = minimal_polynomial(gen, x, polys=True)
+        extension = [ AlgebraicNumber(ext, gen=x) for ext in extension ]
+
+        g, coeffs = extension[0].minpoly.replace(x), [1]
+ 
         for ext in extension[1:]:
-            _, factors = factor_list(g, extension=ext)
-            g = _choose_factor(factors, x, gen)
-            s, _, g = g.sqf_norm()
-            gen += s*ext
-            coeffs.append(s)
+            s, _, g = sqf_norm(g, x, extension=ext)
+            coeffs = [ s*c for c in coeffs ] + [1]
 
         if not polys:
             return g.as_expr(), coeffs
