@@ -461,16 +461,6 @@ class factorial2(CombinatorialFunction):
                 if n.is_zero:
                     return False
 
-    def _eval_is_integer(self):
-        # Double factorial is an integer for every nonnegative input, and for
-        # -1 and -3
-        n = self.args[0]
-        if n.is_integer:
-            if (n + 1).is_nonnegative:
-                return True
-            if n.is_odd:
-                return (n + 3).is_nonnegative
-
     def _eval_is_odd(self):
         # Double factorial is odd for every odd input not smaller than -3, and
         # for 0
