@@ -2153,7 +2153,7 @@ class Integer(Rational):
     # TODO make it decorator + bytecodehacks?
     def __add__(self, other):
         if global_parameters.evaluate:
-            if isinstance(other, int):
+            if type(other) is int:
                 return Integer(self.p + other)
             elif isinstance(other, Integer):
                 return Integer(self.p + other.p)
@@ -2165,7 +2165,7 @@ class Integer(Rational):
 
     def __radd__(self, other):
         if global_parameters.evaluate:
-            if isinstance(other, int):
+            if type(other) is int:
                 return Integer(other + self.p)
             elif isinstance(other, Rational):
                 return Rational(other.p + self.p*other.q, other.q, 1)
@@ -2174,7 +2174,7 @@ class Integer(Rational):
 
     def __sub__(self, other):
         if global_parameters.evaluate:
-            if isinstance(other, int):
+            if type(other) is int:
                 return Integer(self.p - other)
             elif isinstance(other, Integer):
                 return Integer(self.p - other.p)
@@ -2185,7 +2185,7 @@ class Integer(Rational):
 
     def __rsub__(self, other):
         if global_parameters.evaluate:
-            if isinstance(other, int):
+            if type(other) is int:
                 return Integer(other - self.p)
             elif isinstance(other, Rational):
                 return Rational(other.p - self.p*other.q, other.q, 1)
@@ -2194,7 +2194,7 @@ class Integer(Rational):
 
     def __mul__(self, other):
         if global_parameters.evaluate:
-            if isinstance(other, int):
+            if type(other) is int:
                 return Integer(self.p*other)
             elif isinstance(other, Integer):
                 return Integer(self.p*other.p)
@@ -2205,7 +2205,7 @@ class Integer(Rational):
 
     def __rmul__(self, other):
         if global_parameters.evaluate:
-            if isinstance(other, int):
+            if type(other) is int:
                 return Integer(other*self.p)
             elif isinstance(other, Rational):
                 return Rational(other.p*self.p, other.q, igcd(self.p, other.q))
@@ -2231,7 +2231,7 @@ class Integer(Rational):
         return Rational.__rmod__(self, other)
 
     def __eq__(self, other):
-        if isinstance(other, int):
+        if type(other) is int:
             return (self.p == other)
         elif isinstance(other, Integer):
             return (self.p == other.p)
