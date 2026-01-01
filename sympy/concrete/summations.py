@@ -8,10 +8,8 @@ from sympy.core.function import Derivative
 from sympy.core.mul import Mul
 from sympy.core.relational import Eq
 from sympy.core.singleton import S
-from sympy.core.symbol import Dummy, Wild, Symbol
-from sympy.functions.special.zeta_functions import zeta
+from sympy.core.symbol import Dummy, Wild
 from sympy.functions.elementary.piecewise import Piecewise
-from sympy.logic.boolalg import And
 from sympy.polys import apart, PolynomialError, together
 from sympy.series.limitseq import limit_seq
 from sympy.series.order import O
@@ -236,9 +234,6 @@ class Sum(AddWithLimits, ExprWithIntLimits):
             newf = eval_sum(f, (i, a, b))
             if newf is None:
                 if f == self.function:
-                    zeta_function = self.eval_zeta_function(f, (i, a, b))
-                    if zeta_function is not None:
-                        return zeta_function
                     return self
                 else:
                     return self.func(f, *self.limits[n:])
@@ -252,21 +247,6 @@ class Sum(AddWithLimits, ExprWithIntLimits):
                 return f.doit(**hints)
 
         return f
-
-    def eval_zeta_function(self, f, limits):
-        """
-        Check whether the function matches with the zeta function.
-        If it matches, then return a `Piecewise` expression because
-        zeta function does not converge unless `s > 1` and `q > 0`
-        """
-        i, a, b = limits
-        w, y, z = Wild('w', exclude=[i]), Wild('y', exclude=[i]), Wild('z', exclude=[i])
-        result = f.match((w * i + y) ** (-z))
-        if result is not None and b is S.Infinity:
-            coeff = 1 / result[w] ** result[z]
-            s = result[z]
-            q = result[y] / result[w] + a
-            return Piecewise((coeff * zeta(s, q), And(q > 0, s > 1)), (self, True))
 
     def _eval_derivative(self, x):
         """
