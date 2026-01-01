@@ -9,7 +9,7 @@ This module has all the classes and functions related to waves in optics.
 __all__ = ['TWave']
 
 from sympy import (sympify, pi, sin, cos, sqrt, Symbol, S,
-    symbols, Derivative, atan2)
+    symbols, Derivative)
 from sympy.core.expr import Expr
 from sympy.physics.units import speed_of_light, meter, second
 
@@ -66,12 +66,11 @@ class TWave(Expr):
     >>> w2 = TWave(A2, f, phi2)
     >>> w3 = w1 + w2  # Superposition of two waves
     >>> w3
-    TWave(sqrt(A1**2 + 2*A1*A2*cos(phi1 - phi2) + A2**2), f,
-        atan2(A1*cos(phi1) + A2*cos(phi2), A1*sin(phi1) + A2*sin(phi2)))
+    TWave(sqrt(A1**2 + 2*A1*A2*cos(phi1 - phi2) + A2**2), f, phi1 + phi2)
     >>> w3.amplitude
     sqrt(A1**2 + 2*A1*A2*cos(phi1 - phi2) + A2**2)
     >>> w3.phase
-    atan2(A1*cos(phi1) + A2*cos(phi2), A1*sin(phi1) + A2*sin(phi2))
+    phi1 + phi2
     >>> w3.speed
     299792458*meter/(second*n)
     >>> w3.angular_velocity
@@ -269,10 +268,7 @@ class TWave(Expr):
                                   self.amplitude*other.amplitude*cos(
                                       self._phase - other.phase)),
                              self.frequency,
-                             atan2(self._amplitude*cos(self._phase)
-                             +other._amplitude*cos(other._phase),
-                             self._amplitude*sin(self._phase)
-                             +other._amplitude*sin(other._phase))
+                             self._phase + other._phase
                              )
             else:
                 raise NotImplementedError("Interference of waves with different frequencies"
