@@ -593,8 +593,7 @@ class Poly(Basic):
 
         return f.per(new, gens=gens)
 
-    def replace(f, x, y=None, **_ignore):
-        # XXX this does not match Basic's signature
+    def replace(f, x, y=None):
         """
         Replace ``x`` with ``y`` in generators list.
 
@@ -615,7 +614,7 @@ class Poly(Basic):
                 raise PolynomialError(
                     "syntax supported only in univariate case")
 
-        if x == y or x not in f.gens:
+        if x == y:
             return f
 
         if x in f.gens and y not in f.gens:
@@ -2373,6 +2372,7 @@ class Poly(Basic):
             raise OperationNotSupported(f, 'diff')
 
     _eval_derivative = diff
+    _eval_diff = diff
 
     def eval(self, x, a=None, auto=True):
         """
