@@ -1735,8 +1735,7 @@ class LatexPrinter(Printer):
             'mat_symbol_style'])
 
     def _print_ZeroMatrix(self, Z):
-        return r"\mathbb{0}" if self._settings[
-            'mat_symbol_style'] == 'plain' else r"\mathbf{0}"
+        return r"\bold{0}"
 
     def _print_OneMatrix(self, O):
         return r"\mathbb{1}" if self._settings[
