@@ -2552,7 +2552,9 @@ class PrettyPrinter(Printer):
         return self._print(pretty_symbol(object.name))
 
     def _print_Morphism(self, morphism):
-        arrow = xsym("-->")
+        arrow = "-->"
+        if self._use_unicode:
+            arrow = u"\u27f6  "
 
         domain = self._print(morphism.domain)
         codomain = self._print(morphism.codomain)
@@ -2571,8 +2573,11 @@ class PrettyPrinter(Printer):
             NamedMorphism(morphism.domain, morphism.codomain, "id"))
 
     def _print_CompositeMorphism(self, morphism):
+        from sympy.categories import NamedMorphism
 
-        circle = xsym(".")
+        circle = "*"
+        if self._use_unicode:
+            circle = u"\u2218"
 
         # All components of the morphism have names and it is thus
         # possible to build the name of the composite.
@@ -2595,7 +2600,9 @@ class PrettyPrinter(Printer):
 
         pretty_result = self._print(diagram.premises)
         if diagram.conclusions:
-            results_arrow = " %s " % xsym("==>")
+            results_arrow = " ==> "
+            if self._use_unicode:
+                results_arrow = u" \u27f9  "
 
             pretty_conclusions = self._print(diagram.conclusions)[0]
             pretty_result = pretty_result.right(
