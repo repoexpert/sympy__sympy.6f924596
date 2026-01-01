@@ -332,8 +332,21 @@ class Order(Expr):
         Return None if the inclusion relation cannot be determined
         (e.g. when self and expr have different symbols).
         """
-        from sympy import powsimp
-        if expr.is_zero:
+        # NOTE: when multiplying out series a lot of queries like
+        #       O(...).contains(a*x**b) with many a and few b are made.
+        #       Separating out the independent part allows for better caching.
+        c, m = expr.as_coeff_mul(*self.variables)
+        if m != ():
+            return self._contains(Mul(*m))
+        else:
+            # Mul(*m) == 1, and O(1) treatment is somewhat peculiar ...
+            # some day this else should not be necessary
+            return self._contains(expr)
+
+    @cacheit
+    def _contains(self, expr):
+        from sympy import powsimp, limit
+        if expr is S.Zero:
             return True
         if expr is S.NaN:
             return False
@@ -373,15 +386,9 @@ class Order(Expr):
                                 return rv
 
             r = None
-            ratio = self.expr/expr.expr
-            ratio = powsimp(ratio, deep=True, combine='exp')
             for s in common_symbols:
-                from sympy.series.limits import Limit
-                l = Limit(ratio, s, point).doit(heuristics=False)
-                if not isinstance(l, Limit):
-                    l = l != 0
-                else:
-                    l = None
+                l = limit(powsimp(self.expr/expr.expr, deep=True,
+                    combine='exp'), s, point) != 0
                 if r is None:
                     r = l
                 else:
@@ -401,8 +408,11 @@ class Order(Expr):
                     if rv is not None:
                         return rv
 
-        obj = self.func(expr, *self.args[1:])
-        return self.contains(obj)
+        newargs = self.variables + (S.Zero,)
+        obj1 = Order(expr, *newargs)
+        newargs = self.variables + (S.Infinity,)
+        obj2 = Order(expr, *newargs)
+        return self.contains(obj1) or self.contains(obj2)
 
     def __contains__(self, other):
         result = self.contains(other)
