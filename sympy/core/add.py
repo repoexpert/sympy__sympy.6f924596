@@ -174,7 +174,23 @@ class Add(Expr, AssocOp):
 
             # Mul([...])
             elif o.is_Mul:
-                c, s = o.as_coeff_Mul()
+                c = o.args[0]
+
+                # 3*...
+                if c.is_Number:
+                    # unevaluated 2-arg Mul
+                    if len(o.args) == 2 and o.args[1].is_Add and o.args[1].is_commutative:
+                        seq.extend([c*a for a in o.args[1].args])
+                        continue
+
+                    if c is S.One:
+                        s = o
+                    else:
+                        s = o.as_two_terms()[1]
+
+                else:
+                    c = S.One
+                    s = o
 
             # check for unevaluated Pow, e.g. 2**3 or 2**(-1/2)
             elif o.is_Pow:
