@@ -151,12 +151,11 @@ class Add(Expr, AssocOp):
                 continue
 
             elif isinstance(o, MatrixExpr):
-                # can't add 0 to Matrix so make sure coeff is not 0
-                extra.append(o)
+                coeff = o.__add__(coeff)
                 continue
 
             elif isinstance(o, TensExpr):
-                coeff = o.__add__(coeff) if coeff else o
+                coeff = o.__add__(coeff)
                 continue
 
             elif o is S.ComplexInfinity:
