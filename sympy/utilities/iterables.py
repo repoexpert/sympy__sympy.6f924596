@@ -101,7 +101,7 @@ def flatten(iterable, levels=None, cls=None):
                 "expected non-negative number of levels, got %s" % levels)
 
     if cls is None:
-        reducible = lambda x: is_sequence(x, set)
+        reducible = lambda x: hasattr(x, "__iter__") and not isinstance(x, basestring)
     else:
         reducible = lambda x: isinstance(x, cls)
 
