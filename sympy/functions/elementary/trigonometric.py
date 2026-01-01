@@ -369,14 +369,6 @@ class sin(TrigonometricFunction):
             x = arg.args[0]
             return 1/(sqrt(1 + 1/x**2)*x)
 
-        if isinstance(arg, acsc):
-            x = arg.args[0]
-            return 1/x
-
-        if isinstance(arg, asec):
-            x = arg.args[0]
-            return sqrt(1 - 1/x**2)
-
     @staticmethod
     @cacheit
     def taylor_term(n, x, *previous_terms):
@@ -699,14 +691,6 @@ class cos(TrigonometricFunction):
         if isinstance(arg, acot):
             x = arg.args[0]
             return 1/sqrt(1 + 1/x**2)
-
-        if isinstance(arg, acsc):
-            x = arg.args[0]
-            return sqrt(1 - 1/x**2)
-
-        if isinstance(arg, asec):
-            x = arg.args[0]
-            return 1/x
 
     @staticmethod
     @cacheit
@@ -1138,14 +1122,6 @@ class tan(TrigonometricFunction):
             x = arg.args[0]
             return 1/x
 
-        if isinstance(arg, acsc):
-            x = arg.args[0]
-            return 1/(sqrt(1 - 1/x**2)*x)
-
-        if isinstance(arg, asec):
-            x = arg.args[0]
-            return sqrt(1 - 1/x**2)*x
-
     @staticmethod
     @cacheit
     def taylor_term(n, x, *previous_terms):
@@ -1450,14 +1426,6 @@ class cot(TrigonometricFunction):
         if isinstance(arg, acos):
             x = arg.args[0]
             return x/sqrt(1 - x**2)
-
-        if isinstance(arg, acsc):
-            x = arg.args[0]
-            return sqrt(1 - 1/x**2)*x
-
-        if isinstance(arg, asec):
-            x = arg.args[0]
-            return 1/(sqrt(1 - 1/x**2)*x)
 
     @staticmethod
     @cacheit
@@ -2677,8 +2645,8 @@ class atan(InverseTrigonometricFunction):
         return res
 
     def _eval_rewrite_as_log(self, x, **kwargs):
-        return S.ImaginaryUnit/2*(log(S.One - S.ImaginaryUnit*x)
-            - log(S.One + S.ImaginaryUnit*x))
+        return S.ImaginaryUnit/2 * (log(
+            (S(1) - S.ImaginaryUnit * x)/(S(1) + S.ImaginaryUnit * x)))
 
     def _eval_aseries(self, n, args0, x, logx):
         if args0[0] is S.Infinity:
@@ -2886,8 +2854,8 @@ class acot(InverseTrigonometricFunction):
             return super(atan, self)._eval_aseries(n, args0, x, logx)
 
     def _eval_rewrite_as_log(self, x, **kwargs):
-        return S.ImaginaryUnit/2*(log(1 - S.ImaginaryUnit/x)
-            - log(1 + S.ImaginaryUnit/x))
+        return S.ImaginaryUnit/2 * \
+            (log((x - S.ImaginaryUnit)/(x + S.ImaginaryUnit)))
 
     def inverse(self, argindex=1):
         """

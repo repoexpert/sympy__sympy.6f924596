@@ -1047,13 +1047,7 @@ class sech(ReciprocalHyperbolicFunction):
 ############################# HYPERBOLIC INVERSES #############################
 ###############################################################################
 
-class InverseHyperbolicFunction(Function):
-    """Base class for inverse hyperbolic functions."""
-
-    pass
-
-
-class asinh(InverseHyperbolicFunction):
+class asinh(Function):
     """
     asinh(x) is the inverse hyperbolic sine of x.
 
@@ -1170,7 +1164,7 @@ class asinh(InverseHyperbolicFunction):
             return True
 
 
-class acosh(InverseHyperbolicFunction):
+class acosh(Function):
     """
     acosh(x) is the inverse hyperbolic cosine of x.
 
@@ -1314,7 +1308,7 @@ class acosh(InverseHyperbolicFunction):
         return cosh
 
 
-class atanh(InverseHyperbolicFunction):
+class atanh(Function):
     """
     atanh(x) is the inverse hyperbolic tangent of x.
 
@@ -1424,7 +1418,7 @@ class atanh(InverseHyperbolicFunction):
         return tanh
 
 
-class acoth(InverseHyperbolicFunction):
+class acoth(Function):
     """
     acoth(x) is the inverse hyperbolic cotangent of x.
 
@@ -1515,7 +1509,7 @@ class acoth(InverseHyperbolicFunction):
         return coth
 
 
-class asech(InverseHyperbolicFunction):
+class asech(Function):
     """
     asech(x) is the inverse hyperbolic secant of x.
 
@@ -1646,7 +1640,7 @@ class asech(InverseHyperbolicFunction):
         return log(1/arg + sqrt(1/arg - 1) * sqrt(1/arg + 1))
 
 
-class acsch(InverseHyperbolicFunction):
+class acsch(Function):
     """
     acsch(x) is the inverse hyperbolic cosecant of x.
 
