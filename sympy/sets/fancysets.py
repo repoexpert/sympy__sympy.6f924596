@@ -1308,7 +1308,7 @@ class CartesianComplexRegion(ComplexRegion):
     """
 
     polar = False
-    variables = symbols('x, y', cls=Dummy)
+    variables = symbols('x, y')
 
     def __new__(cls, sets):
 
@@ -1366,7 +1366,7 @@ class PolarComplexRegion(ComplexRegion):
     """
 
     polar = True
-    variables = symbols('r, theta', cls=Dummy)
+    variables = symbols('r, theta')
 
     def __new__(cls, sets):
 
