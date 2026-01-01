@@ -273,7 +273,7 @@ class MatrixExpr(Expr):
                 (0 <= j) != False and (j < self.cols) != False)
 
     def __getitem__(self, key):
-        if not isinstance(key, tuple) and isinstance(key, slice):
+        if not isinstance(key, tuple):
             from sympy.matrices.expressions.slice import MatrixSlice
             return MatrixSlice(self, key, (0, None, 1))
         if isinstance(key, tuple) and len(key) == 2:
