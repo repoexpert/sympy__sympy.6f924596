@@ -75,8 +75,8 @@ class Polygon(GeometrySet):
     Examples
     ========
 
-    >>> from sympy import Polygon, pi
-    >>> p1, p2, p3, p4, p5 = [(0, 0), (1, 0), (5, 1), (0, 1), (3, 0)]
+    >>> from sympy import Polygon, pi, Point
+    >>> p1, p2, p3, p4, p5 = map(Point, [(0, 0), (1, 0), (5, 1), (0, 1), (3, 0)])
     >>> Polygon(p1, p2, p3, p4)
     Polygon(Point2D(0, 0), Point2D(1, 0), Point2D(5, 1), Point2D(0, 1))
     >>> Polygon(p1, p2)
@@ -97,8 +97,7 @@ class Polygon(GeometrySet):
     Polygon then a RegularPolygon is created and the other arguments are
     interpreted as center, radius and rotation. The unrotated RegularPolygon
     will always have a vertex at Point(r, 0) where `r` is the radius of the
-    circle that circumscribes the RegularPolygon. Its method `spin` can be
-    used to increment that angle.
+    circle that circumscribes the RegularPolygon.
 
     >>> p = Polygon((0,0), 1, n=3)
     >>> p
@@ -107,7 +106,7 @@ class Polygon(GeometrySet):
     Point2D(1, 0)
     >>> p.args[0]
     Point2D(0, 0)
-    >>> p.spin(pi/2)
+    >>> p.rotate(pi/2)
     >>> p.vertices[0]
     Point2D(0, 1)
 
@@ -1428,7 +1427,6 @@ class RegularPolygon(Polygon):
     vertices
     center
     radius
-    rotation
     apothem
     interior_angle
     exterior_angle
@@ -1551,7 +1549,7 @@ class RegularPolygon(Polygon):
 
     @property
     def center(self):
-        """The center of the RegularPolygon
+        """The center of the regular polygon
 
         This is also the center of the circumscribing circle.
 
@@ -1594,7 +1592,7 @@ class RegularPolygon(Polygon):
 
     @property
     def radius(self):
-        """Radius of the RegularPolygon
+        """Radius of the regular polygon
 
         This is also the radius of the circumscribing circle.
 
@@ -1640,7 +1638,7 @@ class RegularPolygon(Polygon):
 
     @property
     def rotation(self):
-        """CCW angle by which the RegularPolygon is rotated
+        """CCW angle by which regular polygon is rotated
 
         Returns
         =======
@@ -1668,7 +1666,7 @@ class RegularPolygon(Polygon):
 
     @property
     def apothem(self):
-        """The inradius of the RegularPolygon.
+        """The inradius of the regular polygon.
 
         The apothem/inradius is the radius of the inscribed circle.
 
@@ -1764,7 +1762,7 @@ class RegularPolygon(Polygon):
 
     @property
     def circumcircle(self):
-        """The circumcircle of the RegularPolygon.
+        """The circumcircle of the regular polygon.
 
         Returns
         =======
@@ -1789,7 +1787,7 @@ class RegularPolygon(Polygon):
 
     @property
     def incircle(self):
-        """The incircle of the RegularPolygon.
+        """The incircle of the regular polygon.
 
         Returns
         =======
@@ -1889,53 +1887,21 @@ class RegularPolygon(Polygon):
         elif d < self.inradius:
             return True
         else:
-            # now enumerate the RegularPolygon like a general polygon.
+            # now enumerate the regular polygon like a general polygon.
             return Polygon.encloses_point(self, p)
 
-    def spin(self, angle):
-        """Increment *in place* the virtual Polygon's rotation by ccw angle.
-
-        See also: rotate method which moves the center.
-
+    def rotate(self, angle):
+        """Rotate the virtual Polygon
         >>> from sympy import Polygon, Point, pi
         >>> r = Polygon(Point(0,0), 1, n=3)
-        >>> r.vertices[0]
-        Point2D(1, 0)
-        >>> r.spin(pi/6)
-        >>> r.vertices[0]
-        Point2D(sqrt(3)/2, 1/2)
-
-        See Also
-        ========
-
-        rotation
-        rotate : Creates a copy of the RegularPolygon rotated about a Point
+        >>> r[0]
+        Point(1, 0)
+        >>> r.rotate(pi/6)
+        >>> r[0]
+        Point(3**(1/2)/2, 1/2)
 
         """
         self._rot += angle
-
-    def rotate(self, angle, pt=None):
-        """Override GeometryEntity.rotate to first rotate the RegularPolygon
-        about its center.
-
-        >>> from sympy import Point, RegularPolygon, pi
-        >>> t = RegularPolygon(Point(1, 0), 1, 3)
-        >>> t.vertices[0] # vertex on x-axis
-        Point2D(2, 0)
-        >>> t.rotate(pi/2).vertices[0] # vertex on y axis now
-        Point2D(0, 2)
-
-        See Also
-        ========
-
-        rotation
-        spin : Rotates a RegularPolygon in place
-
-        """
-
-        r = type(self)(*self.args)  # need a copy or else changes are in-place
-        r._rot += angle
-        return GeometryEntity.rotate(r, angle, pt)
 
     def scale(self, x=1, y=1, pt=None):
         """Override GeometryEntity.scale since it is the radius that must be
@@ -1993,7 +1959,7 @@ class RegularPolygon(Polygon):
 
     @property
     def vertices(self):
-        """The vertices of the RegularPolygon.
+        """The vertices of the regular polygon.
 
         Returns
         =======
