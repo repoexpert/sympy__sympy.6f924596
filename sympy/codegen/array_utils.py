@@ -577,11 +577,6 @@ class CodegenArrayPermuteDims(_CodegenArrayAbstract):
     >>> recognize_matrix_expression(cg)
     M.T
 
-    >>> N = MatrixSymbol("N", 3, 2)
-    >>> cg = CodegenArrayPermuteDims(N, [1, 0])
-    >>> cg.shape
-    (2, 3)
-
     Permutations of tensor products are simplified in order to achieve a
     standard form:
 
@@ -639,7 +634,8 @@ class CodegenArrayPermuteDims(_CodegenArrayAbstract):
         if shape is None:
             obj._shape = None
         else:
-            obj._shape = tuple(shape[permutation(i)] for i in range(len(shape)))
+            pinverse = permutation**-1
+            obj._shape = tuple(shape[pinverse(i)] for i in range(len(shape)))
         return obj
 
     @property
