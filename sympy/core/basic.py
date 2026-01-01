@@ -1,7 +1,7 @@
 """Base class for all the objects in SymPy"""
 from collections import defaultdict
 from collections.abc import Mapping
-from itertools import chain, zip_longest
+from itertools import chain
 
 from .assumptions import BasicMeta, ManagedProperties
 from .cache import cacheit
@@ -1881,18 +1881,13 @@ def _aresame(a, b):
 
     """
     from .numbers import Number
-    from .function import AppliedUndef, UndefinedFunction as UndefFunc
     if isinstance(a, Number) and isinstance(b, Number):
         return a == b and a.__class__ == b.__class__
-    for i, j in zip_longest(preorder_traversal(a), preorder_traversal(b)):
+    for i, j in zip(preorder_traversal(a), preorder_traversal(b)):
         if i != j or type(i) != type(j):
-            if ((isinstance(i, UndefFunc) and isinstance(j, UndefFunc)) or
-                (isinstance(i, AppliedUndef) and isinstance(j, AppliedUndef))):
-                if i.class_key() != j.class_key():
-                    return False
-            else:
-                return False
-    return True
+            return False
+    else:
+        return True
 
 
 def _atomic(e, recursive=False):

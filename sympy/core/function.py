@@ -323,6 +323,7 @@ class Application(Basic, metaclass=FunctionClass):
         The eval() method is called when the class cls is about to be
         instantiated and it should return either some simplified instance
         (possible of some other class), or if the class cls should be
+
         unmodified, return None.
 
         Examples of eval() for the function "sign"
@@ -790,7 +791,7 @@ class Function(Application, Expr):
                     return _derivative_dispatch(self, A)
 
         # See issue 4624 and issue 4719, 5600 and 8510
-        D = Dummy('xi_%i' % argindex, dummy_index=hash(A))
+        D = Dummy('xi_%i' % argindex)
         args = self.args[:ix] + (D,) + self.args[ix + 1:]
         return Subs(Derivative(self.func(*args), D), D, A)
 
@@ -947,11 +948,6 @@ class UndefinedFunction(FunctionClass):
 
     def __hash__(self):
         return hash((self.class_key(), frozenset(self._kwargs.items())))
-
-    def __eq__(self, other):
-        return (isinstance(other, self.__class__) and
-            self.class_key() == other.class_key() and
-            self._kwargs == other._kwargs)
 
     def __ne__(self, other):
         return not self == other
