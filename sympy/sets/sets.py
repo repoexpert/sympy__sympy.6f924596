@@ -1191,7 +1191,7 @@ class Union(Set, LatticeOp, EvalfMixin):
     def args(self):
         return self._args
 
-    def _complement(self, universe):
+    def complement(self, universe):
         # DeMorgan's Law
         return Intersection(s.complement(universe) for s in self.args)
 
@@ -1673,9 +1673,6 @@ class EmptySet(Set, metaclass=Singleton):
     def _boundary(self):
         return self
 
-    def _complement(self, other):
-        return other
-
     def _symmetric_difference(self, other):
         return other
 
@@ -1710,7 +1707,7 @@ class UniversalSet(Set, metaclass=Singleton):
     is_empty = False
     is_finite_set = False
 
-    def _complement(self, other):
+    def complement(self, universal_set):
         return S.EmptySet
 
     def _symmetric_difference(self, other):

@@ -39,19 +39,6 @@ def solve_poly_inequality(poly, rel):
     ========
     solve_poly_inequalities
     """
-    if not isinstance(poly, Poly):
-        raise ValueError(
-            'For efficiency reasons, `poly` should be a Poly instance')
-    if poly.as_expr().is_number:
-        t = Relational(poly.as_expr(), 0, rel)
-        if t is S.true:
-            return [S.Reals]
-        elif t is S.false:
-            return [S.EmptySet]
-        else:
-            raise NotImplementedError(
-                "could not determine truth value of %s" % t)
-
     reals, intervals = poly.real_roots(multiple=False), []
 
     if rel == '==':
@@ -162,16 +149,19 @@ def solve_rational_inequalities(eqs):
             numer_intervals = solve_poly_inequality(numer*denom, rel)
             denom_intervals = solve_poly_inequality(denom, '==')
 
-            intervals = []
+            if global_intervals is None:
+                global_intervals = numer_intervals
+            else:
+                intervals = []
 
-            for numer_interval in numer_intervals:
-                for global_interval in global_intervals:
-                    interval = numer_interval.intersect(global_interval)
+                for numer_interval in numer_intervals:
+                    for global_interval in global_intervals:
+                        interval = numer_interval.intersect(global_interval)
 
-                    if interval is not S.EmptySet:
-                        intervals.append(interval)
+                        if interval is not S.EmptySet:
+                            intervals.append(interval)
 
-            global_intervals = intervals
+                global_intervals = intervals
 
             intervals = []
 
@@ -238,20 +228,16 @@ def reduce_rational_inequalities(exprs, gen, relational=True):
                     expr, rel = expr, '=='
 
             if expr is S.true:
-                numer, denom, rel = S.Zero, S.One, '=='
+                continue
             elif expr is S.false:
-                numer, denom, rel = S.One, S.One, '=='
-            else:
-                numer, denom = expr.together().as_numer_denom()
+                return S.EmptySet if not relational else expr
 
             try:
                 (numer, denom), opt = parallel_poly_from_expr(
-                    (numer, denom), gen)
+                    expr.together().as_numer_denom(), gen)
             except PolynomialError:
-                raise PolynomialError(filldedent('''
-                    only polynomials and rational functions are
-                    supported in this context.
-                    '''))
+                raise PolynomialError("only polynomials and "
+                    "rational functions are supported in this context")
 
             if not opt.domain.is_Exact:
                 numer, denom, exact = numer.to_exact(), denom.to_exact(), False
@@ -289,7 +275,7 @@ def reduce_abs_inequality(expr, rel, gen):
     Examples
     ========
 
-    >>> from sympy import Abs, Symbol
+    >>> from sympy import Q, Abs, Symbol
     >>> from sympy.solvers.inequalities import reduce_abs_inequality
     >>> x = Symbol('x', real=True)
 
@@ -314,7 +300,7 @@ def reduce_abs_inequality(expr, rel, gen):
         exprs = []
 
         if expr.is_Add or expr.is_Mul:
-            op = expr.func
+            op = expr.__class__
 
             for arg in expr.args:
                 _exprs = _bottom_up_scan(arg)
@@ -371,7 +357,7 @@ def reduce_abs_inequalities(exprs, gen):
     Examples
     ========
 
-    >>> from sympy import Abs, Symbol
+    >>> from sympy import Q, Abs, Symbol
     >>> from sympy.solvers.inequalities import reduce_abs_inequalities
     >>> x = Symbol('x', extended_real=True)
 
