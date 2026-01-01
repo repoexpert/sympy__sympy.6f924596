@@ -306,7 +306,7 @@ class LatexPrinter(Printer):
         ``first=True`` specifies that this expr is the first to appear in
         a Mul.
         """
-        from sympy import Integral, Product, Sum
+        from sympy import Integral, Product, Sum, Piecewise
 
         if expr.is_Mul:
             if not first and _coeff_isneg(expr):
@@ -315,12 +315,10 @@ class LatexPrinter(Printer):
             return True
         elif expr.is_Relational:
             return True
-        if expr.is_Piecewise:
-            return True
         if any([expr.has(x) for x in (Mod,)]):
             return True
         if (not last and
-                any([expr.has(x) for x in (Integral, Product, Sum)])):
+                any([expr.has(x) for x in (Integral, Piecewise, Product, Sum)])):
             return True
 
         return False
