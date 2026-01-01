@@ -25,7 +25,7 @@ from sympy.polys.polytools import LC, gcd_list, degree_list
 from sympy.simplify.simplify import nsimplify
 
 
-def polytope_integrate(poly, expr=None, *, clockwise=False, max_degree=None):
+def polytope_integrate(poly, expr, *, clockwise=False, max_degree=None):
     """Integrates polynomials over 2/3-Polytopes.
 
     Explanation
@@ -101,7 +101,7 @@ def polytope_integrate(poly, expr=None, *, clockwise=False, max_degree=None):
 
     if max_degree is not None:
         result = {}
-        if not isinstance(expr, list) and expr is not None:
+        if not isinstance(expr, list):
             raise TypeError('Input polynomials must be list of expressions')
 
         if len(hp_params[0][0]) == 3:
@@ -109,9 +109,6 @@ def polytope_integrate(poly, expr=None, *, clockwise=False, max_degree=None):
                                            max_degree)
         else:
             result_dict = main_integrate(0, facets, hp_params, max_degree)
-
-        if expr is None:
-            return result_dict
 
         for poly in expr:
             poly = _sympify(poly)
@@ -127,10 +124,6 @@ def polytope_integrate(poly, expr=None, *, clockwise=False, max_degree=None):
                     integral_value += result_dict[m] * coeff
                 result[poly] = integral_value
         return result
-
-    if expr is None:
-        raise TypeError('Input expression be must'
-                        'be a valid SymPy expression')
 
     return main_integrate(expr, facets, hp_params)
 
