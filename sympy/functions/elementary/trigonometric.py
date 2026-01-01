@@ -30,14 +30,6 @@ class TrigonometricFunction(Function):
     unbranched = True
     _singularities = (S.ComplexInfinity,)
 
-    def _eval_is_rational(self):
-        s = self.func(*self.args)
-        if s.func == self.func:
-            if s.args[0].is_rational and fuzzy_not(s.args[0].is_zero):
-                return False
-        else:
-            return s.is_rational
-
     def _eval_is_algebraic(self):
         s = self.func(*self.args)
         if s.func == self.func:
@@ -2135,14 +2127,6 @@ class asin(InverseTrigonometricFunction):
         else:
             raise ArgumentIndexError(self, argindex)
 
-    def _eval_is_rational(self):
-        s = self.func(*self.args)
-        if s.func == self.func:
-            if s.args[0].is_rational:
-                return False
-        else:
-            return s.is_rational
-
     def _eval_is_positive(self):
         return self._eval_is_extended_real() and self.args[0].is_positive
 
@@ -2352,14 +2336,6 @@ class acos(InverseTrigonometricFunction):
         else:
             raise ArgumentIndexError(self, argindex)
 
-    def _eval_is_rational(self):
-        s = self.func(*self.args)
-        if s.func == self.func:
-            if s.args[0].is_rational:
-                return False
-        else:
-            return s.is_rational
-
     @classmethod
     def eval(cls, arg):
         if arg.is_Number:
@@ -2563,14 +2539,6 @@ class atan(InverseTrigonometricFunction):
         else:
             raise ArgumentIndexError(self, argindex)
 
-    def _eval_is_rational(self):
-        s = self.func(*self.args)
-        if s.func == self.func:
-            if s.args[0].is_rational:
-                return False
-        else:
-            return s.is_rational
-
     def _eval_is_positive(self):
         return self.args[0].is_extended_positive
 
@@ -2759,14 +2727,6 @@ class acot(InverseTrigonometricFunction):
             return -1/(1 + self.args[0]**2)
         else:
             raise ArgumentIndexError(self, argindex)
-
-    def _eval_is_rational(self):
-        s = self.func(*self.args)
-        if s.func == self.func:
-            if s.args[0].is_rational:
-                return False
-        else:
-            return s.is_rational
 
     def _eval_is_positive(self):
         return self.args[0].is_nonnegative

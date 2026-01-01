@@ -6,7 +6,7 @@ This must be run each time known_facts is changed
 
 Should be run from sympy root directory
 
-$ python bin/ask_update.py
+$ python sympy/assumptions/ask_update.py
 """
 
 # hook in-tree SymPy into Python path, if possible

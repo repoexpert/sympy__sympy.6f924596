@@ -94,9 +94,7 @@ def get_all_known_facts():
 def get_known_facts_cnf():
     return And(
         Q.invertible | Q.singular,
-        Q.algebraic | ~Q.rational,
         Q.antihermitian | ~Q.imaginary,
-        Q.complex | ~Q.algebraic,
         Q.complex | ~Q.imaginary,
         Q.complex | ~Q.real,
         Q.complex | ~Q.transcendental,
@@ -171,7 +169,7 @@ def get_known_facts_cnf():
 @cacheit
 def get_known_facts_dict():
     return {
-        Q.algebraic: set([Q.algebraic, Q.complex, Q.finite]),
+        Q.algebraic: set([Q.algebraic, Q.finite]),
         Q.antihermitian: set([Q.antihermitian]),
         Q.commutative: set([Q.commutative]),
         Q.complex: set([Q.complex]),
@@ -179,7 +177,7 @@ def get_known_facts_dict():
         Q.composite: set([Q.composite]),
         Q.diagonal: set([Q.diagonal, Q.lower_triangular, Q.normal, Q.square,
         Q.symmetric, Q.triangular, Q.upper_triangular]),
-        Q.even: set([Q.algebraic, Q.complex, Q.even, Q.extended_real,
+        Q.even: set([Q.complex, Q.even, Q.extended_real,
         Q.finite, Q.hermitian, Q.integer, Q.rational, Q.real]),
         Q.extended_real: set([Q.extended_real]),
         Q.finite: set([Q.finite]),
@@ -187,7 +185,7 @@ def get_known_facts_dict():
         Q.hermitian: set([Q.hermitian]),
         Q.imaginary: set([Q.antihermitian, Q.complex, Q.imaginary]),
         Q.infinite: set([Q.extended_real, Q.infinite]),
-        Q.integer: set([Q.algebraic, Q.complex, Q.extended_real, Q.finite,
+        Q.integer: set([Q.complex, Q.extended_real, Q.finite,
         Q.hermitian, Q.integer, Q.rational, Q.real]),
         Q.integer_elements: set([Q.complex_elements, Q.integer_elements,
         Q.real_elements]),
@@ -205,7 +203,7 @@ def get_known_facts_dict():
         Q.nonzero: set([Q.complex, Q.extended_real, Q.hermitian, Q.nonzero,
         Q.real]),
         Q.normal: set([Q.normal, Q.square]),
-        Q.odd: set([Q.algebraic, Q.complex, Q.extended_real, Q.finite,
+        Q.odd: set([Q.complex, Q.extended_real, Q.finite,
         Q.hermitian, Q.integer, Q.nonzero, Q.odd, Q.rational, Q.real]),
         Q.orthogonal: set([Q.fullrank, Q.invertible, Q.normal, Q.orthogonal,
         Q.positive_definite, Q.square, Q.unitary]),
@@ -213,10 +211,10 @@ def get_known_facts_dict():
         Q.nonnegative, Q.nonzero, Q.positive, Q.real]),
         Q.positive_definite: set([Q.fullrank, Q.invertible,
         Q.positive_definite, Q.square]),
-        Q.prime: set([Q.algebraic, Q.complex, Q.extended_real, Q.finite,
+        Q.prime: set([Q.complex, Q.extended_real, Q.finite,
         Q.hermitian, Q.integer, Q.nonnegative, Q.nonzero, Q.positive,
         Q.prime, Q.rational, Q.real]),
-        Q.rational: set([Q.algebraic, Q.complex, Q.extended_real, Q.finite,
+        Q.rational: set([Q.complex, Q.extended_real, Q.finite,
         Q.hermitian, Q.rational, Q.real]),
         Q.real: set([Q.complex, Q.extended_real, Q.hermitian, Q.real]),
         Q.real_elements: set([Q.complex_elements, Q.real_elements]),

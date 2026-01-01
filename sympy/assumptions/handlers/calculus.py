@@ -228,7 +228,6 @@ class AskFiniteHandler(CommonHandler):
 
     exp = log
 
-    cos, sin, Number, Pi, Exp1, GoldenRatio, TribonacciConstant, ImaginaryUnit, sign = \
-        [staticmethod(CommonHandler.AlwaysTrue)]*9
+    cos, sin, Number, Pi, Exp1, ImaginaryUnit, sign = [staticmethod(CommonHandler.AlwaysTrue)]*7
 
     Infinity, NegativeInfinity = [staticmethod(CommonHandler.AlwaysFalse)]*2

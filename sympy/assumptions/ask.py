@@ -1601,8 +1601,6 @@ def get_known_facts():
         Implies(Q.even, ~Q.odd),
         Implies(Q.prime, Q.integer & Q.positive & ~Q.composite),
         Implies(Q.integer, Q.rational),
-        Implies(Q.rational, Q.algebraic),
-        Implies(Q.algebraic, Q.complex),
         Implies(Q.algebraic, Q.finite),
         Equivalent(Q.transcendental | Q.algebraic, Q.complex & Q.finite),
         Implies(Q.transcendental, ~Q.algebraic),
