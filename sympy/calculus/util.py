@@ -569,8 +569,7 @@ def _periodicity(args, symbol):
     if len(periods) > 1:
         return lcim(periods)
 
-    if periods:
-        return periods[0]
+    return periods[0]
 
 
 def lcim(numbers):
