@@ -1,5 +1,4 @@
 from sympy.core import S, Symbol, Add, sympify, Expr, PoleError, Mul
-from sympy.core.exprtools import factor_terms
 from sympy.core.symbol import Dummy
 from sympy.functions.combinatorial.factorials import factorial
 from sympy.functions.special.gamma_functions import gamma
@@ -260,7 +259,11 @@ class Limit(Expr):
             e = e.rewrite(factorial, gamma)
 
         if e.is_Mul and abs(z0) is S.Infinity:
-            e = factor_terms(e)
+            # XXX todo: this should probably be stated in the
+            # negative -- i.e. to exclude expressions that should
+            # not be handled this way but I'm not sure what that
+            # condition is; when ok is True it means that the leading
+            # term approach is going to succeed (hopefully)
             u = Dummy('u', positive=True)
             if z0 is S.NegativeInfinity:
                 inve = e.subs(z, -1/u)
