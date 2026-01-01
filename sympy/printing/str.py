@@ -110,9 +110,7 @@ class StrPrinter(Printer):
         return 'ConditionSet(%s, %s, %s)' % args
 
     def _print_Derivative(self, expr):
-        dexpr = expr.expr
-        dvars = [i[0] if i[1] == 1 else i for i in expr.variable_count]
-        return 'Derivative(%s)' % ", ".join(map(lambda arg: self._print(arg), [dexpr] + dvars))
+        return 'D(%s)'%", ".join(map(self._print, expr.args))
 
     def _print_dict(self, d):
         keys = sorted(d.keys(), key=default_sort_key)

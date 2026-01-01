@@ -566,7 +566,7 @@ def idiff(eq, y, x, n=1):
     ``y`` in a list.
 
     >>> idiff(x + a + y, [y, a], x)
-    -Derivative(a, x) - 1
+    -D(a, x) - 1
 
     See Also
     ========
