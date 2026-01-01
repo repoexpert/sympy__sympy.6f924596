@@ -47,13 +47,10 @@ class DiracDelta(Function):
     3) $\delta(x) = 0$ for all $x \neq 0$
     4) $\delta(g(x)) = \sum_i \frac{\delta(x - x_i)}{\|g'(x_i)\|}$ where $x_i$
        are the roots of $g$
-    5) $\delta(-x) = \delta(x)$
 
     Derivatives of ``k``-th order of DiracDelta have the following properties:
 
-    6) $\delta(x, k) = 0$ for all $x \neq 0$
-    7) $\delta(-x, k) = -\delta(x, k)$ for odd $k$
-    8) $\delta(-x, k) = \delta(x, k)$ for even $k$
+    5) $\delta(x, k) = 0$ for all $x \neq 0$
 
     Examples
     ========
@@ -172,13 +169,13 @@ class DiracDelta(Function):
         >>> DiracDelta(x)
         DiracDelta(x)
 
-        >>> DiracDelta(-x, 1)
-        -DiracDelta(x, 1)
+        >>> DiracDelta(x,1)
+        DiracDelta(x, 1)
 
         >>> DiracDelta(1)
         0
 
-        >>> DiracDelta(5, 1)
+        >>> DiracDelta(5,1)
         0
 
         >>> DiracDelta(0)
@@ -218,18 +215,7 @@ class DiracDelta(Function):
         if arg.is_nonzero:
             return S.Zero
         if fuzzy_not(im(arg).is_zero):
-            raise ValueError(filldedent('''
-                Function defined only for Real Values.
-                Complex part: %s  found in %s .''' % (
-                repr(im(arg)), repr(arg))))
-        c, nc = arg.args_cnc()
-        if c and c[0] is S.NegativeOne:
-            # keep this fast and simple instead of using
-            # could_extract_minus_sign
-            if k.is_odd:
-                return -cls(-arg, k)
-            elif k.is_even:
-                return cls(-arg, k) if k else cls(-arg)
+            raise ValueError("Function defined only for Real Values. Complex part: %s  found in %s ." % (repr(im(arg)), repr(arg)) )
 
     @deprecated(useinstead="expand(diracdelta=True, wrt=x)", issue=12859, deprecated_since_version="1.1")
     def simplify(self, x, **kwargs):
