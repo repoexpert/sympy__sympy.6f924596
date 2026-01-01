@@ -514,7 +514,7 @@ def rsolve_hyper(coeffs, f, n, **hints):
 
     f = sympify(f)
 
-    r, kernel, symbols = len(coeffs) - 1, [], set()
+    r, kernel = len(coeffs) - 1, []
 
     if not f.is_zero:
         if f.is_Add:
@@ -625,10 +625,9 @@ def rsolve_hyper(coeffs, f, n, **hints):
                 C = Symbol("C" + str(len(symbols)))
                 s = [C]
             else:
-                C, s = rsolve_poly(recurr_coeffs, 0, n, len(symbols), symbols=True)
+                C = rsolve_poly(recurr_coeffs, 0, n)
 
             if C is not None and C is not S.Zero:
-                symbols |= set(s)
 
                 ratio = z * A * C.subs(n, n + 1) / B / C
                 ratio = simplify(ratio)
@@ -648,8 +647,9 @@ def rsolve_hyper(coeffs, f, n, **hints):
                 if casoratian(kernel + [K], n, zero=False) != 0:
                     kernel.append(K)
 
+    symbols = numbered_symbols('C')
     kernel.sort(key=default_sort_key)
-    sk = list(zip(numbered_symbols('C'), kernel))
+    sk = list(zip(symbols, kernel))
 
     if sk:
         for C, ker in sk:
@@ -658,9 +658,7 @@ def rsolve_hyper(coeffs, f, n, **hints):
         return None
 
     if hints.get('symbols', False):
-        # XXX: This returns the symbols in a non-deterministic order
-        symbols |= {s for s, k in sk}
-        return (result, list(symbols))
+        return (result, [s for s, k in sk])
     else:
         return result
 
@@ -828,6 +826,7 @@ def rsolve(f, y, init=None):
         if not result:
             return None
         else:
-            solution = solution.subs(result)
+            for k, v in result.items():
+                solution = solution.subs(k, v)
 
     return solution
