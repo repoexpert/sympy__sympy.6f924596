@@ -181,7 +181,7 @@ template = \
 %(edges)s
 }"""
 
-_graphstyle = {'rankdir': 'TD', 'ordering': 'out'}
+_graphstyle = {'rankdir': 'TD'}
 
 def dotprint(expr,
     styles=default_styles, atom=lambda x: not isinstance(x, Basic),
@@ -253,23 +253,22 @@ def dotprint(expr,
     digraph{
     <BLANKLINE>
     # Graph style
-    "ordering"="out"
     "rankdir"="TD"
     <BLANKLINE>
     #########
     # Nodes #
     #########
     <BLANKLINE>
-    "Add(Integer(2), Symbol('x'))_()" ["color"="black", "label"="Add", "shape"="ellipse"];
+    "Symbol(x)_(1,)" ["color"="black", "label"="x", "shape"="ellipse"];
     "Integer(2)_(0,)" ["color"="black", "label"="2", "shape"="ellipse"];
-    "Symbol('x')_(1,)" ["color"="black", "label"="x", "shape"="ellipse"];
+    "Add(Integer(2), Symbol(x))_()" ["color"="black", "label"="Add", "shape"="ellipse"];
     <BLANKLINE>
     #########
     # Edges #
     #########
     <BLANKLINE>
-    "Add(Integer(2), Symbol('x'))_()" -> "Integer(2)_(0,)";
-    "Add(Integer(2), Symbol('x'))_()" -> "Symbol('x')_(1,)";
+    "Add(Integer(2), Symbol(x))_()" -> "Symbol(x)_(1,)";
+    "Add(Integer(2), Symbol(x))_()" -> "Integer(2)_(0,)";
     }
 
     """
@@ -290,5 +289,5 @@ def dotprint(expr,
     traverse(expr, 0)
 
     return template%{'graphstyle': attrprint(graphstyle, delimiter='\n'),
-                     'nodes': '\n'.join(nodes),
-                     'edges': '\n'.join(edges)}
+                     'nodes': '\n'.join(sorted(set(nodes), key=len)),
+                     'edges': '\n'.join(sorted(set(edges), key=len))}
