@@ -107,7 +107,7 @@ class ElementwiseApplyFunction(MatrixExpr):
     def _get_function_fdiff(self):
         d = Dummy("d")
         function = self.function(d)
-        fdiff = function.diff(d)
+        fdiff = function.fdiff()
         if isinstance(fdiff, Function):
             fdiff = type(fdiff)
         else:
