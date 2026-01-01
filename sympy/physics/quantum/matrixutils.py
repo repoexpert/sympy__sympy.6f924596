@@ -1,6 +1,6 @@
 """Utilities to deal with sympy.Matrix, numpy and scipy.sparse."""
 
-from sympy import MatrixBase, I, Expr, Integer
+from sympy import Matrix, I, Expr, Integer
 from sympy.matrices import eye, zeros
 from sympy.external import import_module
 
@@ -51,12 +51,12 @@ def sympy_to_numpy(m, **options):
     if not np:
         raise ImportError
     dtype = options.get('dtype', 'complex')
-    if isinstance(m, MatrixBase):
+    if isinstance(m, Matrix):
         return np.matrix(m.tolist(), dtype=dtype)
     elif isinstance(m, Expr):
         if m.is_Number or m.is_NumberSymbol or m == I:
             return complex(m)
-    raise TypeError('Expected MatrixBase or complex scalar, got: %r' % m)
+    raise TypeError('Expected Matrix or complex scalar, got: %r' % m)
 
 
 def sympy_to_scipy_sparse(m, **options):
@@ -64,27 +64,27 @@ def sympy_to_scipy_sparse(m, **options):
     if not np or not sparse:
         raise ImportError
     dtype = options.get('dtype', 'complex')
-    if isinstance(m, MatrixBase):
+    if isinstance(m, Matrix):
         return sparse.csr_matrix(np.matrix(m.tolist(), dtype=dtype))
     elif isinstance(m, Expr):
         if m.is_Number or m.is_NumberSymbol or m == I:
             return complex(m)
-    raise TypeError('Expected MatrixBase or complex scalar, got: %r' % m)
+    raise TypeError('Expected Matrix or complex scalar, got: %r' % m)
 
 
 def scipy_sparse_to_sympy(m, **options):
     """Convert a scipy.sparse matrix to a sympy matrix."""
-    return MatrixBase(m.todense())
+    return Matrix(m.todense())
 
 
 def numpy_to_sympy(m, **options):
     """Convert a numpy matrix to a sympy matrix."""
-    return MatrixBase(m)
+    return Matrix(m)
 
 
 def to_sympy(m, **options):
     """Convert a numpy/scipy.sparse matrix to a sympy matrix."""
-    if isinstance(m, MatrixBase):
+    if isinstance(m, Matrix):
         return m
     elif isinstance(m, numpy_ndarray):
         return numpy_to_sympy(m)
@@ -98,7 +98,7 @@ def to_sympy(m, **options):
 def to_numpy(m, **options):
     """Convert a sympy/scipy.sparse matrix to a numpy matrix."""
     dtype = options.get('dtype', 'complex')
-    if isinstance(m, (MatrixBase, Expr)):
+    if isinstance(m, (Matrix, Expr)):
         return sympy_to_numpy(m, dtype=dtype)
     elif isinstance(m, numpy_ndarray):
         return m
@@ -110,7 +110,7 @@ def to_numpy(m, **options):
 def to_scipy_sparse(m, **options):
     """Convert a sympy/numpy matrix to a scipy.sparse matrix."""
     dtype = options.get('dtype', 'complex')
-    if isinstance(m, (MatrixBase, Expr)):
+    if isinstance(m, (Matrix, Expr)):
         return sympy_to_scipy_sparse(m, dtype=dtype)
     elif isinstance(m, numpy_ndarray):
         if not sparse:
@@ -123,7 +123,7 @@ def to_scipy_sparse(m, **options):
 
 def flatten_scalar(e):
     """Flatten a 1x1 matrix to a scalar, return larger matrices unchanged."""
-    if isinstance(e, MatrixBase):
+    if isinstance(e, Matrix):
         if e.shape == (1, 1):
             e = e[0]
     if isinstance(e, (numpy_ndarray, scipy_sparse_matrix)):
@@ -134,7 +134,7 @@ def flatten_scalar(e):
 
 def matrix_dagger(e):
     """Return the dagger of a sympy/numpy/scipy.sparse matrix."""
-    if isinstance(e, MatrixBase):
+    if isinstance(e, Matrix):
         return e.H
     elif isinstance(e, (numpy_ndarray, scipy_sparse_matrix)):
         return e.conjugate().transpose()
@@ -174,7 +174,7 @@ def _scipy_sparse_tensor_product(*product):
 
 def matrix_tensor_product(*product):
     """Compute the matrix tensor product of sympy/numpy/scipy.sparse matrices."""
-    if isinstance(product[0], MatrixBase):
+    if isinstance(product[0], Matrix):
         return _sympy_tensor_product(*product)
     elif isinstance(product[0], numpy_ndarray):
         return _numpy_tensor_product(*product)
@@ -265,7 +265,7 @@ def _scipy_sparse_matrix_to_zero(e):
 
 def matrix_to_zero(e):
     """Convert a zero matrix to the scalar zero."""
-    if isinstance(e, MatrixBase):
+    if isinstance(e, Matrix):
         if zeros(*e.shape) == e:
             e = Integer(0)
     elif isinstance(e, numpy_ndarray):
