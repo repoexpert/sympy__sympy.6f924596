@@ -575,15 +575,15 @@ class Expr(Basic, EvalfMixin):
         False
         >>> S(2).is_constant()
         True
-        >>> Sum(x, (x, 1, 10)).is_constant()
+        >>> Sum(x, 1, 10)).is_constant()
         True
-        >>> Sum(x, (x, 1, n)).is_constant()
+        >>> Sum(x, 1, n)).is_constant()
         False
-        >>> Sum(x, (x, 1, n)).is_constant(y)
+        >>> Sum(x, 1, n)).is_constant(y)
         True
-        >>> Sum(x, (x, 1, n)).is_constant(n)
+        >>> Sum(x, 1, n)).is_constant(n)
         False
-        >>> Sum(x, (x, 1, n)).is_constant(x)
+        >>> Sum(x, 1, n)).is_constant(x)
         True
         >>> eq = a*cos(x)**2 + a*sin(x)**2 - a
         >>> eq.is_constant()
@@ -1045,47 +1045,6 @@ class Expr(Basic, EvalfMixin):
         from sympy.functions.elementary.complexes import adjoint
         return adjoint(self)
 
-    @classmethod
-    def _parse_order(cls, order):
-        """Parse and configure the ordering of terms. """
-        from sympy.polys.orderings import monomial_key
-
-        startswith = getattr(order, "startswith", None)
-        if startswith is None:
-            reverse = False
-        else:
-            reverse = startswith('rev-')
-            if reverse:
-                order = order[4:]
-
-        monom_key = monomial_key(order)
-
-        def neg(monom):
-            result = []
-
-            for m in monom:
-                if isinstance(m, tuple):
-                    result.append(neg(m))
-                else:
-                    result.append(-m)
-
-            return tuple(result)
-
-        def key(term):
-            _, ((re, im), monom, ncpart) = term
-
-            monom = neg(monom_key(monom))
-            ncpart = tuple([e.sort_key(order=order) for e in ncpart])
-            coeff = ((bool(im), im), (re, im))
-
-            return monom, ncpart, coeff
-
-        return key, reverse
-
-    def as_ordered_factors(self, order=None):
-        """Return list of ordered factors (if Mul) else [self]."""
-        return [self]
-
     def as_poly(self, *gens, **args):
         """Converts ``self`` to a polynomial or returns ``None``.
 
@@ -1116,116 +1075,6 @@ class Expr(Basic, EvalfMixin):
                 return poly
         except PolynomialError:
             return None
-
-    def as_ordered_terms(self, order=None, data=False):
-        """
-        Transform an expression to an ordered list of terms.
-
-        Examples
-        ========
-
-        >>> from sympy import sin, cos
-        >>> from sympy.abc import x
-
-        >>> (sin(x)**2*cos(x) + sin(x)**2 + 1).as_ordered_terms()
-        [sin(x)**2*cos(x), sin(x)**2, 1]
-
-        """
-
-        from .numbers import Number, NumberSymbol
-
-        if order is None and self.is_Add:
-            # Spot the special case of Add(Number, Mul(Number, expr)) with the
-            # first number positive and thhe second number nagative
-            key = lambda x:not isinstance(x, (Number, NumberSymbol))
-            add_args = sorted(Add.make_args(self), key=key)
-            if (len(add_args) == 2
-                and isinstance(add_args[0], (Number, NumberSymbol))
-                and isinstance(add_args[1], Mul)):
-                mul_args = sorted(Mul.make_args(add_args[1]), key=key)
-                if (len(mul_args) == 2
-                    and isinstance(mul_args[0], Number)
-                    and add_args[0].is_positive
-                    and mul_args[0].is_negative):
-                    return add_args
-
-        key, reverse = self._parse_order(order)
-        terms, gens = self.as_terms()
-
-        if not any(term.is_Order for term, _ in terms):
-            ordered = sorted(terms, key=key, reverse=reverse)
-        else:
-            _terms, _order = [], []
-
-            for term, repr in terms:
-                if not term.is_Order:
-                    _terms.append((term, repr))
-                else:
-                    _order.append((term, repr))
-
-            ordered = sorted(_terms, key=key, reverse=True) \
-                + sorted(_order, key=key, reverse=True)
-
-        if data:
-            return ordered, gens
-        else:
-            return [term for term, _ in ordered]
-
-    def as_terms(self):
-        """Transform an expression to a list of terms. """
-        from .add import Add
-        from .mul import Mul
-        from .exprtools import decompose_power
-
-        gens, terms = set(), []
-
-        for term in Add.make_args(self):
-            coeff, _term = term.as_coeff_Mul()
-
-            coeff = complex(coeff)
-            cpart, ncpart = {}, []
-
-            if _term is not S.One:
-                for factor in Mul.make_args(_term):
-                    if factor.is_number:
-                        try:
-                            coeff *= complex(factor)
-                        except (TypeError, ValueError):
-                            pass
-                        else:
-                            continue
-
-                    if factor.is_commutative:
-                        base, exp = decompose_power(factor)
-
-                        cpart[base] = exp
-                        gens.add(base)
-                    else:
-                        ncpart.append(factor)
-
-            coeff = coeff.real, coeff.imag
-            ncpart = tuple(ncpart)
-
-            terms.append((term, (coeff, cpart, ncpart)))
-
-        gens = sorted(gens, key=default_sort_key)
-
-        k, indices = len(gens), {}
-
-        for i, g in enumerate(gens):
-            indices[g] = i
-
-        result = []
-
-        for term, (coeff, cpart, ncpart) in terms:
-            monom = [0]*k
-
-            for base, exp in cpart.items():
-                monom[indices[base]] = exp
-
-            result.append((term, (coeff, tuple(monom), ncpart)))
-
-        return result, gens
 
     def removeO(self):
         """Removes the additive O(..) symbol if there is one"""
