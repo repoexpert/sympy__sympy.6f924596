@@ -1156,6 +1156,9 @@ class asinh(InverseHyperbolicFunction):
             return self.func(arg)
 
     def _eval_rewrite_as_log(self, x, **kwargs):
+        """
+        Rewrites asinh as log function.
+        """
         return log(x + sqrt(x**2 + 1))
 
     def inverse(self, argindex=1):
@@ -1304,9 +1307,6 @@ class acosh(InverseHyperbolicFunction):
         else:
             return self.func(arg)
 
-    def _eval_rewrite_as_log(self, x, **kwargs):
-        return log(x + sqrt(x + 1) * sqrt(x - 1))
-
     def inverse(self, argindex=1):
         """
         Returns the inverse of this function.
@@ -1408,9 +1408,6 @@ class atanh(InverseHyperbolicFunction):
         else:
             return self.func(arg)
 
-    def _eval_rewrite_as_log(self, x, **kwargs):
-        return (log(1 + x) - log(1 - x)) / 2
-
     def _eval_is_zero(self):
         arg = self.args[0]
         if arg.is_zero:
@@ -1504,9 +1501,6 @@ class acoth(InverseHyperbolicFunction):
             return S.ImaginaryUnit*S.Pi/2
         else:
             return self.func(arg)
-
-    def _eval_rewrite_as_log(self, x, **kwargs):
-        return (log(1 + 1/x) - log(1 - 1/x)) / 2
 
     def inverse(self, argindex=1):
         """
@@ -1643,7 +1637,7 @@ class asech(InverseHyperbolicFunction):
         return sech
 
     def _eval_rewrite_as_log(self, arg, **kwargs):
-        return log(1/arg + sqrt(1/arg - 1) * sqrt(1/arg + 1))
+        return log(1/arg + sqrt(1/arg**2 - 1))
 
 
 class acsch(InverseHyperbolicFunction):
