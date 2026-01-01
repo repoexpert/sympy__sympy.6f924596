@@ -690,7 +690,7 @@ def simplify(expr, ratio=1.7, measure=count_ops, rational=False, inverse=False, 
         expr = combsimp(expr)
 
     if expr.has(Sum):
-        expr = sum_simplify(expr, **kwargs)
+        expr = sum_simplify(expr)
 
     if expr.has(Integral):
         expr = expr.xreplace({
@@ -743,43 +743,39 @@ def simplify(expr, ratio=1.7, measure=count_ops, rational=False, inverse=False, 
     return done(expr)
 
 
-def sum_simplify(s, **kwargs):
+def sum_simplify(s):
     """Main function for Sum simplification"""
     from sympy.concrete.summations import Sum
-    from sympy.core.function import expand
 
-    if not isinstance(s, Add):
-        s = s.xreplace({a: sum_simplify(a, **kwargs)
-            for a in s.atoms(Add) if a.has(Sum)})
-    s = expand(s)
-    if not isinstance(s, Add):
-        return s
-
-    terms = s.args
+    terms = Add.make_args(s)
     s_t = [] # Sum Terms
     o_t = [] # Other Terms
 
     for term in terms:
-        sum_terms, other = sift(Mul.make_args(term),
-            lambda i: isinstance(i, Sum), binary=True)
-        if not sum_terms:
+        if isinstance(term, Mul):
+            constant = 1
+            other = 1
+            s = 0
+            n_sum_terms = 0
+            for j in range(len(term.args)):
+                if isinstance(term.args[j], Sum):
+                    s = term.args[j]
+                    n_sum_terms = n_sum_terms + 1
+                elif term.args[j].is_number == True:
+                    constant = constant * term.args[j]
+                else:
+                    other = other * term.args[j]
+            if other == 1 and n_sum_terms == 1:
+                # Insert the constant inside the Sum
+                s_t.append(Sum(constant * s.function, *s.limits))
+            elif other != 1 and n_sum_terms == 1:
+                o_t.append(other * Sum(constant * s.function, *s.limits))
+            else:
+                o_t.append(term)
+        elif isinstance(term, Sum):
+            s_t.append(term)
+        else:
             o_t.append(term)
-            continue
-        other = [Mul(*other)]
-        s_t.append(Mul(*(other + [s._eval_simplify(**kwargs) for s in sum_terms])))
-
-    result = Add(sum_combine(s_t), *o_t)
-
-    return result
-
-
-def sum_combine(s_t):
-    """Helper function for Sum simplification
-
-       Attempts to simplify a list of sums, by combining limits / sum function's
-       returns the simplified sum
-    """
-    from sympy.concrete.summations import Sum
 
     used = [False] * len(s_t)
 
@@ -789,12 +785,13 @@ def sum_combine(s_t):
                 for j, s_term2 in enumerate(s_t):
                     if not used[j] and i != j:
                         temp = sum_add(s_term1, s_term2, method)
-                        if isinstance(temp, Sum) or isinstance(temp, Mul):
+                        if isinstance(temp, Sum):
                             s_t[i] = temp
                             s_term1 = s_t[i]
                             used[j] = True
 
-    result = S.Zero
+    result = Add(*o_t)
+
     for i, s_term in enumerate(s_t):
         if not used[i]:
             result = Add(result, s_term)
@@ -831,46 +828,26 @@ def factor_sum(self, limits=None, radical=False, clear=False, fraction=False, si
 def sum_add(self, other, method=0):
     """Helper function for Sum simplification"""
     from sympy.concrete.summations import Sum
-    from sympy import Mul
 
-    #we know this is something in terms of a constant * a sum
-    #so we temporarily put the constants inside for simplification
-    #then simplify the result
-    def __refactor(val):
-        args = Mul.make_args(val)
-        sumv = next(x for x in args if isinstance(x, Sum))
-        constant = Mul(*[x for x in args if x != sumv])
-        return Sum(constant * sumv.function, *sumv.limits)
-
-    if isinstance(self, Mul):
-        rself = __refactor(self)
-    else:
-        rself = self
-
-    if isinstance(other, Mul):
-        rother = __refactor(other)
-    else:
-        rother = other
-
-    if type(rself) == type(rother):
+    if type(self) == type(other):
         if method == 0:
-            if rself.limits == rother.limits:
-                return factor_sum(Sum(rself.function + rother.function, *rself.limits))
+            if self.limits == other.limits:
+                return Sum(self.function + other.function, *self.limits)
         elif method == 1:
-            if simplify(rself.function - rother.function) == 0:
-                if len(rself.limits) == len(rother.limits) == 1:
-                    i = rself.limits[0][0]
-                    x1 = rself.limits[0][1]
-                    y1 = rself.limits[0][2]
-                    j = rother.limits[0][0]
-                    x2 = rother.limits[0][1]
-                    y2 = rother.limits[0][2]
+            if simplify(self.function - other.function) == 0:
+                if len(self.limits) == len(other.limits) == 1:
+                    i = self.limits[0][0]
+                    x1 = self.limits[0][1]
+                    y1 = self.limits[0][2]
+                    j = other.limits[0][0]
+                    x2 = other.limits[0][1]
+                    y2 = other.limits[0][2]
 
                     if i == j:
                         if x2 == y1 + 1:
-                            return factor_sum(Sum(rself.function, (i, x1, y2)))
+                            return Sum(self.function, (i, x1, y2))
                         elif x1 == y2 + 1:
-                            return factor_sum(Sum(rself.function, (i, x2, y1)))
+                            return Sum(self.function, (i, x2, y1))
 
     return Add(self, other)
 
