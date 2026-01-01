@@ -230,51 +230,39 @@ def intersection_sets(self, other): # noqa:F811
         return None
     base_set = self.base_sets[0]
 
-    # Intersection between ImageSets with Integers as base set
-    # For {f(n) : n in Integers} & {g(m) : m in Integers} we solve the
-    # diophantine equations f(n)=g(m).
-    # If the solutions for n are {h(t) : t in Integers} then we return
-    # {f(h(t)) : t in integers}.
-    # If the solutions for n are {n_1, n_2, ..., n_k} then we return
-    # {f(n_i) : 1 <= i <= k}.
     if base_set is S.Integers:
-        gm = None
+        g = None
         if isinstance(other, ImageSet) and other.base_sets == (S.Integers,):
-            gm = other.lamda.expr
-            var = other.lamda.variables[0]
-            # Symbol of second ImageSet lambda must be distinct from first
-            m = Dummy('m')
-            gm = gm.subs(var, m)
+            g = other.lamda.expr
+            m = other.lamda.variables[0]
         elif other is S.Integers:
-            m = gm = Dummy('m')
-        if gm is not None:
-            fn = self.lamda.expr
+            m = g = Dummy('x')
+        if g is not None:
+            f = self.lamda.expr
             n = self.lamda.variables[0]
-            try:
-                solns = list(diophantine(fn - gm, syms=(n, m), permute=True))
-            except (TypeError, NotImplementedError):
-                # TypeError if equation not polynomial with rational coeff.
-                # NotImplementedError if correct format but no solver.
+            # Diophantine sorts the solutions according to the alphabetic
+            # order of the variable names, since the result should not depend
+            # on the variable name, they are replaced by the dummy variables
+            # below
+            a, b = Dummy('a'), Dummy('b')
+            fa, ga = f.subs(n, a), g.subs(m, b)
+            solns = list(diophantine(fa - ga))
+            if not solns:
+                return EmptySet()
+
+            if len(solns) != 1:
                 return
-            # 3 cases are possible for solns:
-            # - empty set,
-            # - one or more parametric (infinite) solutions,
-            # - a finite number of (non-parametric) solution couples.
-            # Among those, there is one type of solution set that is
-            # not helpful here: multiple parametric solutions.
-            if len(solns) == 0:
-                return EmptySet
-            elif any(not isinstance(s, int) and s.free_symbols
-                     for tupl in solns for s in tupl):
-                if len(solns) == 1:
-                    soln, solm = solns[0]
-                    (t,) = soln.free_symbols
-                    expr = fn.subs(n, soln.subs(t, n)).expand()
-                    return imageset(Lambda(n, expr), S.Integers)
-                else:
-                    return
-            else:
-                return FiniteSet(*(fn.subs(n, s[0]) for s in solns))
+            nsol = solns[0][0]  # since 'a' < 'b', nsol is first
+            t = nsol.free_symbols.pop()  # diophantine supplied symbol
+            nsol = nsol.subs(t, n)
+            if nsol != n:
+                # if nsol == n and we know were are working with
+                # a base_set of Integers then this was an unevaluated
+                # ImageSet representation of Integers, otherwise
+                # it is a new ImageSet intersection with a subset
+                # of integers
+                nsol = f.subs(n, nsol)
+            return imageset(Lambda(n, nsol), S.Integers)
 
     if other == S.Reals:
         from sympy.solvers.solveset import solveset_real
