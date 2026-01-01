@@ -788,7 +788,7 @@ class cos(TrigonometricFunction):
                 return r.q
 
             if None == factors:
-                a = [n//x**y for x, y in factorint(r.q).items()]
+                a = [n//x**y for x, y in factorint(r.q).iteritems()]
             else:
                 a = [n//x for x in factors]
             if len(a) == 1:
