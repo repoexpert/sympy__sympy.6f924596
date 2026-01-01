@@ -381,7 +381,7 @@ class KanesMethod:
         MM = zero_uaux(msubs(MM, q_ddot_u_map))
         nonMM = msubs(msubs(nonMM, q_ddot_u_map),
                 udot_zero, uauxdot_zero, uaux_zero)
-        fr_star = -(MM * msubs(Matrix(self._udot), uauxdot_zero) + nonMM)
+        fr_star = (MM * msubs(Matrix(self._udot), uauxdot_zero) + nonMM)
 
         # If there are dependent speeds, we need to find fr_star_tilde
         if self._udep:
@@ -397,7 +397,7 @@ class KanesMethod:
         self._bodylist = bl
         self._frstar = fr_star
         self._k_d = MM
-        self._f_d = -msubs(self._fr + self._frstar, udot_zero)
+        self._f_d = msubs(self._fr + self._frstar, udot_zero)
         return fr_star
 
     def to_linearizer(self):
@@ -531,8 +531,8 @@ class KanesMethod:
             to a system with no constraints.
         """
         if not self._k_kqdot:
-            raise AttributeError('Create an instance of KanesMethod with '
-                    'kinematic differential equations to use this method.')
+            raise ValueError(
+                'Supply kinematic differential equations, please.')
         fr = self._form_fr(loads)
         frstar = self._form_frstar(bodies)
         if self._uaux:
@@ -544,7 +544,6 @@ class KanesMethod:
                         u_auxiliary=self._uaux, u_dependent=self._udep,
                         velocity_constraints=(self._k_nh * self.u +
                         self._f_nh))
-            km._qdot_u_map = self._qdot_u_map
             self._km = km
             fraux = km._form_fr(loads)
             frstaraux = km._form_frstar(bodies)
@@ -587,11 +586,12 @@ class KanesMethod:
         return rhs
 
     def kindiffdict(self):
-        """Returns a dictionary mapping q' to u."""
-        if not self._qdot_u_map:
-            raise AttributeError('Create an instance of KanesMethod with '
-                    'kinematic differential equations to use this method.')
-        return self._qdot_u_map
+        """Returns the qdot's in a dictionary. """
+        if self._k_kqdot is None:
+            raise ValueError('Kin. diff. eqs need to be supplied first.')
+        sub_dict = solve_linear_system_LU(Matrix([self._k_kqdot.T,
+            -(self._k_ku * Matrix(self._u) + self._f_k).T]).T, self._qdot)
+        return sub_dict
 
     @property
     def auxiliary_eqs(self):
