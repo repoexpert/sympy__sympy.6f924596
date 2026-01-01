@@ -1695,7 +1695,7 @@ def multiset_partitions(multiset, m=None):
                     yield [[multiset[j] for j in i] for i in rv]
 
 
-def partitions(n, m=None, k=None, size=False):
+def partitions(n, m=None, k=None):
     """Generate all partitions of positive integer, n.
 
     Parameters
@@ -1705,9 +1705,6 @@ def partitions(n, m=None, k=None, size=False):
         limits number of parts in partition (mnemonic: m, maximum parts)
     k : integer (default gives partitions number from 1 through n)
         limits the numbers that are kept in the partition (mnemonic: k, keys)
-    size : bool (default False, only partition is returned)
-        when ``True`` then (M, P) is returned where M is the sum of the
-        multiplicities and P is the generated partition.
 
     Each partition is represented as a dictionary, mapping an integer
     to the number of copies of that integer in the partition.  For example,
@@ -1746,41 +1743,21 @@ def partitions(n, m=None, k=None, size=False):
     .. [1] modified from Tim Peter's version to allow for k and m values:
            http://code.activestate.com/recipes/218332-generator-for-integer-partitions/
 
-    See Also
-    ========
-
-    sympy.combinatorics.partitions.Partition
-    sympy.combinatorics.partitions.IntegerPartition
-
     """
-    if (n <= 0 or
-        m is not None and m < 1 or
-        k is not None and k < 1 or
-        m and k and m*k < n):
-        # the empty set is the only way to handle these inputs
-        # and returning {} to represent it is consistent with
-        # the counting convention, e.g. nT(0) == 1.
-        if size:
-            yield 0, {}
-        else:
-            yield {}
-        return
+    from sympy.ntheory.residue_ntheory import int_tested
 
-    if m is None:
-        m = n
-    else:
-        m = min(m, n)
-
-    if n == 0:
-        if size:
-            yield 1, {0: 1}
-        else:
-            yield {0: 1}
-        return
-
+    if n < 0:
+        raise ValueError("n must be >= 0")
+    if m == 0:
+        raise ValueError("m must be > 0")
+    m = min(m or n, n)
+    if m < 1:
+        raise ValueError("maximum numbers in partition, m, must be > 0")
     k = min(k or n, n)
+    if m*k < n:
+        return
 
-    n, m, k = as_int(n), as_int(m), as_int(k)
+    n, m, k = int_tested(n, m, k)
     q, r = divmod(n, k)
     ms = {k: q}
     keys = [k]  # ms.keys(), from largest to smallest
@@ -1788,10 +1765,7 @@ def partitions(n, m=None, k=None, size=False):
         ms[r] = 1
         keys.append(r)
     room = m - q - bool(r)
-    if size:
-        yield sum(ms.values()), ms.copy()
-    else:
-        yield ms.copy()
+    yield ms.copy()
 
     while keys != [1]:
         # Reuse any 1's.
@@ -1828,10 +1802,7 @@ def partitions(n, m=None, k=None, size=False):
                 keys.append(r)
             break
         room -= need
-        if size:
-            yield sum(ms.values()), ms.copy()
-        else:
-            yield ms.copy()
+        yield ms.copy()
 
 
 def ordered_partitions(n, m=None, sort=True):
