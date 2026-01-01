@@ -628,7 +628,7 @@ class Mul(Expr, AssocOp):
 
         # we are done
         if (global_parameters.distribute and not nc_part and len(c_part) == 2 and
-                c_part[0].is_Number and c_part[0].is_finite and c_part[1].is_Add):
+                c_part[0].is_Number and c_part[1].is_Add):
             # 2*(1+a) -> 2 + 2 * a
             coeff = c_part[0]
             c_part = [Add(*[coeff*f for f in c_part[1].args])]
