@@ -304,8 +304,8 @@ class Order(Expr):
         if order_symbols is None:
             order_symbols = self.args[1:]
         else:
-            if (not all(o[1] == order_symbols[0][1] for o in order_symbols) and
-                    not all(p == self.point[0] for p in self.point)):  # pragma: no cover
+            if not all(o[1] == order_symbols[0][1] for o in order_symbols) and \
+               not all(p == self.point[0] for p in self.point):
                 raise NotImplementedError('Order at points other than 0 '
                     'or oo not supported, got %s as a point.' % self.point)
             if order_symbols and order_symbols[0][1] != self.point[0]:
@@ -339,9 +339,12 @@ class Order(Expr):
             return False
         point = self.point[0] if self.point else S.Zero
         if expr.is_Order:
-            if (any(p != point for p in expr.point) or
-                   any(p != point for p in self.point)):
-                return None
+            if not all(p == expr.point[0] for p in expr.point) and \
+               not all(p == self.point[0] for p in self.point):
+                raise NotImplementedError('Order at points other than 0 '
+                    'or oo not supported, got %s as a point.' % point)
+            else:
+                point = self.point[0]
             if expr.expr == self.expr:
                 # O(1) + O(1), O(1) + O(1, x), etc.
                 return all([x in self.args[1:] for x in expr.args[1:]])
@@ -376,8 +379,7 @@ class Order(Expr):
             ratio = self.expr/expr.expr
             ratio = powsimp(ratio, deep=True, combine='exp')
             for s in common_symbols:
-                from sympy.series.limits import Limit
-                l = Limit(ratio, s, point).doit(heuristics=False)
+                l = ratio.limit(s, point)
                 if not isinstance(l, Limit):
                     l = l != 0
                 else:
