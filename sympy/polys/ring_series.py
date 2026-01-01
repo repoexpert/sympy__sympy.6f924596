@@ -317,15 +317,7 @@ def rs_pow(p1, n, x, prec):
     """
     R = p1.ring
     if isinstance(n, Rational):
-        np = int(n.p)
-        nq = int(n.q)
-        if nq != 1:
-            res = rs_nth_root(p1, nq, x, prec)
-            if np != 1:
-                res = rs_pow(res, np, x, prec)
-        else:
-            res = rs_pow(p1, np, x, prec)
-        return res
+        raise NotImplementedError('to be implemented')
 
     n = as_int(n)
     if n == 0:
@@ -540,8 +532,6 @@ def rs_series_inversion(p, x, prec):
     x**3 - x**2 + x - 1 + x**(-1)
     """
     R = p.ring
-    if p == R.zero:
-        raise ZeroDivisionError
     zm = R.zero_monom
     index = R.gens.index(x)
     m = min(p, key=lambda k: k[index])[index]
@@ -990,10 +980,12 @@ def rs_nth_root(p, n, x, prec):
                 raise DomainError("The given series can't be expanded in "
                     "this domain.")
         res = rs_nth_root(p/c, n, x, prec)*const
-    else:
-        res = _nth_root1(p, n, x, prec)
+        return res
+
+    res = _nth_root1(p, n, x, prec)
     if m:
-        m = QQ(m, n)
+        if m != int(m):
+            m = QQ(m, n)
         res = mul_xin(res, index, m)
     return res
 
@@ -1020,9 +1012,9 @@ def rs_log(p, x, prec):
     """
     if rs_is_puiseux(p, x):
         return rs_puiseux(rs_log, p, x, prec)
-    R = p.ring
     if p == 1:
-        return R.zero
+        return 0
+    R = p.ring
     c = _get_constant_term(p, x)
     if c:
         const = 0
