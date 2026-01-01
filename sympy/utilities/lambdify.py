@@ -1134,7 +1134,8 @@ class _EvaluatorPrinter:
             argstrs[i] = s
         return argstrs, expr
 
-    def _subexpr(self, expr, dummies_dict):
+    @staticmethod
+    def _subexpr(expr, dummies_dict):
         from sympy.matrices import DeferredVector
         from sympy import sympify
 
@@ -1146,13 +1147,13 @@ class _EvaluatorPrinter:
             if isinstance(expr, DeferredVector):
                 pass
             elif isinstance(expr, dict):
-                k = [self._subexpr(sympify(a), dummies_dict) for a in expr.keys()]
-                v = [self._subexpr(sympify(a), dummies_dict) for a in expr.values()]
+                k = [sub_expr(sympify(a), dummies_dict) for a in expr.keys()]
+                v = [sub_expr(sympify(a), dummies_dict) for a in expr.values()]
                 expr = dict(zip(k, v))
             elif isinstance(expr, tuple):
-                expr = tuple(self._subexpr(sympify(a), dummies_dict) for a in expr)
+                expr = tuple(sub_expr(sympify(a), dummies_dict) for a in expr)
             elif isinstance(expr, list):
-                expr = [self._subexpr(sympify(a), dummies_dict) for a in expr]
+                expr = [sub_expr(sympify(a), dummies_dict) for a in expr]
         return expr
 
     def _print_funcargwrapping(self, args):
