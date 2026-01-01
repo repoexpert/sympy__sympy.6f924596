@@ -747,8 +747,7 @@ def cse(exprs, symbols=None, optimizations=None, postprocess=None,
     for i, (sym, subtree) in enumerate(replacements):
         subtree = postprocess_for_cse(subtree, optimizations)
         replacements[i] = (sym, subtree)
-    reduced_exprs = [postprocess_for_cse(e, optimizations)
-                     for e in reduced_exprs]
+    reduced_exprs = [postprocess_for_cse(e, optimizations) for e in reduced_exprs]
 
     # Get the matrices back
     for i, e in enumerate(exprs):

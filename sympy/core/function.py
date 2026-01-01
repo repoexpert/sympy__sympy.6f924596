@@ -50,7 +50,7 @@ from sympy.core.parameters import global_parameters
 from sympy.core.logic import fuzzy_and, fuzzy_or, fuzzy_not, FuzzyBool
 from sympy.utilities import default_sort_key
 from sympy.utilities.exceptions import SymPyDeprecationWarning
-from sympy.utilities.iterables import has_dups, sift
+from sympy.utilities.iterables import has_dups, sift, uniq
 from sympy.utilities.misc import filldedent
 
 import mpmath
@@ -2185,67 +2185,28 @@ class Subs(Expr):
     (Subs(x, x, 0), Subs(y, y, 0))
     """
     def __new__(cls, expr, variables, point, **assumptions):
-        from sympy import Symbol
-
         if not is_sequence(variables, Tuple):
             variables = [variables]
-        variables = Tuple(*variables)
+        variables = Tuple(*sympify(variables))
 
-        if has_dups(variables):
-            repeated = [str(v) for v, i in Counter(variables).items() if i > 1]
-            __ = ', '.join(repeated)
-            raise ValueError(filldedent('''
-                The following expressions appear more than once: %s
-                ''' % __))
+        if uniq(variables) != variables:
+            repeated = [ v for v in set(variables)
+                         if variables.count(v) > 1 ]
+            raise ValueError('cannot substitute expressions %s more than '
+                             'once.' % repeated)
 
-        point = Tuple(*(point if is_sequence(point, Tuple) else [point]))
+        point = Tuple(*sympify(point if is_sequence(point, Tuple) else [point]))
 
         if len(point) != len(variables):
             raise ValueError('Number of point values must be the same as '
                              'the number of variables.')
 
-        if not point:
-            return sympify(expr)
+        # it's necessary to use dummy variables internally
+        new_variables = Tuple(*[ arg.as_dummy() if arg.is_Symbol else
+            Dummy(str(arg)) for arg in variables ])
+        expr = sympify(expr).subs(tuple(zip(variables, new_variables)))
 
-        # denest
-        if isinstance(expr, Subs):
-            variables = expr.variables + variables
-            point = expr.point + point
-            expr = expr.expr
-        else:
-            expr = sympify(expr)
-
-        # use symbols with names equal to the point value (with prepended _)
-        # to give a variable-independent expression
-        pre = "_"
-        pts = sorted(set(point), key=default_sort_key)
-        from sympy.printing import StrPrinter
-        class CustomStrPrinter(StrPrinter):
-            def _print_Dummy(self, expr):
-                return str(expr) + str(expr.dummy_index)
-        def mystr(expr, **settings):
-            p = CustomStrPrinter(settings)
-            return p.doprint(expr)
-        while 1:
-            s_pts = {p: Symbol(pre + mystr(p)) for p in pts}
-            reps = [(v, s_pts[p])
-                for v, p in zip(variables, point)]
-            # if any underscore-prepended symbol is already a free symbol
-            # and is a variable with a different point value, then there
-            # is a clash, e.g. _0 clashes in Subs(_0 + _1, (_0, _1), (1, 0))
-            # because the new symbol that would be created is _1 but _1
-            # is already mapped to 0 so __0 and __1 are used for the new
-            # symbols
-            if any(r in expr.free_symbols and
-                   r in variables and
-                   Symbol(pre + mystr(point[variables.index(r)])) != r
-                   for _, r in reps):
-                pre += "_"
-                continue
-            break
-
-        obj = Expr.__new__(cls, expr, Tuple(*variables), point)
-        obj._expr = expr.xreplace(dict(reps))
+        obj = Expr.__new__(cls, expr, new_variables, point)
         return obj
 
     def _eval_is_commutative(self):
@@ -2344,42 +2305,39 @@ class Subs(Expr):
     def __eq__(self, other):
         if not isinstance(other, Subs):
             return False
-        return self._hashable_content() == other._hashable_content()
+
+        # given
+        #   a = Subs(x + z, (x, z), (0, 0))
+        #   b = Subs(x, (x,) (0,))
+        #   c = Subs(x + y, (x, y, z), (0, 0, 0))
+        #   d = Subs(x + 2*z, (x, y, z), (0, 0, 0))
+        # the following only allows a == c since the expressions must have
+        # the same number of free symbols, and when dummies are substituted
+        # for the point args in the expr, they must yield the same expression
+        if len(self.expr.free_symbols) != len(other.expr.free_symbols):
+            return False
+
+        # replace points with dummies, each unique pt getting its own dummy
+        pts = set(self.point.args + other.point.args)
+        d = dict([(p, Dummy()) for p in pts])
+        eq = lambda e: \
+            e.expr.xreplace(dict(zip(e.variables, [d[p] for p in e.point])))
+        return eq(self) == eq(other)
 
     def __ne__(self, other):
         return not(self == other)
 
     def __hash__(self):
-        return super().__hash__()
+        return super(Subs, self).__hash__()
 
     def _hashable_content(self):
-        return (self._expr.xreplace(self.canonical_variables),
-            ) + tuple(ordered([(v, p) for v, p in
-            zip(self.variables, self.point) if not self.expr.has(v)]))
+        return tuple(sorted(self.point)) + tuple(sorted(self.free_symbols))
 
     def _eval_subs(self, old, new):
-        # Subs doit will do the variables in order; the semantics
-        # of subs for Subs is have the following invariant for
-        # Subs object foo:
-        #    foo.doit().subs(reps) == foo.subs(reps).doit()
-        pt = list(self.point)
-        if old in self.variables:
-            if _atomic(new) == {new} and not any(
-                    i.has(new) for i in self.args):
-                # the substitution is neutral
-                return self.xreplace({old: new})
-            # any occurrence of old before this point will get
-            # handled by replacements from here on
-            i = self.variables.index(old)
-            for j in range(i, len(self.variables)):
-                pt[j] = pt[j]._subs(old, new)
-            return self.func(self.expr, self.variables, pt)
-        v = [i._subs(old, new) for i in self.variables]
-        if v != list(self.variables):
-            return self.func(self.expr, self.variables + (old,), pt + [new])
-        expr = self.expr._subs(old, new)
-        pt = [i._subs(old, new) for i in self.point]
-        return self.func(expr, v, pt)
+        if self == old:
+            return new
+        return Subs(self.expr.subs(old, new), self.variables,
+                    self.point.subs(old, new))
 
     def _eval_derivative(self, s):
         # Apply the chain rule of the derivative on the substitution variables:
