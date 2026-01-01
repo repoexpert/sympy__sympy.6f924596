@@ -477,18 +477,20 @@ def calculate_series(e, x, logx=None):
 
     This is a place that fails most often, so it is in its own function.
     """
-    from sympy.polys import cancel
+    from sympy.core.exprtools import factor_terms
 
-    for t in e.lseries(x, logx=logx):
-        t = cancel(t)
+    n = 1
+    while 1:
+        series = e.nseries(x, n=n, logx=logx)
+        if not series.has(Order):
+            # The series expansion is locally exact.
+            return series
 
-        if t.has(exp) and t.has(log):
-            t = powdenest(t)
-
-        if t.simplify():
-            break
-
-    return t
+        series = series.removeO()
+        series = factor_terms(series, fraction=True)
+        if series:
+            return series
+        n *= 2
 
 
 @debug
@@ -520,9 +522,10 @@ def mrv_leadterm(e, x):
     # For limits of complex functions, the algorithm would have to be
     # improved, or just find limits of Re and Im components separately.
     #
-    w = Dummy("w", real=True, positive=True)
+    w = Dummy("w", real=True, positive=True, bounded=True)
     f, logw = rewrite(exps, Omega, x, w)
     series = calculate_series(f, w, logx=logw)
+    series = series.subs(log(w), logw)  # this should not be necessary
     return series.leadterm(w)
 
 

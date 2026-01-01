@@ -1801,9 +1801,9 @@ class Derivative(Expr):
         # everything was ok
         return _derivative_dispatch(*newargs)
 
-    def _eval_lseries(self, x, logx, cdir=0):
+    def _eval_lseries(self, x):
         dx = self.variables
-        for term in self.expr.lseries(x, logx=logx, cdir=cdir):
+        for term in self.expr.lseries(x):
             yield self.func(term, *dx)
 
     def _eval_nseries(self, x, n, logx, cdir=0):

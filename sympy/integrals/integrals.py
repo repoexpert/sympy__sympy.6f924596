@@ -861,6 +861,7 @@ class Integral(AddWithLimits):
              antiderivative by hand, for example by looking for a
              substitution or applying integration by parts. This algorithm
              does not handle as many integrands but can return results in a
+
              more familiar form.
 
            - Sometimes this algorithm can evaluate parts of an integral; in
@@ -1138,14 +1139,14 @@ class Integral(AddWithLimits):
 
         return Add(*parts)
 
-    def _eval_lseries(self, x, logx, cdir=0):
+    def _eval_lseries(self, x):
         expr = self.as_dummy()
         symb = x
         for l in expr.limits:
             if x in l[1:]:
                 symb = l[0]
                 break
-        for term in expr.function.lseries(symb, logx):
+        for term in expr.function.lseries(symb):
             yield integrate(term, *expr.limits)
 
     def _eval_nseries(self, x, n, logx, cdir=0):

@@ -2805,7 +2805,7 @@ class Expr(Basic, EvalfMixin):
     ##################### SERIES, LEADING TERM, LIMIT, ORDER METHODS ##################
     ###################################################################################
 
-    def series(self, x=None, x0=0, n=6, dir="+", logx=None, cdir=0):
+    def series(self, x=None, x0=0, n=6, dir="+"):
         """
         Series expansion of "self" around ``x = x0`` yielding either terms of
         the series one by one (the lazy series given when n=None), else
@@ -2947,7 +2947,7 @@ class Expr(Basic, EvalfMixin):
                 rep = x + x0
                 rep2 = x
                 rep2b = -x0
-            s = self.subs(x, rep).series(x, x0=0, n=n, dir='+', logx=logx, cdir=cdir)
+            s = self.subs(x, rep).series(x, x0=0, n=n, dir='+')
             if n is None:  # lseries...
                 return (si.subs(x, rep2 + rep2b) for si in s)
             return s.subs(x, rep2 + rep2b)
@@ -2957,14 +2957,14 @@ class Expr(Basic, EvalfMixin):
         if x.is_positive is x.is_negative is None or x.is_Symbol is not True:
             # replace x with an x that has a positive assumption
             xpos = Dummy('x', positive=True, finite=True)
-            rv = self.subs(x, xpos).series(xpos, x0, n, dir, logx=logx, cdir=cdir)
+            rv = self.subs(x, xpos).series(xpos, x0, n, dir)
             if n is None:
                 return (s.subs(xpos, x) for s in rv)
             else:
                 return rv.subs(xpos, x)
 
         if n is not None:  # nseries handling
-            s1 = self._eval_nseries(x, n=n, logx=logx, cdir=cdir)
+            s1 = self._eval_nseries(x, n=n, logx=None)
             o = s1.getO() or S.Zero
             if o:
                 # make sure the requested order is returned
@@ -2982,23 +2982,23 @@ class Expr(Basic, EvalfMixin):
                     # is different than the original order and then predict how
                     # many additional terms are needed
                     for more in range(1, 9):
-                        s1 = self._eval_nseries(x, n=n + more, logx=logx, cdir=cdir)
+                        s1 = self._eval_nseries(x, n=n + more, logx=None)
                         newn = s1.getn()
                         if newn != ngot:
-                            ndo = n + ceiling((n - ngot)*more/(newn - ngot))
-                            s1 = self._eval_nseries(x, n=ndo, logx=logx, cdir=cdir)
+                            ndo = n + (n - ngot)*more/(newn - ngot)
+                            s1 = self._eval_nseries(x, n=ndo, logx=None)
                             while s1.getn() < n:
-                                s1 = self._eval_nseries(x, n=ndo, logx=logx, cdir=cdir)
+                                s1 = self._eval_nseries(x, n=ndo, logx=None)
                                 ndo += 1
                             break
                     else:
                         raise ValueError('Could not calculate %s terms for %s'
                                          % (str(n), self))
-                    s1 += Order(x**n, x)
+                    s1 += Order(x**n)
                 o = s1.getO()
                 s1 = s1.removeO()
             else:
-                o = Order(x**n, x)
+                o = Order(x**n)
                 s1done = s1.doit()
                 if (s1done + o).removeO() == s1done:
                     o = S.Zero
@@ -3019,7 +3019,7 @@ class Expr(Basic, EvalfMixin):
                     # by increasing order until all the
                     # terms have been returned
                     yielded = 0
-                    o = Order(si, x)*x
+                    o = Order(si)*x
                     ndid = 0
                     ndo = len(si.args)
                     while 1:
@@ -3036,7 +3036,7 @@ class Expr(Basic, EvalfMixin):
                             break
                         yielded += do
 
-            return yield_lseries(self.removeO()._eval_lseries(x, logx=logx, cdir=cdir))
+            return yield_lseries(self.removeO()._eval_lseries(x))
 
     def aseries(self, x=None, n=6, bound=0, hir=False):
         """Asymptotic Series expansion of self.
@@ -3196,7 +3196,7 @@ class Expr(Basic, EvalfMixin):
         _x = Dummy('x')
         return self.subs(x, _x).diff(_x, n).subs(_x, x).subs(x, 0) * x**n / factorial(n)
 
-    def lseries(self, x=None, x0=0, dir='+', logx=None, cdir=0):
+    def lseries(self, x=None, x0=0, dir='+'):
         """
         Wrapper for series yielding an iterator of the terms of the series.
 
@@ -3214,20 +3214,20 @@ class Expr(Basic, EvalfMixin):
 
         See also nseries().
         """
-        return self.series(x, x0, n=None, dir=dir, logx=logx, cdir=cdir)
+        return self.series(x, x0, n=None, dir=dir)
 
-    def _eval_lseries(self, x, logx=None, cdir=0):
+    def _eval_lseries(self, x):
         # default implementation of lseries is using nseries(), and adaptively
         # increasing the "n". As you can see, it is not very efficient, because
         # we are calculating the series over and over again. Subclasses should
         # override this method and implement much more efficient yielding of
         # terms.
         n = 0
-        series = self._eval_nseries(x, n=n, logx=logx, cdir=cdir)
+        series = self._eval_nseries(x, n=n, logx=None)
 
         while series.is_Order:
             n += 1
-            series = self._eval_nseries(x, n=n, logx=logx, cdir=cdir)
+            series = self._eval_nseries(x, n=n, logx=None)
 
         e = series.removeO()
         yield e
@@ -3237,7 +3237,7 @@ class Expr(Basic, EvalfMixin):
         while 1:
             while 1:
                 n += 1
-                series = self._eval_nseries(x, n=n, logx=logx, cdir=cdir).removeO()
+                series = self._eval_nseries(x, n=n, logx=None).removeO()
                 if e != series:
                     break
                 if (series - self).cancel() is S.Zero:
@@ -3340,22 +3340,18 @@ class Expr(Basic, EvalfMixin):
         as_leading_term is only allowed for results of .series()
         This is a wrapper to compute a series first.
         """
-        from sympy import Dummy, log, Piecewise, piecewise_fold
         from sympy.series.gruntz import calculate_series
+        from sympy import cancel
 
-        if self.has(Piecewise):
-            expr = piecewise_fold(self)
-        else:
-            expr = self
         if self.removeO() == 0:
             return self
 
         if logx is None:
             d = Dummy('logx')
-            s = calculate_series(expr, x, d).subs(d, log(x))
+            s = calculate_series(self, x, d).subs(d, log(x))
         else:
-            s = calculate_series(expr, x, logx)
-
+            s = calculate_series(self, x, logx)
+        s = cancel(s)
         return s.as_leading_term(x)
 
     @cacheit
