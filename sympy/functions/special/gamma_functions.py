@@ -242,7 +242,7 @@ class lowergamma(Function):
     This can be shown to be the same as
 
     .. math::
-        \gamma(s, x) = \frac{x^s}{s} {}_1F_1\left({s \atop s+1} \middle| -x\right),
+        \gamma(s, x) = \frac{x^s}{s} {}_1F_1\left.\left({s \atop s+1} \right| -x\right),
 
     where ${}_1F_1$ is the (confluent) hypergeometric function.
 
@@ -422,7 +422,7 @@ class uppergamma(Function):
     :class:`lowergamma`. This can be shown to be the same as
 
     .. math::
-        \Gamma(s, x) = \Gamma(s) - \frac{x^s}{s} {}_1F_1\left({s \atop s+1} \middle| -x\right),
+        \Gamma(s, x) = \Gamma(s) - \frac{x^s}{s} {}_1F_1\left.\left({s \atop s+1} \right| -x\right),
 
     where ${}_1F_1$ is the (confluent) hypergeometric function.
 

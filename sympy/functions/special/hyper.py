@@ -79,9 +79,9 @@ class hyper(TupleParametersBase):
     $b_q$. It also has an argument $z$. The series definition is
 
     .. math ::
-        {}_pF_q\left(\begin{matrix} a_1, \cdots, a_p \\ b_1, \cdots, b_q \end{matrix}
-                     \middle| z \right)
-        = \sum_{n=0}^\infty \frac{(a_1)_n \cdots (a_p)_n}{(b_1)_n \cdots (b_q)_n}
+        {}_pF_q\left.\left(\begin{matrix} a_1, \dots, a_p \\ b_1, \dots, b_q \end{matrix}
+                     \right| z \right)
+        = \sum_{n=0}^\infty \frac{(a_1)_n \dots (a_p)_n}{(b_1)_n \dots (b_q)_n}
                             \frac{z^n}{n!},
 
     where $(a)_n = (a)(a+1)\cdots(a+n-1)$ denotes the rising factorial.
@@ -371,9 +371,9 @@ class meijerg(TupleParametersBase):
     parameter vectors):
 
     .. math ::
-        G_{p,q}^{m,n} \left(\begin{matrix}a_1, \cdots, a_n & a_{n+1}, \cdots, a_p \\
-                                        b_1, \cdots, b_m & b_{m+1}, \cdots, b_q
-                          \end{matrix} \middle| z \right).
+        G_{p,q}^{m,n} \left.\left(\begin{matrix}a_1, \dots, a_n & a_{n+1}, \dots, a_p \\
+                                        b_1, \dots, b_m & b_{m+1}, \dots, b_q
+                          \end{matrix} \right| z \right).
 
     However, in SymPy the four parameter vectors are always available
     separately (see examples), so that there is no need to keep track of the
