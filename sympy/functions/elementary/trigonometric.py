@@ -1785,12 +1785,6 @@ class sec(ReciprocalTrigonometricFunction):
     def _eval_rewrite_as_csc(self, arg, **kwargs):
         return csc(pi/2 - arg, evaluate=False)
 
-    def fdiff(self, argindex=1):
-        if argindex == 1:
-            return tan(self.args[0])*sec(self.args[0])
-        else:
-            raise ArgumentIndexError(self, argindex)
-
     def _eval_is_complex(self):
         arg = self.args[0]
 
@@ -1879,12 +1873,6 @@ class csc(ReciprocalTrigonometricFunction):
 
     def _eval_rewrite_as_tan(self, arg, **kwargs):
         return (1/sin(arg).rewrite(tan))
-
-    def fdiff(self, argindex=1):
-        if argindex == 1:
-            return -cot(self.args[0])*csc(self.args[0])
-        else:
-            raise ArgumentIndexError(self, argindex)
 
     def _eval_is_complex(self):
         arg = self.args[0]
