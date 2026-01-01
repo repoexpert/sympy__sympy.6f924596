@@ -309,28 +309,11 @@ class Mul(Expr, AssocOp):
 
                 #  y
                 # 3
-                if o.is_Pow:
-                    if b.is_Number:
-
-                        # get all the factors with numeric base so they can be
-                        # combined below, but don't combine negatives unless
-                        # the exponent is an integer
-                        if e.is_Rational:
-                            if e.is_Integer:
-                                coeff *= Pow(b, e)  # it is an unevaluated power
-                                continue
-                            elif e.is_negative:    # also a sign of an unevaluated power
-                                seq.append(Pow(b, e))
-                                continue
-                            elif b.is_negative:
-                                neg1e += e
-                                b = -b
-                            if b is not S.One:
-                                pnum_rat.setdefault(b, []).append(e)
-                            continue
-                        elif b.is_positive or e.is_integer:
-                            num_exp.append((b, e))
-                            continue
+                if o.is_Pow and b.is_Number:
+                    # get all the factors with numeric base so they can be
+                    # combined below
+                    num_exp.append((b,e))
+                    continue
 
                 c_powers.append((b, e))
 
@@ -370,7 +353,6 @@ class Mul(Expr, AssocOp):
                     else:
                         nc_part.append(o1)
                         nc_part.append(o)
-
         # We do want a combined exponent if it would not be an Add, such as
         #  y    2y     3y
         # x  * x   -> x
