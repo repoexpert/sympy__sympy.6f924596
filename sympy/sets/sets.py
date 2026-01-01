@@ -1065,9 +1065,7 @@ class Interval(Set, EvalfMixin):
 
     @property
     def _boundary(self):
-        finite_points = [p for p in (self.start, self.end)
-                         if abs(p) != S.Infinity]
-        return FiniteSet(*finite_points)
+        return FiniteSet(self.start, self.end)
 
     def _contains(self, other):
         if (not isinstance(other, Expr) or other is S.NaN
