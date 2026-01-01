@@ -166,11 +166,11 @@ class Expectation(Expr):
     >>> Expectation(X + Y)
     Expectation(X + Y)
 
-    To expand the ``Expectation`` into its expression, use ``expand()``:
+    To expand the ``Expectation`` into its expression, use ``doit()``:
 
-    >>> Expectation(X + Y).expand()
+    >>> Expectation(X + Y).doit()
     Expectation(X) + Expectation(Y)
-    >>> Expectation(a*X + Y).expand()
+    >>> Expectation(a*X + Y).doit()
     a*Expectation(X) + Expectation(Y)
     >>> Expectation(a*X + Y)
     Expectation(a*X + Y)
@@ -208,7 +208,7 @@ class Expectation(Expr):
         obj._condition = condition
         return obj
 
-    def expand(self, **hints):
+    def doit(self, **hints):
         expr = self.args[0]
         condition = self._condition
 
@@ -216,14 +216,7 @@ class Expectation(Expr):
             return expr
 
         if isinstance(expr, Add):
-            return Add.fromiter(Expectation(a, condition=condition).expand()
-                    for a in expr.args)
-
-        expand_expr = _expand(expr)
-        if isinstance(expand_expr, Add):
-            return Add.fromiter(Expectation(a, condition=condition).expand()
-                    for a in expand_expr.args)
-
+            return Add(*[Expectation(a, condition=condition).doit() for a in expr.args])
         elif isinstance(expr, Mul):
             rv = []
             nonrv = []
@@ -353,13 +346,13 @@ class Variance(Expr):
     >>> Variance(a*X)
     Variance(a*X)
 
-    To expand the variance in its expression, use ``expand()``:
+    To expand the variance in its expression, use ``doit()``:
 
-    >>> Variance(a*X).expand()
+    >>> Variance(a*X).doit()
     a**2*Variance(X)
     >>> Variance(X + Y)
     Variance(X + Y)
-    >>> Variance(X + Y).expand()
+    >>> Variance(X + Y).doit()
     2*Covariance(X, Y) + Variance(X) + Variance(Y)
 
     """
@@ -377,11 +370,11 @@ class Variance(Expr):
         obj._condition = condition
         return obj
 
-    def expand(self, **hints):
+    def doit(self, **hints):
         arg = self.args[0]
         condition = self._condition
 
-        if not is_random(arg):
+        if not arg.has(RandomSymbol):
             return S.Zero
 
         if isinstance(arg, RandomSymbol):
@@ -389,17 +382,17 @@ class Variance(Expr):
         elif isinstance(arg, Add):
             rv = []
             for a in arg.args:
-                if is_random(a):
+                if a.has(RandomSymbol):
                     rv.append(a)
-            variances = Add(*map(lambda xv: Variance(xv, condition).expand(), rv))
-            map_to_covar = lambda x: 2*Covariance(*x, condition=condition).expand()
+            variances = Add(*map(lambda xv: Variance(xv, condition).doit(), rv))
+            map_to_covar = lambda x: 2*Covariance(*x, condition=condition).doit()
             covariances = Add(*map(map_to_covar, itertools.combinations(rv, 2)))
             return variances + covariances
         elif isinstance(arg, Mul):
             nonrv = []
             rv = []
             for a in arg.args:
-                if is_random(a):
+                if a.has(RandomSymbol):
                     rv.append(a)
                 else:
                     nonrv.append(a**2)
@@ -456,19 +449,19 @@ class Covariance(Expr):
     >>> cexpr.rewrite(Expectation)
     Expectation(X*Y) - Expectation(X)*Expectation(Y)
 
-    In order to expand the argument, use ``expand()``:
+    In order to expand the argument, use ``doit()``:
 
     >>> from sympy.abc import a, b, c, d
     >>> Covariance(a*X + b*Y, c*Z + d*W)
     Covariance(a*X + b*Y, c*Z + d*W)
-    >>> Covariance(a*X + b*Y, c*Z + d*W).expand()
+    >>> Covariance(a*X + b*Y, c*Z + d*W).doit()
     a*c*Covariance(X, Z) + a*d*Covariance(W, X) + b*c*Covariance(Y, Z) + b*d*Covariance(W, Y)
 
     This class is aware of some properties of the covariance:
 
-    >>> Covariance(X, X).expand()
+    >>> Covariance(X, X).doit()
     Variance(X)
-    >>> Covariance(a*X, b*Y).expand()
+    >>> Covariance(a*X, b*Y).doit()
     a*b*Covariance(X, Y)
     """
 
@@ -491,17 +484,17 @@ class Covariance(Expr):
         obj._condition = condition
         return obj
 
-    def expand(self, **hints):
+    def doit(self, **hints):
         arg1 = self.args[0]
         arg2 = self.args[1]
         condition = self._condition
 
         if arg1 == arg2:
-            return Variance(arg1, condition).expand()
+            return Variance(arg1, condition).doit()
 
-        if not is_random(arg1):
+        if not arg1.has(RandomSymbol):
             return S.Zero
-        if not is_random(arg2):
+        if not arg2.has(RandomSymbol):
             return S.Zero
 
         arg1, arg2 = sorted([arg1, arg2], key=default_sort_key)
