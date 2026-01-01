@@ -559,7 +559,7 @@ class LatexPrinter(Printer):
         else:
             tex = ""
 
-        numer, denom = fraction(expr, exact=True)
+        numer, denom = fraction(expr)
 
         if denom is S.One and Pow(1, -1, evaluate=False) not in expr.args:
             # use the original expression here, since fraction() may have
