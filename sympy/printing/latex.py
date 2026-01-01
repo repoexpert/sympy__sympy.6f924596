@@ -92,7 +92,7 @@ modifier_dict = {
     'breve': lambda s: r'\breve{'+s+r'}',
     'acute': lambda s: r'\acute{'+s+r'}',
     'grave': lambda s: r'\grave{'+s+r'}',
-    'tilde': lambda s: r'\tilde{'+s+r'}',
+    'tilde': lambda s: r'\tilde{"'+s+r'}',
     'hat': lambda s: r'\hat{'+s+r'}',
     'bar': lambda s: r'\bar{'+s+r'}',
     'vec': lambda s: r'\vec{'+s+r'}',
@@ -235,20 +235,6 @@ class LatexPrinter(Printer):
             return self._add_parens(self._print(item))
         else:
             return self._print(item)
-
-    def parenthesize_super(self, s):
-        """
-        Protect superscripts in s
-
-        If the parenthesize_super option is set, protect with parentheses, else
-        wrap in braces.
-        """
-        if "^" in s:
-            if self._settings['parenthesize_super']:
-                return self._add_parens(s)
-            else:
-                return "{{{}}}".format(s)
-        return s
 
     def doprint(self, expr):
         tex = Printer.doprint(self, expr)
@@ -761,9 +747,7 @@ class LatexPrinter(Printer):
             if num == 1:
                 tex += r"%s %s" % (diff_symbol, self._print(x))
             else:
-                tex += r"%s %s^{%s}" % (diff_symbol,
-                                        self.parenthesize_super(self._print(x)),
-                                        self._print(num))
+                tex += r"%s %s^{%s}" % (diff_symbol, self._print(x), num)
 
         if dim == 1:
             tex = r"\frac{%s}{%s}" % (diff_symbol, tex)
@@ -1048,7 +1032,7 @@ class LatexPrinter(Printer):
         if isinstance(e.args[0], Implies):
             return self._print_Implies(e.args[0], r"\not\Rightarrow")
         if (e.args[0].is_Boolean):
-            return r"\neg \left(%s\right)" % self._print(e.args[0])
+            return r"\neg (%s)" % self._print(e.args[0])
         else:
             return r"\neg %s" % self._print(e.args[0])
 
