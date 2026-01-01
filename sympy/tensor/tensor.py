@@ -40,14 +40,13 @@ from sympy import Rational, prod, Integer, default_sort_key
 from sympy.combinatorics import Permutation
 from sympy.combinatorics.tensor_can import get_symmetric_group_sgs, \
     bsgs_direct_product, canonicalize, riemann_bsgs
-from sympy.core import Basic, Expr, sympify, Add, Mul, S
+from sympy.core import Basic, sympify, Add, S
 from sympy.core.assumptions import ManagedProperties
 from sympy.core.compatibility import SYMPY_INTS
-from sympy.core.containers import Tuple, Dict
+from sympy.core.containers import Tuple
 from sympy.core.decorators import deprecated
 from sympy.core.symbol import Symbol, symbols
-from sympy.core.sympify import CantSympify, _sympify
-from sympy.core.operations import AssocOp
+from sympy.core.sympify import CantSympify
 from sympy.matrices import eye
 from sympy.utilities.exceptions import SymPyDeprecationWarning
 from sympy.utilities.decorator import memoize_property
@@ -451,8 +450,7 @@ class _TensorDataLazyEvaluator(CantSympify):
                 srch = (tensmul_args[0].components[0],) + signature
                 if srch in self._substitutions_dict_tensmul:
                     return self._substitutions_dict_tensmul[srch]
-            #data_list = [self.data_from_tensor(i) for i in tensmul_args if isinstance(i, TensExpr)]
-            data_list = [self.data_from_tensor(i) if isinstance(i, Tensor) else i.data for i in tensmul_args if isinstance(i, TensExpr)]
+            data_list = [self.data_from_tensor(i) for i in tensmul_args if isinstance(i, TensExpr)]
             coeff = prod([i for i in tensmul_args if not isinstance(i, TensExpr)])
             if all([i is None for i in data_list]):
                 return None
@@ -1869,7 +1867,7 @@ class _TensorMetaclass(ManagedProperties, ABCMeta):
     pass
 
 
-class TensExpr(Expr, metaclass=_TensorMetaclass):
+class TensExpr(Basic, metaclass=_TensorMetaclass):
     """
     Abstract base class for tensor expressions
 
@@ -2004,7 +2002,6 @@ class TensExpr(Expr, metaclass=_TensorMetaclass):
         Returns ndarray components data as a matrix, if components data are
         available and ndarray dimension does not exceed 2.
         """
-        from sympy import Matrix
         deprecate_data()
         if 0 < self.rank <= 2:
             rows = self.data.shape[0]
@@ -2275,7 +2272,7 @@ class TensExpr(Expr, metaclass=_TensorMetaclass):
                     for a in self.args])
 
 
-class TensAdd(TensExpr, AssocOp):
+class TensAdd(TensExpr):
     """
     Sum of tensors
 
@@ -2384,7 +2381,14 @@ class TensAdd(TensExpr, AssocOp):
         if len(args) == 1:  # and isinstance(args[0], TensMul):
             return args[0]
 
-        # Remove zeros:
+        # TODO: do not or do canonicalize by default?
+        # Technically, one may wish to have additions of non-canonicalized
+        # tensors. This feature should be removed in the future.
+        # Unfortunately this would require to rewrite a lot of tests.
+        # canonicalize all TensMul
+        args = [canon_bp(x) for x in args if x]
+
+        # After canonicalization, remove zeros:
         args = [x for x in args if x]
 
         # if there are no more args (i.e. have cancelled out),
@@ -2499,9 +2503,8 @@ class TensAdd(TensExpr, AssocOp):
         Canonicalize using the Butler-Portugal algorithm for canonicalization
         under monoterm symmetries.
         """
-        expr = self.expand()
-        args = [canon_bp(x) for x in expr.args]
-        res = TensAdd(*args).doit()
+        args = [canon_bp(x) for x in self.args]
+        res = TensAdd(*args)
         return res
 
     def equals(self, other):
@@ -2590,7 +2593,7 @@ class TensAdd(TensExpr, AssocOp):
     @property
     def data(self):
         deprecate_data()
-        return _tensor_data_substitution_dict[self.expand()]
+        return _tensor_data_substitution_dict[self]
 
     @data.setter
     def data(self, data):
@@ -2812,9 +2815,8 @@ class Tensor(TensExpr):
     def canon_bp(self):
         if self.is_canon_bp:
             return self
-        expr = self.expand()
-        g, dummies, msym = expr._index_structure.indices_canon_args()
-        v = components_canon_args([expr.component])
+        g, dummies, msym = self._index_structure.indices_canon_args()
+        v = components_canon_args([self.component])
         can = canonicalize(g, dummies, msym, *v)
         if can == 0:
             return S.Zero
@@ -2971,6 +2973,12 @@ class Tensor(TensExpr):
         if self.metric in _tensor_data_substitution_dict:
             del _tensor_data_substitution_dict[self.metric]
 
+    def __mul__(self, other):
+        if isinstance(other, TensAdd):
+            return TensAdd(*[self*arg for arg in other.args])
+        tmul = TensMul(self, other)
+        return tmul
+
     def _print(self):
         indices = [str(ind) for ind in self.indices]
         component = self.component
@@ -3084,7 +3092,7 @@ class Tensor(TensExpr):
             # doit necessary to rename dummy indices accordingly
 
 
-class TensMul(TensExpr, AssocOp):
+class TensMul(TensExpr):
     """
     Product of tensors
 
@@ -3123,33 +3131,41 @@ class TensMul(TensExpr, AssocOp):
     in the ``ipos2`` slot position in the ``icomp2``-th component tensor.
 
     """
-    identity = S.One
-
-    _index_structure = None  # type: _IndexStructure
 
     def __new__(cls, *args, **kw_args):
+        # make sure everything is sympified:
+        args = [sympify(arg) for arg in args]
+
+        # flatten:
+        args = TensMul._flatten(args)
+
         is_canon_bp = kw_args.get('is_canon_bp', False)
-        args = list(map(_sympify, args))
+        args, indices, free, dum = TensMul._tensMul_contract_indices(args)
 
-        # Flatten:
-        args = [i for arg in args for i in (arg.args if isinstance(arg, (TensMul, Mul)) else [arg])]
-
-        args, indices, free, dum = TensMul._tensMul_contract_indices(args, replace_indices=False)
-
-        # Data for indices:
-        index_types = [i.tensor_index_type for i in indices]
+        index_types = []
+        for t in args:
+            if not isinstance(t, TensExpr):
+                continue
+            index_types.extend(t.index_types)
         index_structure = _IndexStructure(free, dum, index_types, indices, canon_bp=is_canon_bp)
 
-        obj = TensExpr.__new__(cls, *args)
-        obj._indices = indices
-        obj._index_types = index_types[:]
+        if any([isinstance(arg, TensAdd) for arg in args]):
+            add_args = TensAdd._tensAdd_flatten(args)
+            return TensAdd(*add_args)
+        coeff = reduce(lambda a, b: a*b, [S.One] + [arg for arg in args if not isinstance(arg, TensExpr)])
+        args = [arg for arg in args if isinstance(arg, TensExpr)]
+        TensMul._rebuild_tensors_list(args, index_structure)
+
+        if coeff != 1:
+            args = [coeff] + args
+        if len(args) == 1:
+            return args[0]
+
+        obj = Basic.__new__(cls, *args)
+        obj._index_types = index_types
         obj._index_structure = index_structure
-        obj._free = index_structure.free[:]
-        obj._dum = index_structure.dum[:]
-        obj._free_indices = {x[0] for x in obj.free}
-        obj._rank = len(obj.free)
         obj._ext_rank = len(obj._index_structure.free) + 2*len(obj._index_structure.dum)
-        obj._coeff = S.One
+        obj._coeff = coeff
         obj._is_canon_bp = is_canon_bp
         return obj
 
@@ -3161,90 +3177,129 @@ class TensMul(TensExpr, AssocOp):
     ext_rank = property(lambda self: self._ext_rank)
 
     @staticmethod
-    def _indices_to_free_dum(args_indices):
-        free2pos1 = {}
-        free2pos2 = {}
-        dummy_data = []
-        indices = []
+    def _tensMul_contract_indices(args):
+        f_ext_rank = 0
+        free = []
+        dum = []
 
-        # Notation for positions (to better understand the code):
-        # `pos1`: position in the `args`.
-        # `pos2`: position in the indices.
+        index_up = lambda u: u if u.is_up else -u
 
-        # Example:
-        # A(i, j)*B(k, m, n)*C(p)
-        # `pos1` of `n` is 1 because it's in `B` (second `args` of TensMul).
-        # `pos2` of `n` is 4 because it's the fifth overall index.
+        indices = list(itertools.chain(*[get_indices(arg) for arg in args]))
 
-        # Counter for the index position wrt the whole expression:
-        pos2 = 0
+        def standardize_matrix_free_indices(arg):
+            type_counter = defaultdict(int)
+            indices = arg.get_indices()
+            arg = arg._set_indices(*indices)
+            return arg
 
-        for pos1, arg_indices in enumerate(args_indices):
+        for arg in args:
+            if not isinstance(arg, TensExpr):
+                continue
 
-            for index_pos, index in enumerate(arg_indices):
-                if not isinstance(index, TensorIndex):
-                    raise TypeError("expected TensorIndex")
-                if -index in free2pos1:
-                    # Dummy index detected:
-                    other_pos1 = free2pos1.pop(-index)
-                    other_pos2 = free2pos2.pop(-index)
-                    if index.is_up:
-                        dummy_data.append((index, pos1, other_pos1, pos2, other_pos2))
-                    else:
-                        dummy_data.append((-index, other_pos1, pos1, other_pos2, pos2))
-                    indices.append(index)
-                elif index in free2pos1:
-                    raise ValueError("Repeated index: %s" % index)
+            arg = standardize_matrix_free_indices(arg)
+
+            free_dict1 = dict([(index_up(i), (pos, i)) for i, pos in free])
+            free_dict2 = dict([(index_up(i), (pos, i)) for i, pos in arg.free])
+
+            mat_dict1 = dict([(i, pos) for i, pos in free])
+            mat_dict2 = dict([(i, pos) for i, pos in arg.free])
+
+            # Get a set containing all indices to contract in upper form:
+            indices_to_contract = set(free_dict1.keys()) & set(free_dict2.keys())
+
+            for name in indices_to_contract:
+                ipos1, ind1 = free_dict1[name]
+                ipos2, ind2 = free_dict2[name]
+                ipos2pf = ipos2 + f_ext_rank
+                if ind1.is_up == ind2.is_up:
+                    raise ValueError('wrong index construction {0}'.format(ind1))
+                # Create a new dummy indices pair:
+                if ind1.is_up:
+                    new_dummy = (ipos1, ipos2pf)
                 else:
-                    free2pos1[index] = pos1
-                    free2pos2[index] = pos2
-                    indices.append(index)
-                pos2 += 1
+                    new_dummy = (ipos2pf, ipos1)
+                dum.append(new_dummy)
 
-        free = [(i, p) for (i, p) in free2pos2.items()]
-        free_names = [i.name for i in free2pos2.keys()]
+            # Matrix indices check:
+            mat_keys1 = set(mat_dict1.keys())
+            mat_keys2 = set(mat_dict2.keys())
 
-        dummy_data.sort(key=lambda x: x[3])
-        return indices, free, free_names, dummy_data
+            mat_types_map1 = defaultdict(set)
+            mat_types_map2 = defaultdict(set)
 
-    @staticmethod
-    def _dummy_data_to_dum(dummy_data):
-        return [(p2a, p2b) for (i, p1a, p1b, p2a, p2b) in dummy_data]
+            for (i, pos) in mat_dict1.items():
+                mat_types_map1[i.tensor_index_type].add(i)
+            for (i, pos) in mat_dict2.items():
+                mat_types_map2[i.tensor_index_type].add(i)
 
-    @staticmethod
-    def _tensMul_contract_indices(args, replace_indices=True):
-        replacements = [{} for _ in args]
+            mat_contraction = mat_keys1 & mat_keys2
+            mat_skip = set([])
+            mat_free = []
 
-        #_index_order = all([_has_index_order(arg) for arg in args])
+            # Contraction of matrix indices is a bit more complicated,
+            # because it is governed by more complicated rules:
+            for mi in mat_contraction:
+                if not mi.is_up:
+                    continue
 
-        args_indices = [get_indices(arg) for arg in args]
-        indices, free, free_names, dummy_data = TensMul._indices_to_free_dum(args_indices)
+                mat_types_map1[mi.tensor_index_type].discard(mi)
+                mat_types_map2[mi.tensor_index_type].discard(mi)
 
-        cdt = defaultdict(int)
+                negmi1 = mat_types_map1[mi.tensor_index_type].pop() if mat_types_map1[mi.tensor_index_type] else None
+                negmi2 = mat_types_map2[mi.tensor_index_type].pop() if mat_types_map2[mi.tensor_index_type] else None
 
-        def dummy_name_gen(tensor_index_type):
-            nd = str(cdt[tensor_index_type])
-            cdt[tensor_index_type] += 1
-            return tensor_index_type.dummy_name + '_' + nd
+                mat_skip.update([mi, negmi1, negmi2])
 
-        if replace_indices:
-            for old_index, pos1cov, pos1contra, pos2cov, pos2contra in dummy_data:
-                index_type = old_index.tensor_index_type
-                while True:
-                    dummy_name = dummy_name_gen(index_type)
-                    if dummy_name not in free_names:
-                        break
-                dummy = TensorIndex(dummy_name, index_type, True)
-                replacements[pos1cov][old_index] = dummy
-                replacements[pos1contra][-old_index] = -dummy
-                indices[pos2cov] = dummy
-                indices[pos2contra] = -dummy
-            args = [
-                arg._replace_indices(repl) if isinstance(arg, TensExpr) else arg
-                for arg, repl in zip(args, replacements)]
+                ipos1 = mat_dict1[mi]
+                ipos2 = mat_dict2[mi]
+                ipos2pf = ipos2 + f_ext_rank
 
-        dum = TensMul._dummy_data_to_dum(dummy_data)
-        return args, indices, free, dum
+                # Case A(m0)*B(m0) ==> A(-D)*B(D):
+                if (negmi1 not in mat_keys1) and (negmi2 not in mat_keys2):
+                    dum.append((ipos2pf, ipos1))
+                # Case A(m0, -m1)*B(m0) ==> A(m0, -D)*B(D):
+                elif (negmi1 in mat_keys1) and (negmi2 not in mat_keys2):
+                    mpos1 = mat_dict1[negmi1]
+                    dum.append((ipos2pf, mpos1))
+                    mat_free.append((mi, ipos1))
+                    indices[ipos1] = mi
+                # Case A(m0)*B(m0, -m1) ==> A(-D)*B(D, m0):
+                elif (negmi1 not in mat_keys1) and (negmi2 in mat_keys2):
+                    mpos2 = mat_dict2[negmi2]
+                    dum.append((ipos2pf, ipos1))
+                    mat_free.append((mi, f_ext_rank + mpos2))
+                    indices[f_ext_rank + mpos2] = mi
+                # Case A(m0, -m1)*B(m0, -m1) ==> A(m0, -D)*B(D, -m1):
+                elif (negmi1 in mat_keys1) and (negmi2 in mat_keys2):
+                    mpos1 = mat_dict1[negmi1]
+                    mpos2 = mat_dict2[negmi2]
+                    dum.append((ipos2pf, mpos1))
+                    mat_free.append((mi, ipos1))
+                    mat_free.append((negmi2, f_ext_rank + mpos2))
+
+            # Update values to the cumulative data structures:
+            free = [(ind, i) for ind, i in free if index_up(ind) not in indices_to_contract
+                        and ind not in mat_skip]
+            free.extend([(ind, i + f_ext_rank) for ind, i in arg.free if index_up(ind) not in indices_to_contract
+                        and ind not in mat_skip])
+            free.extend(mat_free)
+            dum.extend([(i1 + f_ext_rank, i2 + f_ext_rank) for i1, i2 in arg.dum])
+            f_ext_rank += arg.ext_rank
+
+        # rename contracted indices:
+        indices = _IndexStructure._replace_dummy_names(indices, free, dum)
+
+        # Let's replace these names in the args:
+        pos = 0
+        newargs = []
+        for arg in args:
+            if isinstance(arg, TensExpr):
+                newargs.append(arg._set_indices(*indices[pos:pos+arg.ext_rank]))
+                pos += arg.ext_rank
+            else:
+                newargs.append(arg)
+
+        return newargs, indices, free, dum
 
     @staticmethod
     def _get_components_from_args(args):
@@ -3255,8 +3310,6 @@ class TensMul(TensExpr, AssocOp):
         components = []
         for arg in args:
             if not isinstance(arg, TensExpr):
-                continue
-            if isinstance(arg, TensAdd):
                 continue
             components.extend(arg.components)
         return components
@@ -3273,44 +3326,15 @@ class TensMul(TensExpr, AssocOp):
             ind_pos += arg.ext_rank
             args[i] = Tensor(arg.component, indices[prev_pos:ind_pos])
 
-    def doit(self, **kwargs):
-        is_canon_bp = self._is_canon_bp
-        deep = kwargs.get('deep', True)
-        if deep:
-            args = [arg.doit(**kwargs) for arg in self.args]
-        else:
-            args = self.args
-
-        args = [arg for arg in args if arg != self.identity]
-
-        # Extract non-tensor coefficients:
-        coeff = reduce(lambda a, b: a*b, [arg for arg in args if not isinstance(arg, TensExpr)], S.One)
-        args = [arg for arg in args if isinstance(arg, TensExpr)]
-
-        if len(args) == 0:
-            return coeff
-
-        if coeff != self.identity:
-            args = [coeff] + args
-        if coeff == 0:
-            return S.Zero
-
-        if len(args) == 1:
-            return args[0]
-
-        args, indices, free, dum = TensMul._tensMul_contract_indices(args)
-
-        # Data for indices:
-        index_types = [i.tensor_index_type for i in indices]
-        index_structure = _IndexStructure(free, dum, index_types, indices, canon_bp=is_canon_bp)
-
-        obj = self.func(*args)
-        obj._index_types = index_types
-        obj._index_structure = index_structure
-        obj._ext_rank = len(obj._index_structure.free) + 2*len(obj._index_structure.dum)
-        obj._coeff = coeff
-        obj._is_canon_bp = is_canon_bp
-        return obj
+    @staticmethod
+    def _flatten(args):
+        a = []
+        for arg in args:
+            if isinstance(arg, TensMul):
+                a.extend(arg.args)
+            else:
+                a.append(arg)
+        return a
 
     # TODO: this method should be private
     # TODO: should this method be renamed _from_components_free_dum ?
@@ -3572,12 +3596,9 @@ class TensMul(TensExpr, AssocOp):
         """
         if self._is_canon_bp:
             return self
-        expr = self.expand()
-        if isinstance(expr, TensAdd):
-            return expr.canon_bp()
-        if not expr.components:
-            return expr
-        t = expr.sorted_components()
+        if not self.components:
+            return self
+        t = self.sorted_components()
         g, dummies, msym = t._index_structure.indices_canon_args()
         v = components_canon_args(t.components)
         can = canonicalize(g, dummies, msym, *v)
@@ -3633,10 +3654,6 @@ class TensMul(TensExpr, AssocOp):
         >>> t.contract_metric(g).canon_bp()
         p(L_0)*q(-L_0)
         """
-        expr = self.expand()
-        if self != expr:
-            expr = expr.canon_bp()
-            return expr.contract_metric(g)
         pos_map = self._get_indices_to_args_pos()
         args = list(self.args)
 
@@ -4021,7 +4038,6 @@ def riemann_cyclic(t2):
     >>> riemann_cyclic(t)
     0
     """
-    t2 = t2.expand()
     if isinstance(t2, (TensMul, Tensor)):
         args = [t2]
     else:
