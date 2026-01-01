@@ -53,7 +53,7 @@ class Mod(Function):
 
             if q.is_Number:
                 if p.is_Number:
-                    return p%q
+                    return (p % q)
                 if q == 2:
                     if p.is_even:
                         return S.Zero
@@ -74,7 +74,7 @@ class Mod(Function):
             except TypeError:
                 pass
             else:
-                if isinstance(d, int):
+                if type(d) is int:
                     rv = p - d*q
                     if (rv*q < 0) == True:
                         rv += q
@@ -148,17 +148,6 @@ class Mod(Function):
                 prod_mod1 = Mul(*[i.args[0] for i in mod_l])
                 net = prod_mod1*prod_mod
                 return prod_non_mod*cls(net, q)
-
-            if q.is_Integer and q is not S.One:
-                _ = []
-                for i in non_mod_l:
-                    if i.is_Integer and (i % q is not S.Zero):
-                        _.append(i%q)
-                    else:
-                        _.append(i)
-                non_mod_l = _
-
-            p = Mul(*(non_mod_l + mod_l))
 
         # XXX other possibilities?
 
