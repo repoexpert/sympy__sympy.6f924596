@@ -20,8 +20,8 @@ class CartanType_generator(Basic):
             from . import type_a
             return type_a.TypeA(n)
         if letter == "B":
-            from . import type_b
-            return type_b.TypeB(n)
+            import type_B
+            return type_B.CartanType(n)
 
         if letter == "C":
             from . import type_c
