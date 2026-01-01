@@ -312,7 +312,7 @@ class Sieve:
             self.extend_to_no(n.stop)
             # Python 2.7 slices have 0 instead of None for start, so
             # we can't default to 1.
-            start = n.start if n.start is not None else 0
+            start = n.start if n.start is not None else 1
             if start < 1:
                 # sieve[:5] would be empty (starting at -1), let's
                 # just be explicit and raise.
