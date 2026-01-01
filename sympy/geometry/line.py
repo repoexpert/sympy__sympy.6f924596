@@ -805,10 +805,6 @@ class LinearEntity(GeometrySet):
     def perpendicular_segment(self, p):
         """Create a perpendicular line segment from `p` to this line.
 
-        The enpoints of the segment are ``p`` and the closest point in
-        the line containing self. (If self is not a line, the point might
-        not be in self.)
-
         Parameters
         ==========
 
@@ -857,10 +853,8 @@ class LinearEntity(GeometrySet):
         p = Point(p, dim=self.ambient_dimension)
         if p in self:
             return p
-        l = self.perpendicular_line(p)
-        # The intersection should be unique, so unpack the singleton
-        p2, = Intersection(Line(self.p1, self.p2), l)
-
+        pl = self.perpendicular_line(p)
+        p2 = self.intersection(pl)[0]
         return Segment(p, p2)
 
     @property
