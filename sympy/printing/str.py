@@ -20,7 +20,6 @@ class StrPrinter(Printer):
         "order": None,
         "full_prec": "auto",
         "sympy_integers": False,
-        "abbrev": False,
         "perm_cyclic": True,
         "min": None,
         "max": None,
@@ -787,8 +786,6 @@ class StrPrinter(Printer):
         return "Uniform(%s, %s)" % (self._print(expr.a), self._print(expr.b))
 
     def _print_Quantity(self, expr):
-        if self._settings.get("abbrev", False):
-            return "%s" % expr.abbrev
         return "%s" % expr.name
 
     def _print_Quaternion(self, expr):
@@ -876,8 +873,7 @@ def sstr(expr, **settings):
     """Returns the expression as a string.
 
     For large expressions where speed is a concern, use the setting
-    order='none'. If abbrev=True setting is used then units are printed in
-    abbreviated form.
+    order='none'.
 
     Examples
     ========
