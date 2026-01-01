@@ -423,16 +423,8 @@ def refine_MatMul(expr, assumptions):
     I
     """
     newargs = []
-    exprargs = []
-
-    for args in expr.args:
-        if args.is_Matrix:
-            exprargs.append(args)
-        else:
-            newargs.append(args)
-
-    last = exprargs[0]
-    for arg in exprargs[1:]:
+    last = expr.args[0]
+    for arg in expr.args[1:]:
         if arg == last.T and ask(Q.orthogonal(arg), assumptions):
             last = Identity(arg.shape[0])
         elif arg == last.conjugate() and ask(Q.unitary(arg), assumptions):
