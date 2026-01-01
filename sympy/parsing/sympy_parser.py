@@ -713,8 +713,7 @@ def repeated_decimals(tokens, local_dict, global_dict):
             repetend = repetend.replace('_', '')
 
             zeros = '0'*len(post)
-            post, repetends = [w.lstrip('0') for w in [post, repetend]]
-                                        # or else interpreted as octal
+            repetends = repetend.lstrip('0')
 
             a = pre or '0'
             b, c = post or '0', '1' + zeros
