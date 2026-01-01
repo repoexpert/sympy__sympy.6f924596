@@ -365,7 +365,17 @@ class Basic(Printable, metaclass=ManagedProperties):
 
         but faster
         """
-        return not self == other
+
+        if type(self) is not type(other):
+            try:
+                other = _sympify(other)
+            except SympifyError:
+                return True     # sympy != other
+
+            if type(self) is not type(other):
+                return True
+
+        return self._hashable_content() != other._hashable_content()
 
     def dummy_eq(self, other, symbol=None):
         """
