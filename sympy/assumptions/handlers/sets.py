@@ -133,12 +133,11 @@ class AskRationalHandler(CommonHandler):
                 return False
 
 
-    Rational = staticmethod(CommonHandler.AlwaysTrue)
+    Rational, Float = \
+        [staticmethod(CommonHandler.AlwaysTrue)]*2 # Float is finite-precision
 
-    Float = staticmethod(CommonHandler.AlwaysNone)
-
-    ImaginaryUnit, Infinity, NegativeInfinity, Pi, Exp1, GoldenRatio, TribonacciConstant = \
-        [staticmethod(CommonHandler.AlwaysFalse)]*7
+    ImaginaryUnit, Infinity, NegativeInfinity, Pi, Exp1, GoldenRatio = \
+        [staticmethod(CommonHandler.AlwaysFalse)]*6
 
     @staticmethod
     def exp(expr, assumptions):
