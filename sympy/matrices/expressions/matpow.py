@@ -84,10 +84,6 @@ class MatPow(MatrixExpr):
 
         return MatPow(base, exp)
 
-    def _eval_transpose(self):
-        base, exp = self.args
-        return MatPow(base.T, exp)
-
     def _eval_derivative(self, x):
         from sympy import Pow
         return Pow._eval_derivative(self, x)
