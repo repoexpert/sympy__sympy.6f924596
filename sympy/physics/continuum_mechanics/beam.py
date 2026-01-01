@@ -1056,7 +1056,7 @@ class Beam:
             return self._hinge_beam_slope
         if not self._boundary_conditions['slope']:
             return diff(self.deflection(), x)
-        if isinstance(I, Piecewise) and self._composite_type == "fixed":
+        if self._composite_type == "fixed":
             args = I.args
             slope = 0
             prev_slope = 0
@@ -1122,7 +1122,7 @@ class Beam:
         if self._composite_type == "hinge":
             return self._hinge_beam_deflection
         if not self._boundary_conditions['deflection'] and not self._boundary_conditions['slope']:
-            if isinstance(I, Piecewise) and self._composite_type == "fixed":
+            if self._composite_type == "fixed":
                 args = I.args
                 prev_slope = 0
                 prev_def = 0
@@ -1150,7 +1150,7 @@ class Beam:
             constant = symbols(base_char + '4')
             return integrate(self.slope(), x) + constant
         elif not self._boundary_conditions['slope'] and self._boundary_conditions['deflection']:
-            if isinstance(I, Piecewise) and self._composite_type == "fixed":
+            if self._composite_type == "fixed":
                 args = I.args
                 prev_slope = 0
                 prev_def = 0
@@ -1182,7 +1182,7 @@ class Beam:
             deflection_curve = deflection_curve.subs({C3: constants[0][0], C4: constants[0][1]})
             return S.One/(E*I)*deflection_curve
 
-        if isinstance(I, Piecewise) and self._composite_type == "fixed":
+        if self._composite_type == "fixed":
             args = I.args
             prev_slope = 0
             prev_def = 0
