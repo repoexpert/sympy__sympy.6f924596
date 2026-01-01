@@ -642,7 +642,7 @@ def solve_univariate_inequality(expr, gen, relational=True, domain=S.Reals, cont
             if start in domain and valid(start) and start.is_finite:
                 sol_sets.append(FiniteSet(start))
 
-            for x in reals:
+            for x in solns:
                 end = x
 
                 if valid(_pt(start, end)):
