@@ -346,6 +346,9 @@ class Printer:
         else:
             return expr.as_ordered_terms(order=order)
 
+    def _print_Str(self, s):
+        return self._print(s.name)
+
 
 class _PrintFunction:
     """
