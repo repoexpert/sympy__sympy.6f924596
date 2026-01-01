@@ -986,29 +986,10 @@ def _gcd_terms(terms, isprimitive=False, fraction=True):
     return cont, numer, denom
 
 
-def gcd_terms(terms, isprimitive=False, clear=True, fraction=True):
-    """Compute the GCD of ``terms`` and put them together.
-
-    Parameters
-    ==========
-
-    terms : Expr
-        Can be an expression or a non-Basic sequence of expressions
-        which will be handled as though they are terms from a sum.
-
-    isprimitive : bool, optional
-        If ``isprimitive`` is True the _gcd_terms will not run the primitive
-        method on the terms.
-
-    clear : bool, optional
-        It controls the removal of integers from the denominator of an Add
-        expression. When True (default), all numerical denominator will be cleared;
-        when False the denominators will be cleared only if all terms had numerical
-        denominators other than 1.
-
-    fraction : bool, optional
-        When True (default), will put the expression over a common
-        denominator.
+def gcd_terms(terms, isprimitive=False):
+    """
+    Compute the GCD of ``terms`` and put them together. If ``isprimitive`` is
+    True the _gcd_terms will not run the primitive method on the terms.
 
     Examples
     ========
@@ -1018,28 +999,6 @@ def gcd_terms(terms, isprimitive=False, clear=True, fraction=True):
 
     >>> gcd_terms((x + 1)**2*y + (x + 1)*y**2)
     y*(x + 1)*(x + y + 1)
-    >>> gcd_terms(x/2 + 1)
-    (x + 2)/2
-    >>> gcd_terms(x/2 + 1, clear=False)
-    x/2 + 1
-    >>> gcd_terms(x/2 + y/2, clear=False)
-    (x + y)/2
-    >>> gcd_terms(x/2 + 1/x)
-    (x**2 + 2)/(2*x)
-    >>> gcd_terms(x/2 + 1/x, fraction=False)
-    (x + 2/x)/2
-    >>> gcd_terms(x/2 + 1/x, fraction=False, clear=False)
-    x/2 + 1/x
-
-    >>> gcd_terms(x/2/y + 1/x/y)
-    (x**2 + 2)/(2*x*y)
-    >>> gcd_terms(x/2/y + 1/x/y, clear=False)
-    (x**2/2 + 1)/(x*y)
-    >>> gcd_terms(x/2/y + 1/x/y, clear=False, fraction=False)
-    (x/2 + 1/x)/y
-
-    The ``clear`` flag was ignored in this case because the returned
-    expression was a rational expression, not a simple sum.
 
     See Also
     ========
@@ -1074,19 +1033,10 @@ def gcd_terms(terms, isprimitive=False, clear=True, fraction=True):
         else:
             terms = sympify(terms)
         terms, reps = mask(terms)
-        cont, numer, denom = _gcd_terms(terms, isprimitive, fraction)
+        cont, numer, denom = _gcd_terms(terms, isprimitive)
         numer = numer.xreplace(reps)
         coeff, factors = cont.as_coeff_Mul()
-        if not clear:
-            c, _coeff = coeff.as_coeff_Mul()
-            if not c.is_Integer and not clear and numer.is_Add:
-                n, d = c.as_numer_denom()
-                _numer = numer/d
-                if any(a.as_coeff_Mul()[0].is_Integer
-                        for a in _numer.args):
-                    numer = _numer
-                    coeff = n*_coeff
-        return _keep_coeff(coeff, factors*numer/denom, clear=clear)
+        return _keep_coeff(coeff, factors*numer/denom)
 
     if not isinstance(terms, Basic):
         return terms
@@ -1096,8 +1046,8 @@ def gcd_terms(terms, isprimitive=False, clear=True, fraction=True):
 
     if terms.is_Mul:
         c, args = terms.as_coeff_mul()
-        return _keep_coeff(c, Mul(*[gcd_terms(i, isprimitive, clear, fraction)
-            for i in args]), clear=clear)
+        return _keep_coeff(c, Mul(*[gcd_terms(i, isprimitive)
+            for i in args]))
 
     def handle(a):
         # don't treat internal args like terms of an Add
@@ -1105,7 +1055,7 @@ def gcd_terms(terms, isprimitive=False, clear=True, fraction=True):
             if isinstance(a, Basic):
                 return a.func(*[handle(i) for i in a.args])
             return type(a)([handle(i) for i in a])
-        return gcd_terms(a, isprimitive, clear, fraction)
+        return gcd_terms(a, isprimitive)
 
     if isinstance(terms, Dict):
         return Dict(*[(k, handle(v)) for k, v in terms.args])
@@ -1160,35 +1110,18 @@ def _factor_sum_int(expr, **kwargs):
         return i * expr.func(d, *limits)
 
 
-def factor_terms(expr, radical=False, clear=False, fraction=False, sign=True):
+def factor_terms(expr, radical=False):
     """Remove common factors from terms in all arguments without
     changing the underlying structure of the expr. No expansion or
     simplification (and no processing of non-commutatives) is performed.
 
-    Parameters
-    ==========
-
-    radical: bool, optional
-        If radical=True then a radical common to all terms will be factored
-        out of any Add sub-expressions of the expr.
-
-    clear : bool, optional
-        If clear=False (default) then coefficients will not be separated
-        from a single Add if they can be distributed to leave one or more
-        terms with integer coefficients.
-
-    fraction : bool, optional
-        If fraction=True (default is False) then a common denominator will be
-        constructed for the expression.
-
-    sign : bool, optional
-        If sign=True (default) then even if the only factor in common is a -1,
-        it will be factored out of the expression.
+    If radical=True then a radical common to all terms will be factored
+    out of any Add sub-expressions of the expr.
 
     Examples
     ========
 
-    >>> from sympy import factor_terms, Symbol
+    >>> from sympy import factor_terms, Symbol, Mul, primitive
     >>> from sympy.abc import x, y
     >>> factor_terms(x + x*(2 + 4*y)**3)
     x*(8*(2*y + 1)**3 + 1)
@@ -1196,24 +1129,20 @@ def factor_terms(expr, radical=False, clear=False, fraction=False, sign=True):
     >>> factor_terms(x*A + x*A + x*y*A)
     x*(y*A + 2*A)
 
-    When ``clear`` is False, a rational will only be factored out of an
-    Add expression if all terms of the Add have coefficients that are
-    fractions:
+    Notes
+    =====
 
-    >>> factor_terms(x/2 + 1, clear=False)
+    A fraction will only appear factored out of an Add expression if all
+    terms of the Add have coefficients that are fractions:
+
+    >>> factor_terms(x*y/2 + y) # result has fraction before Mul
+    y*(x + 2)/2
+    >>> factor_terms(x/2 + 1) # not (x + 2)/2
     x/2 + 1
-    >>> factor_terms(x/2 + 1, clear=True)
+    >>> Mul(*primitive(_), **dict(evaluate=False))
     (x + 2)/2
-
-    If a -1 is all that can be factored out, to *not* factor it out, the
-    flag ``sign`` must be False:
-
-    >>> factor_terms(-x - y)
-    -(x + y)
-    >>> factor_terms(-x - y, sign=False)
-    -x - y
-    >>> factor_terms(-2*x - 2*y, sign=False)
-    -2*(x + y)
+    >>> factor_terms(x/2 + y/4) # fraction separated from Add
+    (2*x + y)/4
 
     See Also
     ========
@@ -1231,8 +1160,7 @@ def factor_terms(expr, radical=False, clear=False, fraction=False, sign=True):
                 return type(expr)([do(i) for i in expr])
             return expr
 
-        if expr.is_Pow or expr.is_Function or \
-                is_iterable or not hasattr(expr, 'args_cnc'):
+        if expr.is_Function or is_iterable or not hasattr(expr, 'args_cnc'):
             args = expr.args
             newargs = tuple([do(i) for i in args])
             if newargs == args:
@@ -1241,10 +1169,9 @@ def factor_terms(expr, radical=False, clear=False, fraction=False, sign=True):
 
         if isinstance(expr, (Sum, Integral)):
             return _factor_sum_int(expr,
-                radical=radical, clear=clear,
-                fraction=fraction, sign=sign)
+                radical=radical)
 
-        cont, p = expr.as_content_primitive(radical=radical, clear=clear)
+        cont, p = expr.as_content_primitive(radical=radical)
         if p.is_Add:
             list_args = [do(a) for a in Add.make_args(p)]
             # get a common negative (if there) which gcd_terms does not remove
@@ -1262,14 +1189,18 @@ def factor_terms(expr, radical=False, clear=False, fraction=False, sign=True):
             # rebuild p not worrying about the order which gcd_terms will fix
             p = Add._from_args(list_args)
             p = gcd_terms(p,
-                isprimitive=True,
-                clear=clear,
-                fraction=fraction).xreplace(special)
+                isprimitive=True).xreplace(special)
         elif p.args:
             p = p.func(
                 *[do(a) for a in p.args])
-        rv = _keep_coeff(cont, p, clear=clear, sign=sign)
-        return rv
+        if cont.is_Rational and cont.q != 1 and p.is_Add:
+            q = sympify(cont.q)
+            for i in p.args:
+                c, t = i.as_coeff_Mul()
+                r = c/q
+                if r == int(r):
+                    return cont*p
+        return _keep_coeff(cont, p)
     expr = sympify(expr)
     return do(expr)
 
