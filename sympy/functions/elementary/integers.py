@@ -125,8 +125,9 @@ class floor(RoundFunction):
     def _eval_number(cls, arg):
         if arg.is_Number:
             return arg.floor()
-        elif any(isinstance(i, j)
-                for i in (arg, -arg) for j in (floor, ceiling)):
+        elif isinstance(arg, ceiling):
+            return arg
+        elif isinstance(arg, floor):
             return arg
         if arg.is_NumberSymbol:
             return arg.approximation_interval(Integer)[0]
@@ -261,8 +262,9 @@ class ceiling(RoundFunction):
     def _eval_number(cls, arg):
         if arg.is_Number:
             return arg.ceiling()
-        elif any(isinstance(i, j)
-                for i in (arg, -arg) for j in (floor, ceiling)):
+        elif isinstance(arg, ceiling):
+            return arg
+        elif isinstance(arg, floor):
             return arg
         if arg.is_NumberSymbol:
             return arg.approximation_interval(Integer)[1]
