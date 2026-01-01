@@ -10,26 +10,17 @@ from sympy.simplify.simplify import together
 from .gruntz import gruntz
 
 def limit(e, z, z0, dir="+"):
-    """Computes the limit of ``e(z)`` at the point ``z0``.
+    """
+    Compute the limit of ``e(z)`` at the point ``z0``.
 
-    Parameters
-    ==========
+    ``z0`` can be any expression, including ``oo`` and ``-oo``.
 
-    e : expression, the limit of which is to be taken
-
-    z : symbol representing the variable in the limit.
-        Other symbols are treated as constants. Multivariate limits
-        are not supported.
-
-    z0 : the value toward which ``z`` tends. Can be any expression,
-        including ``oo`` and ``-oo``.
-
-    dir : string, optional (default: "+")
-        The limit is bi-directional if ``dir="+-"``, from the right
-        (z->z0+) if ``dir="+"``, and from the left (z->z0-) if
-        ``dir="-"``. For infinite ``z0`` (``oo`` or ``-oo``), the ``dir``
-        argument is determined from the direction of the infinity
-        (i.e., ``dir="-"`` for ``oo``).
+    For ``dir="+-"`` it calculates the bi-directional limit; for
+    ``dir="+"`` (default) it calculates the limit from the right
+    (z->z0+) and for dir="-" the limit from the left (z->z0-).
+    For infinite ``z0`` (``oo`` or ``-oo``), the ``dir`` argument is
+    determined from the direction of the infinity (i.e.,
+    ``dir="-"`` for ``oo``).
 
     Examples
     ========
@@ -53,24 +44,22 @@ def limit(e, z, z0, dir="+"):
     First we try some heuristics for easy and frequent cases like "x", "1/x",
     "x**2" and similar, so that it's fast. For all other cases, we use the
     Gruntz algorithm (see the gruntz() function).
-
-    See Also
-    ========
-
-     limit_seq : returns the limit of a sequence.
     """
 
-    return Limit(e, z, z0, dir).doit(deep=False)
+    if dir == "+-":
+        l = limit(e, z, z0, '-')
+        r = limit(e, z, z0, '+')
+        if l == r:
+            return r
+        else:
+            raise ValueError("The limit does not exist since "
+                    "left hand limit = %s and right hand limit = %s"
+                    % (l, r))
+
+    return Limit(e, z, z0, dir).doit()
 
 
 def heuristics(e, z, z0, dir):
-    """Computes the limit of an expression term-wise.
-    Parameters are the same as for the ``limit`` function.
-    Works with the arguments of expression ``e`` one by one, computing
-    the limit of each and then combining the results. This approach
-    works only for simple limits, but it is fast.
-    """
-
     from sympy.calculus.util import AccumBounds
     rv = None
     if abs(z0) is S.Infinity:
@@ -174,18 +163,7 @@ class Limit(Expr):
 
 
     def doit(self, **hints):
-        """Evaluates the limit.
-
-        Parameters
-        ==========
-
-        deep : bool, optional (default: True)
-            Invoke the ``doit`` method of the expressions involved before
-            taking the limit.
-
-        hints : optional keyword arguments
-            To be passed to ``doit`` methods; only used if deep is True.
-        """
+        """Evaluates limit"""
         from sympy import Abs, exp, log, sign
         from sympy.calculus.util import AccumBounds
 
@@ -335,5 +313,15 @@ class Limit(Expr):
             r = heuristics(e, z, z0, dir)
             if r is None:
                 return self
+        except NotImplementedError:
+            # Trying finding limits of sequences
+            if hints.get('sequence', True) and z0 is S.Infinity:
+                from sympy.series.limitseq import limit_seq
+                trials = hints.get('trials', 5)
+                r = limit_seq(e, z, trials)
+                if r is None:
+                    raise NotImplementedError()
+            else:
+                raise NotImplementedError()
 
         return r

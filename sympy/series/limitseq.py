@@ -6,7 +6,6 @@ from sympy.core.power import Pow
 from sympy.core.singleton import S
 from sympy.core.symbol import Dummy
 from sympy.core.sympify import sympify
-from sympy.functions.combinatorial.numbers import fibonacci
 from sympy.functions.combinatorial.factorials import factorial, subfactorial
 from sympy.functions.special.gamma_functions import gamma
 from sympy.functions.elementary.complexes import Abs
@@ -106,7 +105,7 @@ def dominant(expr, n):
 
 def _limit_inf(expr, n):
     try:
-        return Limit(expr, n, S.Infinity).doit(deep=False)
+        return Limit(expr, n, S.Infinity).doit(deep=False, sequence=False)
     except (NotImplementedError, PoleError):
         return None
 
@@ -149,17 +148,15 @@ def _limit_seq(expr, n, trials):
 
 
 def limit_seq(expr, n=None, trials=5):
-    """Finds the limit of a sequence as index n tends to infinity.
+    """Finds limits of terms having sequences at infinity.
 
     Parameters
     ==========
 
     expr : Expr
         SymPy expression for the n-th term of the sequence
-    n : Symbol, optional
-        The index of the sequence, an integer that tends to positive
-        infinity. If None, inferred from the expression unless it has
-        multiple symbols.
+    n : Symbol
+        The index of the sequence, an integer that tends to positive infinity.
     trials: int, optional
         The algorithm is highly recursive. ``trials`` is a safeguard from
         infinite recursion in case the limit is not easily computed by the
@@ -210,7 +207,6 @@ def limit_seq(expr, n=None, trials=5):
     elif n not in expr.free_symbols:
         return expr
 
-    expr = expr.rewrite(fibonacci, S.GoldenRatio)
     expr = expr.rewrite(factorial, subfactorial, gamma)
     n_ = Dummy("n", integer=True, positive=True)
     n1 = Dummy("n", odd=True, positive=True)
