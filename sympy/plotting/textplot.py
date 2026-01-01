@@ -1,8 +1,6 @@
-from sympy.core.numbers import Float
-from sympy.core.symbol import Dummy
-from sympy.utilities.lambdify import lambdify
+from __future__ import print_function, division
 
-import math
+from sympy import *
 
 
 def is_valid(x):
@@ -124,7 +122,7 @@ def textplot_str(expr, a, b, W=55, H=21):
     yield bottom
 
 
-def textplot(expr, a, b, W=55, H=21):
+def textplot(expr, a, b, W=55, H=18):
     r"""
     Print a crude ASCII art plot of the SymPy expression 'expr' (which
     should contain a single symbol, e.g. x or something else) over the
