@@ -1899,7 +1899,7 @@ class Expr(Basic, EvalfMixin):
                 Mul(*depend, evaluate=False) if nc else
                 _unevaluated_Mul(*depend))
 
-    def as_real_imag(self, deep=True, **hints):
+    def as_real_imag(self, deep=True):
         """Performs complex expansion on 'self' and returns a tuple
            containing collected both real and imaginary parts. This
            method can't be confused with re() and im() functions,
@@ -1923,10 +1923,7 @@ class Expr(Basic, EvalfMixin):
 
         """
         from sympy import im, re
-        if hints.get('ignore') == self:
-            return None
-        else:
-            return (re(self), im(self))
+        return (re(self), im(self))
 
     def as_powers_dict(self):
         """Return self as a dictionary of factors with each factor being

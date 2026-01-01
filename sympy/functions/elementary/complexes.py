@@ -80,27 +80,21 @@ class re(Function):
         else:
 
             included, reverted, excluded = [], [], []
-            args = Add.make_args(arg)
-            for term in args:
+            arg = Add.make_args(arg)
+            for term in arg:
                 coeff = term.as_coefficient(S.ImaginaryUnit)
 
                 if coeff is not None:
                     if not coeff.is_extended_real:
                         reverted.append(coeff)
-                elif not term.has(S.ImaginaryUnit) and term.is_extended_real:
+                elif not term.has(S.ImaginaryUnit) and term.is_real:
                     excluded.append(term)
                 else:
-                    # Try to do some advanced expansion.  If
-                    # impossible, don't try to do re(arg) again
-                    # (because this is what we are trying to do now).
-                    real_imag = term.as_real_imag(ignore=arg)
-                    if real_imag:
-                        excluded.append(real_imag[0])
-                    else:
-                        included.append(term)
+                    included.append(term)
 
-            if len(args) != len(included):
-                a, b, c = (Add(*xs) for xs in [included, reverted, excluded])
+            if len(arg) != len(included):
+                a, b, c = map(lambda xs: Add(*xs),
+                    [included, reverted, excluded])
 
                 return cls(a) - im(b) + c
 
@@ -203,8 +197,8 @@ class im(Function):
             return -im(arg.args[0])
         else:
             included, reverted, excluded = [], [], []
-            args = Add.make_args(arg)
-            for term in args:
+            arg = Add.make_args(arg)
+            for term in arg:
                 coeff = term.as_coefficient(S.ImaginaryUnit)
 
                 if coeff is not None:
@@ -212,18 +206,12 @@ class im(Function):
                         reverted.append(coeff)
                     else:
                         excluded.append(coeff)
-                elif term.has(S.ImaginaryUnit) or not term.is_extended_real:
-                    # Try to do some advanced expansion.  If
-                    # impossible, don't try to do im(arg) again
-                    # (because this is what we are trying to do now).
-                    real_imag = term.as_real_imag(ignore=arg)
-                    if real_imag:
-                        excluded.append(real_imag[1])
-                    else:
-                        included.append(term)
+                elif term.has(S.ImaginaryUnit) or not term.is_real:
+                    included.append(term)
 
-            if len(args) != len(included):
-                a, b, c = (Add(*xs) for xs in [included, reverted, excluded])
+            if len(arg) != len(included):
+                a, b, c = map(lambda xs: Add(*xs),
+                    [included, reverted, excluded])
 
                 return cls(a) + re(b) + c
 

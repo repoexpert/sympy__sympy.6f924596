@@ -858,7 +858,7 @@ class Add(Expr, AssocOp):
             lst = new_lst
         return tuple(lst)
 
-    def as_real_imag(self, deep=True, **hints):
+    def as_real_imag(self, deep=True):
         """
         returns a tuple representing a complex number
 

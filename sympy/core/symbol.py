@@ -322,12 +322,9 @@ class Symbol(AtomicExpr, Boolean):
         return Dummy(self.name) if self.is_commutative is not False \
             else Dummy(self.name, commutative=self.is_commutative)
 
-    def as_real_imag(self, deep=True, **hints):
+    def as_real_imag(self, deep=True):
         from sympy import im, re
-        if hints.get('ignore') == self:
-            return None
-        else:
-            return (re(self), im(self))
+        return (re(self), im(self))
 
     def _sage_(self):
         import sage.all as sage

@@ -1194,7 +1194,6 @@ class Pow(Expr):
     def as_real_imag(self, deep=True, **hints):
         from sympy import atan2, cos, im, re, sin
         from sympy.polys.polytools import poly
-
         if self.exp.is_Integer:
             exp = self.exp
             re_e, im_e = self.base.as_real_imag(deep=deep)
@@ -1255,12 +1254,8 @@ class Pow(Expr):
 
             if deep:
                 hints['complex'] = False
-
-                expanded = self.expand(deep, **hints)
-                if hints.get('ignore') == expanded:
-                    return None
-                else:
-                    return (re(expanded), im(expanded))
+                return (re(self.expand(deep, **hints)),
+                        im(self.expand(deep, **hints)))
             else:
                 return (re(self), im(self))
 
