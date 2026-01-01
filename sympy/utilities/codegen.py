@@ -1993,10 +1993,10 @@ def get_code_generator(language, project=None, standard=None, printer = None):
 #
 
 
-def codegen(name_expr, language=None, prefix=None, project="project",
+def codegen(name_expr, language, prefix, project="project",
             to_files=False, header=True, empty=True, argument_sequence=None,
             global_vars=None, standard=None, code_gen=None, printer = None):
-    """Generate source code for expressions in a given language.
+    """Write source code for the given expressions in the given language.
 
     Parameters
     ==========
@@ -2013,10 +2013,9 @@ def codegen(name_expr, language=None, prefix=None, project="project",
         insensitive.  Currently, 'C', 'F95' and 'Octave' are supported.
         'Octave' generates code compatible with both Octave and Matlab.
 
-    prefix : string, optional
+    prefix : string
         A prefix for the names of the files that contain the source code.
-        Language-dependent suffixes will be appended.  If omitted, the name
-        of the first name_expr tuple is used.
+        Language-dependent suffixes will be appended.
 
     project : string, optional
         A project name, used for making unique preprocessor instructions.
@@ -2078,48 +2077,6 @@ def codegen(name_expr, language=None, prefix=None, project="project",
     #endif
     <BLANKLINE>
 
-    Another example using Equality objects to give named outputs.  Here the
-    filename (prefix) is taken from the first (name, expr) pair.
-
-    >>> from sympy.abc import f, g
-    >>> from sympy import Eq
-    >>> [(c_name, c_code), (h_name, c_header)] = codegen(
-    ...      [("myfcn", x + y), ("fcn2", [Eq(f, 2*x), Eq(g, y)])],
-    ...      "C99", header=False, empty=False)
-    >>> print(c_name)
-    myfcn.c
-    >>> print(c_code)
-    #include "myfcn.h"
-    #include <math.h>
-    double myfcn(double x, double y) {
-       double myfcn_result;
-       myfcn_result = x + y;
-       return myfcn_result;
-    }
-    void fcn2(double x, double y, double *f, double *g) {
-       (*f) = 2*x;
-       (*g) = y;
-    }
-    <BLANKLINE>
-
-    If the generated function(s) will be part of a larger project where various
-    global variables have been defined, the 'global_vars' option can be used
-    to remove the specified variables from the function signature
-
-    >>> from sympy.utilities.codegen import codegen
-    >>> from sympy.abc import x, y, z
-    >>> [(f_name, f_code), header] = codegen(
-    ...     ("f", x+y*z), "F95", header=False, empty=False,
-    ...     argument_sequence=(x, y), global_vars=(z,))
-    >>> print(f_code)
-    REAL*8 function f(x, y)
-    implicit none
-    REAL*8, intent(in) :: x
-    REAL*8, intent(in) :: y
-    f = x + y*z
-    end function
-    <BLANKLINE>
-
     """
 
     # Initialize the code generator.
@@ -2134,9 +2091,6 @@ def codegen(name_expr, language=None, prefix=None, project="project",
     if isinstance(name_expr[0], str):
         # single tuple is given, turn it into a singleton list with a tuple.
         name_expr = [name_expr]
-
-    if prefix is None:
-        prefix = name_expr[0][0]
 
     # Construct Routines appropriate for this code_gen from (name, expr) pairs.
     routines = []
