@@ -1234,179 +1234,70 @@ class Basic(Printable, metaclass=ManagedProperties):
         """Helper for .has()"""
         return lambda other: self == other
 
-    def replace(self, query, value, map=False, simultaneous=True, exact=None):
+    def replace(self, query, value, map=False):
         """
         Replace matching subexpressions of ``self`` with ``value``.
 
         If ``map = True`` then also return the mapping {old: new} where ``old``
         was a sub-expression found with query and ``new`` is the replacement
-        value for it. If the expression itself doesn't match the query, then
-        the returned value will be ``self.xreplace(map)`` otherwise it should
-        be ``self.subs(ordered(map.items()))``.
+        value for it.
 
         Traverses an expression tree and performs replacement of matching
-        subexpressions from the bottom to the top of the tree. The default
-        approach is to do the replacement in a simultaneous fashion so
-        changes made are targeted only once. If this is not desired or causes
-        problems, ``simultaneous`` can be set to False.
-
-        In addition, if an expression containing more than one Wild symbol
-        is being used to match subexpressions and the ``exact`` flag is None
-        it will be set to True so the match will only succeed if all non-zero
-        values are received for each Wild that appears in the match pattern.
-        Setting this to False accepts a match of 0; while setting it True
-        accepts all matches that have a 0 in them. See example below for
-        cautions.
-
-        The list of possible combinations of queries and replacement values
-        is listed below:
+        subexpressions from the bottom to the top of the tree. The list of
+        possible combinations of queries and replacement values is listed
+        below:
 
         Examples
         ========
 
         Initial setup
 
-        >>> from sympy import log, sin, cos, tan, Wild, Mul, Add
-        >>> from sympy.abc import x, y
-        >>> f = log(sin(x)) + tan(sin(x**2))
+            >>> from sympy import log, sin, cos, tan, Wild
+            >>> from sympy.abc import x, y
+            >>> f = log(sin(x)) + tan(sin(x**2))
 
         1.1. type -> type
-            obj.replace(type, newtype)
-
-            When object of type ``type`` is found, replace it with the
-            result of passing its argument(s) to ``newtype``.
+            obj.replace(sin, tan)
 
             >>> f.replace(sin, cos)
             log(cos(x)) + tan(cos(x**2))
             >>> sin(x).replace(sin, cos, map=True)
             (cos(x), {sin(x): cos(x)})
-            >>> (x*y).replace(Mul, Add)
-            x + y
 
         1.2. type -> func
-            obj.replace(type, func)
-
-            When object of type ``type`` is found, apply ``func`` to its
-            argument(s). ``func`` must be written to handle the number
-            of arguments of ``type``.
+            obj.replace(sin, lambda arg: ...)
 
             >>> f.replace(sin, lambda arg: sin(2*arg))
             log(sin(2*x)) + tan(sin(2*x**2))
-            >>> (x*y).replace(Mul, lambda *args: sin(2*Mul(*args)))
-            sin(2*x*y)
 
-        2.1. pattern -> expr
-            obj.replace(pattern(wild), expr(wild))
+        2.1. expr -> expr
+            obj.replace(sin(a), tan(a))
 
-            Replace subexpressions matching ``pattern`` with the expression
-            written in terms of the Wild symbols in ``pattern``.
-
-            >>> a, b = map(Wild, 'ab')
+            >>> a = Wild('a')
             >>> f.replace(sin(a), tan(a))
             log(tan(x)) + tan(tan(x**2))
-            >>> f.replace(sin(a), tan(a/2))
-            log(tan(x/2)) + tan(tan(x**2/2))
-            >>> f.replace(sin(a), a)
-            log(x) + tan(x**2)
-            >>> (x*y).replace(a*x, a)
-            y
 
-            Matching is exact by default when more than one Wild symbol
-            is used: matching fails unless the match gives non-zero
-            values for all Wild symbols:
+        2.2. expr -> func
+            obj.replace(sin(a), lambda a: ...)
 
-            >>> (2*x + y).replace(a*x + b, b - a)
-            y - 2
-            >>> (2*x).replace(a*x + b, b - a)
-            2*x
-
-            When set to False, the results may be non-intuitive:
-
-            >>> (2*x).replace(a*x + b, b - a, exact=False)
-            2/x
-
-        2.2. pattern -> func
-            obj.replace(pattern(wild), lambda wild: expr(wild))
-
-            All behavior is the same as in 2.1 but now a function in terms of
-            pattern variables is used rather than an expression:
-
-            >>> f.replace(sin(a), lambda a: sin(2*a))
-            log(sin(2*x)) + tan(sin(2*x**2))
+            >>> f.replace(sin(a), cos(a))
+            log(cos(x)) + tan(cos(x**2))
 
         3.1. func -> func
-            obj.replace(filter, func)
-
-            Replace subexpression ``e`` with ``func(e)`` if ``filter(e)``
-            is True.
+            obj.replace(lambda expr: ..., lambda expr: ...)
 
             >>> g = 2*sin(x**3)
             >>> g.replace(lambda expr: expr.is_Number, lambda expr: expr**2)
             4*sin(x**9)
 
-        The expression itself is also targeted by the query but is done in
-        such a fashion that changes are not made twice.
-
-            >>> e = x*(x*y + 1)
-            >>> e.replace(lambda x: x.is_Mul, lambda x: 2*x)
-            2*x*(2*x*y + 1)
-
-        When matching a single symbol, `exact` will default to True, but
-        this may or may not be the behavior that is desired:
-
-        Here, we want `exact=False`:
-
-        >>> from sympy import Function
-        >>> f = Function('f')
-        >>> e = f(1) + f(0)
-        >>> q = f(a), lambda a: f(a + 1)
-        >>> e.replace(*q, exact=False)
-        f(1) + f(2)
-        >>> e.replace(*q, exact=True)
-        f(0) + f(2)
-
-        But here, the nature of matching makes selecting
-        the right setting tricky:
-
-        >>> e = x**(1 + y)
-        >>> (x**(1 + y)).replace(x**(1 + a), lambda a: x**-a, exact=False)
-        x
-        >>> (x**(1 + y)).replace(x**(1 + a), lambda a: x**-a, exact=True)
-        x**(-x - y + 1)
-        >>> (x**y).replace(x**(1 + a), lambda a: x**-a, exact=False)
-        x
-        >>> (x**y).replace(x**(1 + a), lambda a: x**-a, exact=True)
-        x**(1 - y)
-
-        It is probably better to use a different form of the query
-        that describes the target expression more precisely:
-
-        >>> (1 + x**(1 + y)).replace(
-        ... lambda x: x.is_Pow and x.exp.is_Add and x.exp.args[0] == 1,
-        ... lambda x: x.base**(1 - (x.exp - 1)))
-        ...
-        x**(1 - y) + 1
-
         See Also
         ========
-
         subs: substitution of subexpressions as defined by the objects
               themselves.
         xreplace: exact node replacement in expr tree; also capable of
                   using matching rules
 
         """
-        from sympy.core.symbol import Wild
-
-
-        try:
-            query = _sympify(query)
-        except SympifyError:
-            pass
-        try:
-            value = _sympify(value)
-        except SympifyError:
-            pass
         if isinstance(query, type):
             _query = lambda expr: isinstance(expr, query)
 
@@ -1420,27 +1311,12 @@ class Basic(Printable, metaclass=ManagedProperties):
                     "type or a callable")
         elif isinstance(query, Basic):
             _query = lambda expr: expr.match(query)
-            if exact is None:
-                exact = (len(query.atoms(Wild)) > 1)
 
             if isinstance(value, Basic):
-                if exact:
-                    _value = lambda expr, result: (value.subs(result)
-                        if all(result.values()) else expr)
-                else:
-                    _value = lambda expr, result: value.subs(result)
+                _value = lambda expr, result: value.subs(result)
             elif callable(value):
-                # match dictionary keys get the trailing underscore stripped
-                # from them and are then passed as keywords to the callable;
-                # if ``exact`` is True, only accept match if there are no null
-                # values amongst those matched.
-                if exact:
-                    _value = lambda expr, result: (value(**
-                        {str(k)[:-1]: v for k, v in result.items()})
-                        if all(val for val in result.values()) else expr)
-                else:
-                    _value = lambda expr, result: value(**
-                        {str(k)[:-1]: v for k, v in result.items()})
+                _value = lambda expr, result: value(**dict([ (
+                    str(key)[:-1], val) for key, val in result.iteritems() ]))
             else:
                 raise TypeError(
                     "given an expression, replace() expects "
@@ -1459,40 +1335,47 @@ class Basic(Printable, metaclass=ManagedProperties):
                 "first argument to replace() must be a "
                 "type, an expression or a callable")
 
-        def walk(rv, F):
-            """Apply ``F`` to args and then to result.
-            """
-            args = getattr(rv, 'args', None)
-            if args is not None:
-                if args:
-                    newargs = tuple([walk(a, F) for a in args])
-                    if args != newargs:
-                        rv = rv.func(*newargs)
-                        if simultaneous:
-                            # if rv is something that was already
-                            # matched (that was changed) then skip
-                            # applying F again
-                            for i, e in enumerate(args):
-                                if rv == e and e != newargs[i]:
-                                    return rv
-                rv = F(rv)
-            return rv
-
-
-        mapping = {}  # changes that took place
+        mapping = {}
 
         def rec_replace(expr):
-            result = _query(expr)
-            if result or result == {}:
-                v = _value(expr, result)
-                if v is not None and v != expr:
-                    if map:
-                        mapping[expr] = v
-                    expr = v
-            return expr
+            if not isinstance(expr, Basic):
+                return expr
+            args, construct = [], False
 
-        rv = walk(self, rec_replace)
-        return (rv, mapping) if map else rv
+            for arg in expr.args:
+                result = rec_replace(arg)
+
+                if result is not None:
+                    construct = True
+                else:
+                    result = arg
+
+                args.append(result)
+
+            if construct:
+                return expr.__class__(*args)
+            else:
+                result = _query(expr)
+
+                if result:
+                    value = _value(expr, result)
+
+                    if map:
+                        mapping[expr] = value
+
+                    return value
+                else:
+                    return None
+
+        result = rec_replace(self)
+
+        if result is None:
+            result = self
+
+        if not map:
+            return result
+        else:
+            return result, mapping
 
     def find(self, query, group=False):
         """Find all subexpressions matching a query. """
@@ -1519,7 +1402,7 @@ class Basic(Printable, metaclass=ManagedProperties):
 
     def matches(self, expr, repl_dict={}, old=False):
         """
-        Helper method for match() that looks for a match between Wild symbols
+        Helper method for match() that looks for a match between wild symbols
         in self and expressions in expr.
 
         Examples
