@@ -887,8 +887,7 @@ class Basic(Printable, metaclass=ManagedProperties):
             elif not iterable(sequence):
                 raise ValueError(filldedent("""
                    When a single argument is passed to subs
-                   it should be a dictionary of old: new pairs or an iterable
-                   of (old, new) tuples."""))
+                   it should be an iterable of (old, new) tuples."""))
         elif len(args) == 2:
             sequence = [args]
         else:

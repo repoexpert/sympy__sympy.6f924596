@@ -672,13 +672,6 @@ class Abs(Function):
                 x, evaluate=True)) / Abs(self.args[0])
         return rv.rewrite(sign)
 
-    def _eval_rewrite_as_Heaviside(self, arg, **kwargs):
-        # Note this only holds for real arg (since Heaviside is not defined
-        # for complex arguments).
-        from sympy.functions.special.delta_functions import Heaviside
-        if arg.is_extended_real:
-            return arg*(Heaviside(arg) - Heaviside(-arg))
-
     def _eval_rewrite_as_Piecewise(self, arg, **kwargs):
         if arg.is_extended_real:
             return Piecewise((arg, arg >= 0), (-arg, True))
