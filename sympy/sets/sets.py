@@ -1421,106 +1421,6 @@ class Intersection(Set, LatticeOp):
                 "The computation had not completed because of the "
                 "undecidable set membership is found in every candidates.")
 
-    @staticmethod
-    def _handle_finite_sets(args):
-        '''Simplify intersection of one or more FiniteSets and other sets'''
-
-        # First separate the FiniteSets from the others
-        fs_args, others = sift(args, lambda x: x.is_FiniteSet, binary=True)
-
-        # Let the caller handle intersection of non-FiniteSets
-        if not fs_args:
-            return
-
-        # Convert to Python sets and build the set of all elements
-        fs_sets = [set(fs) for fs in fs_args]
-        all_elements = reduce(lambda a, b: a | b, fs_sets, set())
-
-        # Extract elements that are definitely in or definitely not in the
-        # intersection. Here we check contains for all of args.
-        definite = set()
-        for e in all_elements:
-            inall = fuzzy_and(s.contains(e) for s in args)
-            if inall is True:
-                definite.add(e)
-            if inall is not None:
-                for s in fs_sets:
-                    s.discard(e)
-
-        # At this point all elements in all of fs_sets are possibly in the
-        # intersection. In some cases this is because they are definitely in
-        # the intersection of the finite sets but it's not clear if they are
-        # members of others. We might have {m, n}, {m}, and Reals where we
-        # don't know if m or n is real. We want to remove n here but it is
-        # possibly in because it might be equal to m. So what we do now is
-        # extract the elements that are definitely in the remaining finite
-        # sets iteratively until we end up with {n}, {}. At that point if we
-        # get any empty set all remaining elements are discarded.
-
-        fs_elements = reduce(lambda a, b: a | b, fs_sets, set())
-
-        # Need fuzzy containment testing
-        fs_symsets = [FiniteSet(*s) for s in fs_sets]
-
-        while fs_elements:
-            for e in fs_elements:
-                infs = fuzzy_and(s.contains(e) for s in fs_symsets)
-                if infs is True:
-                    definite.add(e)
-                if infs is not None:
-                    for n, s in enumerate(fs_sets):
-                        # Update Python set and FiniteSet
-                        if e in s:
-                            s.remove(e)
-                            fs_symsets[n] = FiniteSet(*s)
-                    fs_elements.remove(e)
-                    break
-            # If we completed the for loop without removing anything we are
-            # done so quit the outer while loop
-            else:
-                break
-
-        # If any of the sets of remainder elements is empty then we discard
-        # all of them for the intersection.
-        if not all(fs_sets):
-            fs_sets = [set()]
-
-        # Here we fold back the definitely included elements into each fs.
-        # Since they are definitely included they must have been members of
-        # each FiniteSet to begin with. We could instead fold these in with a
-        # Union at the end to get e.g. {3}|({x}&{y}) rather than {3,x}&{3,y}.
-        if definite:
-            fs_sets = [fs | definite for fs in fs_sets]
-
-        if fs_sets == [set()]:
-            return S.EmptySet
-
-        sets = [FiniteSet(*s) for s in fs_sets]
-
-        # Any set in others is redundant if it contains all the elements that
-        # are in the finite sets so we don't need it in the Intersection
-        all_elements = reduce(lambda a, b: a | b, fs_sets, set())
-        is_redundant = lambda o: all(fuzzy_bool(o.contains(e)) for e in all_elements)
-        others = [o for o in others if not is_redundant(o)]
-
-        if others:
-            rest = Intersection(*others)
-            # XXX: Maybe this shortcut should be at the beginning. For large
-            # FiniteSets it could much more efficient to process the other
-            # sets first...
-            if rest is S.EmptySet:
-                return S.EmptySet
-            # Flatten the Intersection
-            if rest.is_Intersection:
-                sets.extend(rest.args)
-            else:
-                sets.append(rest)
-
-        if len(sets) == 1:
-            return sets[0]
-        else:
-            return Intersection(*sets, evaluate=False)
-
     def as_relational(self, symbol):
         """Rewrite an Intersection in terms of equalities and logic operators"""
         return And(*[set.as_relational(symbol) for set in self.args])
@@ -2405,11 +2305,52 @@ def simplify_intersection(args):
     if S.EmptySet in args:
         return S.EmptySet
 
-    # Handle Finite sets
-    rv = Intersection._handle_finite_sets(args)
+    for s in args:
+        if s.is_FiniteSet:
+            # see which elements of the FiniteSet occur within
+            # all other sets in the intersection
+            other_args = [a for a in args if a != s]
+            res = FiniteSet(*[x for x in s if all(
+                o.contains(x) == True for o in other_args)])
+            unk = [x for x in s if any(
+                o.contains(x) not in (True, False) for o in other_args)]
+            if unk:
+                new_other = []
+                del_other = []
+                for ival, val in enumerate(other_args):
+                    if val.is_FiniteSet:
+                        # collect expressions having symbols
+                        # from `val` and `s`
+                        symbol_in_val = [x for x in val if x.has(Symbol)]
+                        symbol_in_s = [x for x in s if x.has(Symbol)]
+                        del_other.append(ival)
+                        # if expression with symbols are same in `s` and `val`
+                        # then remove the non-symbol containing expressions
+                        # from `unk`, since they can not be contained
+                        if symbol_in_s == symbol_in_val:
+                            syms = FiniteSet(*symbol_in_s, evaluate=False)
+                            non_symbol_in_s = s - syms
+                            s = syms
+                            for x in non_symbol_in_s:
+                                if x in unk:
+                                    unk.remove(x)
+                        else:
+                            fin = FiniteSet(*
+                                [x for x in symbol_in_s
+                                if val.contains(x) == True],
+                                evaluate=False)
+                            if s != fin:
+                                val = val - fin
+                                new_other.append(val)
 
-    if rv is not None:
-        return rv
+                for i in reversed(del_other):
+                    other_args.pop(i)
+                other_sets = Intersection(*(other_args + new_other))
+                if other_sets.is_EmptySet:
+                    return EmptySet()
+                res += Intersection(
+                    s.func(*unk), other_sets, evaluate=False)
+            return res
 
     # If any of the sets are unions, return a Union of Intersections
     for s in args:
