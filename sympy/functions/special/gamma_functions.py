@@ -650,17 +650,6 @@ class polygamma(Function):
     >>> polygamma(ni, x).rewrite(harmonic)
     (-1)**(n + 1)*(-harmonic(x - 1, n + 1) + zeta(n + 1))*factorial(n)
 
-    See Also
-    ========
-
-    gamma: Gamma function.
-    lowergamma: Lower incomplete gamma function.
-    uppergamma: Upper incomplete gamma function.
-    loggamma: Log Gamma function.
-    digamma: Digamma function.
-    trigamma: Trigamma function.
-    beta: Euler Beta function.
-
     References
     ==========
 
@@ -1099,17 +1088,6 @@ class digamma(Function):
     >>> digamma(z, evaluate=False)
     digamma(z)
 
-    See Also
-    ========
-
-    gamma: Gamma function.
-    lowergamma: Lower incomplete gamma function.
-    uppergamma: Upper incomplete gamma function.
-    polygamma: Polygamma function.
-    loggamma: Log Gamma function.
-    trigamma: Trigamma function.
-    beta: Euler Beta function.
-
     References
     ==========
 
@@ -1191,17 +1169,6 @@ class trigamma(Function):
     >>> trigamma(z, evaluate=False)
     trigamma(z)
 
-
-    See Also
-    ========
-
-    gamma: Gamma function.
-    lowergamma: Lower incomplete gamma function.
-    uppergamma: Upper incomplete gamma function.
-    polygamma: Polygamma function.
-    loggamma: Log Gamma function.
-    digamma: Digamma function.
-    beta: Euler Beta function.
 
     References
     ==========

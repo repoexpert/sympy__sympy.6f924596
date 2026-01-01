@@ -84,17 +84,9 @@ class DiracDelta(Function):
     >>> DiracDelta((x**2 - 1)*y).expand(diracdelta=True, wrt=x)
     DiracDelta(x - 1)/(2*Abs(y)) + DiracDelta(x + 1)/(2*Abs(y))
 
-    See Also
-    ========
+    For more information, see:
 
-    Heaviside
-    sympy.simplify.simplify.simplify, is_simple
-    sympy.functions.special.tensor_functions.KroneckerDelta
-
-    References
-    ==========
-
-    .. [1] http://mathworld.wolfram.com/DeltaFunction.html
+    http://mathworld.wolfram.com/DeltaFunction.html
 
     """
 
@@ -263,11 +255,6 @@ class DiracDelta(Function):
         >>> DiracDelta(x**2 + x - 2).expand(diracdelta=True, wrt=x)
         DiracDelta(x - 1)/3 + DiracDelta(x + 2)/3
 
-        See Also
-        ========
-
-        is_simple, Diracdelta
-
         """
         from sympy.polys.polyroots import roots
 
@@ -330,11 +317,6 @@ class DiracDelta(Function):
         ==========
 
         x : can be a symbol
-
-        See Also
-        ========
-
-        sympy.simplify.simplify.simplify, DiracDelta
 
         """
         p = self.args[0].as_poly(x)
@@ -445,16 +427,9 @@ class Heaviside(Function):
     >>> (Heaviside(x) + 1).replace(Heaviside(x), Heaviside(x, 1))
     Heaviside(x, 1) + 1
 
-    See Also
-    ========
+    For more information, see:
 
-    DiracDelta
-
-    References
-    ==========
-
-    .. [1] http://mathworld.wolfram.com/HeavisideStepFunction.html
-    .. [2] http://dlmf.nist.gov/1.16#iv
+    http://mathworld.wolfram.com/HeavisideStepFunction.html
 
     """
 

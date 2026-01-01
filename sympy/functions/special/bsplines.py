@@ -151,11 +151,6 @@ def bspline_basis(d, knots, n, x):
 
     x : symbol
 
-    See Also
-    ========
-
-    bspline_basis_set
-
     References
     ==========
 
@@ -242,11 +237,6 @@ def bspline_basis_set(d, knots, x):
         list of knots points of bspline
 
     x : symbol
-
-    See Also
-    ========
-
-    bspline_basis
 
     """
     n_splines = len(knots) - d - 1

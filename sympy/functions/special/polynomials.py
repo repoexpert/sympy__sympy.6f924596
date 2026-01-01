@@ -476,22 +476,6 @@ class chebyshevt(OrthogonalPolynomial):
     >>> diff(chebyshevt(n, x), x)
     n*chebyshevu(n - 1, x)
 
-    See Also
-    ========
-
-    jacobi, gegenbauer,
-    chebyshevt_root, chebyshevu, chebyshevu_root,
-    legendre, assoc_legendre,
-    hermite,
-    laguerre, assoc_laguerre,
-    sympy.polys.orthopolys.jacobi_poly
-    sympy.polys.orthopolys.gegenbauer_poly
-    sympy.polys.orthopolys.chebyshevt_poly
-    sympy.polys.orthopolys.chebyshevu_poly
-    sympy.polys.orthopolys.hermite_poly
-    sympy.polys.orthopolys.legendre_poly
-    sympy.polys.orthopolys.laguerre_poly
-
     References
     ==========
 
@@ -588,22 +572,6 @@ class chebyshevu(OrthogonalPolynomial):
     >>> diff(chebyshevu(n, x), x)
     (-x*chebyshevu(n, x) + (n + 1)*chebyshevt(n + 1, x))/(x**2 - 1)
 
-    See Also
-    ========
-
-    jacobi, gegenbauer,
-    chebyshevt, chebyshevt_root, chebyshevu_root,
-    legendre, assoc_legendre,
-    hermite,
-    laguerre, assoc_laguerre,
-    sympy.polys.orthopolys.jacobi_poly
-    sympy.polys.orthopolys.gegenbauer_poly
-    sympy.polys.orthopolys.chebyshevt_poly
-    sympy.polys.orthopolys.chebyshevu_poly
-    sympy.polys.orthopolys.hermite_poly
-    sympy.polys.orthopolys.legendre_poly
-    sympy.polys.orthopolys.laguerre_poly
-
     References
     ==========
 
@@ -683,21 +651,6 @@ class chebyshevt_root(Function):
     >>> chebyshevt(3, chebyshevt_root(3, 2))
     0
 
-    See Also
-    ========
-
-    jacobi, gegenbauer,
-    chebyshevt, chebyshevu, chebyshevu_root,
-    legendre, assoc_legendre,
-    hermite,
-    laguerre, assoc_laguerre,
-    sympy.polys.orthopolys.jacobi_poly
-    sympy.polys.orthopolys.gegenbauer_poly
-    sympy.polys.orthopolys.chebyshevt_poly
-    sympy.polys.orthopolys.chebyshevu_poly
-    sympy.polys.orthopolys.hermite_poly
-    sympy.polys.orthopolys.legendre_poly
-    sympy.polys.orthopolys.laguerre_poly
     """
 
     @classmethod
@@ -723,20 +676,6 @@ class chebyshevu_root(Function):
     >>> chebyshevu(3, chebyshevu_root(3, 2))
     0
 
-    See Also
-    ========
-
-    chebyshevt, chebyshevt_root, chebyshevu,
-    legendre, assoc_legendre,
-    hermite,
-    laguerre, assoc_laguerre,
-    sympy.polys.orthopolys.jacobi_poly
-    sympy.polys.orthopolys.gegenbauer_poly
-    sympy.polys.orthopolys.chebyshevt_poly
-    sympy.polys.orthopolys.chebyshevu_poly
-    sympy.polys.orthopolys.hermite_poly
-    sympy.polys.orthopolys.legendre_poly
-    sympy.polys.orthopolys.laguerre_poly
     """
 
 
@@ -778,22 +717,6 @@ class legendre(OrthogonalPolynomial):
     legendre(n, x)
     >>> diff(legendre(n,x), x)
     n*(x*legendre(n, x) - legendre(n - 1, x))/(x**2 - 1)
-
-    See Also
-    ========
-
-    jacobi, gegenbauer,
-    chebyshevt, chebyshevt_root, chebyshevu, chebyshevu_root,
-    assoc_legendre,
-    hermite,
-    laguerre, assoc_laguerre,
-    sympy.polys.orthopolys.jacobi_poly
-    sympy.polys.orthopolys.gegenbauer_poly
-    sympy.polys.orthopolys.chebyshevt_poly
-    sympy.polys.orthopolys.chebyshevu_poly
-    sympy.polys.orthopolys.hermite_poly
-    sympy.polys.orthopolys.legendre_poly
-    sympy.polys.orthopolys.laguerre_poly
 
     References
     ==========
@@ -894,22 +817,6 @@ class assoc_legendre(Function):
     >>> assoc_legendre(n,m,x)
     assoc_legendre(n, m, x)
 
-    See Also
-    ========
-
-    jacobi, gegenbauer,
-    chebyshevt, chebyshevt_root, chebyshevu, chebyshevu_root,
-    legendre,
-    hermite,
-    laguerre, assoc_laguerre,
-    sympy.polys.orthopolys.jacobi_poly
-    sympy.polys.orthopolys.gegenbauer_poly
-    sympy.polys.orthopolys.chebyshevt_poly
-    sympy.polys.orthopolys.chebyshevu_poly
-    sympy.polys.orthopolys.hermite_poly
-    sympy.polys.orthopolys.legendre_poly
-    sympy.polys.orthopolys.laguerre_poly
-
     References
     ==========
 
@@ -1000,21 +907,6 @@ class hermite(OrthogonalPolynomial):
     2*n*hermite(n - 1, x)
     >>> hermite(n, -x)
     (-1)**n*hermite(n, x)
-
-    See Also
-    ========
-
-    jacobi, gegenbauer,
-    chebyshevt, chebyshevt_root, chebyshevu, chebyshevu_root,
-    legendre, assoc_legendre,
-    laguerre, assoc_laguerre,
-    sympy.polys.orthopolys.jacobi_poly
-    sympy.polys.orthopolys.gegenbauer_poly
-    sympy.polys.orthopolys.chebyshevt_poly
-    sympy.polys.orthopolys.chebyshevu_poly
-    sympy.polys.orthopolys.hermite_poly
-    sympy.polys.orthopolys.legendre_poly
-    sympy.polys.orthopolys.laguerre_poly
 
     References
     ==========
@@ -1216,22 +1108,6 @@ class assoc_laguerre(OrthogonalPolynomial):
     alpha : Expr
         Arbitrary expression. For ``alpha=0`` regular Laguerre
         polynomials will be generated.
-
-    See Also
-    ========
-
-    jacobi, gegenbauer,
-    chebyshevt, chebyshevt_root, chebyshevu, chebyshevu_root,
-    legendre, assoc_legendre,
-    hermite,
-    laguerre,
-    sympy.polys.orthopolys.jacobi_poly
-    sympy.polys.orthopolys.gegenbauer_poly
-    sympy.polys.orthopolys.chebyshevt_poly
-    sympy.polys.orthopolys.chebyshevu_poly
-    sympy.polys.orthopolys.hermite_poly
-    sympy.polys.orthopolys.legendre_poly
-    sympy.polys.orthopolys.laguerre_poly
 
     References
     ==========

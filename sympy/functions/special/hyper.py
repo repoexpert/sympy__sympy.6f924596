@@ -168,8 +168,6 @@ class hyper(TupleParametersBase):
     ========
 
     sympy.simplify.hyperexpand
-    gamma
-    meijerg
 
     References
     ==========
@@ -472,7 +470,6 @@ class meijerg(TupleParametersBase):
     See Also
     ========
 
-    hyper
     sympy.simplify.hyperexpand
 
     References

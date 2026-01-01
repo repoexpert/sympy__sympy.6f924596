@@ -147,11 +147,6 @@ class besselj(BesselBase):
     >>> b.argument
     z
 
-    See Also
-    ========
-
-    bessely, besseli, besselk
-
     References
     ==========
 
@@ -258,7 +253,7 @@ class bessely(BesselBase):
     See Also
     ========
 
-    besselj, besseli, besselk
+    besselj
 
     References
     ==========
@@ -339,7 +334,7 @@ class besseli(BesselBase):
     See Also
     ========
 
-    besselj, bessely, besselk
+    besselj
 
     References
     ==========
@@ -439,7 +434,7 @@ class besselk(BesselBase):
     See Also
     ========
 
-    besselj, besseli, bessely
+    besselj
 
     References
     ==========
@@ -524,7 +519,7 @@ class hankel1(BesselBase):
     See Also
     ========
 
-    hankel2, besselj, bessely
+    besselj
 
     References
     ==========
@@ -571,7 +566,7 @@ class hankel2(BesselBase):
     See Also
     ========
 
-    hankel1, besselj, bessely
+    besselj
 
     References
     ==========
@@ -692,7 +687,7 @@ class jn(SphericalBesselBase):
     See Also
     ========
 
-    besselj, bessely, besselk, yn
+    besselj
 
     References
     ==========
@@ -768,7 +763,7 @@ class yn(SphericalBesselBase):
     See Also
     ========
 
-    besselj, bessely, besselk, jn
+    besselj, bessely, jn
 
     References
     ==========
@@ -991,11 +986,6 @@ def jn_zeros(n, k, method="sympy", dps=15):
     >>> from sympy import jn_zeros
     >>> jn_zeros(2, 4, dps=5)
     [5.7635, 9.095, 12.323, 15.515]
-
-    See Also
-    ========
-
-    jn, yn, besselj, besselk, bessely
 
     Parameters
     ==========
