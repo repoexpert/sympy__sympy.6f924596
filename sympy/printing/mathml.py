@@ -1848,40 +1848,6 @@ class MathMLPresentationPrinter(MathMLPrinterBase):
         x.appendChild(self.dom.createTextNode('&#x1D540;'))
         return x
 
-    def _print_floor(self, e):
-        mrow = self.dom.createElement('mrow')
-        x = self.dom.createElement('mfenced')
-        x.setAttribute('close', '\u230B')
-        x.setAttribute('open', '\u230A')
-        x.appendChild(self._print(e.args[0]))
-        mrow.appendChild(x)
-        return mrow
-
-    def _print_ceiling(self, e):
-        mrow = self.dom.createElement('mrow')
-        x = self.dom.createElement('mfenced')
-        x.setAttribute('close', '\u2309')
-        x.setAttribute('open', '\u2308')
-        x.appendChild(self._print(e.args[0]))
-        mrow.appendChild(x)
-        return mrow
-
-    def _print_Lambda(self, e):
-        x = self.dom.createElement('mfenced')
-        mrow = self.dom.createElement('mrow')
-        symbols = e.args[0]
-        if len(symbols) == 1:
-            symbols = self._print(symbols[0])
-        else:
-            symbols = self._print(symbols)
-        mrow.appendChild(symbols)
-        mo = self.dom.createElement('mo')
-        mo.appendChild(self.dom.createTextNode('&#x21A6;'))
-        mrow.appendChild(mo)
-        mrow.appendChild(self._print(e.args[1]))
-        x.appendChild(mrow)
-        return x
-
     def _print_tuple(self, e):
         x = self.dom.createElement('mfenced')
         for i in e:
