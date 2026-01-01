@@ -1621,7 +1621,10 @@ class Pow(Expr):
         return self.func(f, e)
 
     @cacheit
-    def _taylor_term(self, n, x, *previous_terms): # of (1 + x)**e
+    def taylor_term(self, n, x, *previous_terms):  # of (1+x)**e
+        if n < 0:
+            return S.Zero
+        x = _sympify(x)
         from sympy import binomial
         return binomial(self.exp, n) * self.func(x, n)
 

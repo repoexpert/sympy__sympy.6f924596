@@ -323,6 +323,7 @@ class Application(Basic, metaclass=FunctionClass):
         The eval() method is called when the class cls is about to be
         instantiated and it should return either some simplified instance
         (possible of some other class), or if the class cls should be
+
         unmodified, return None.
 
         Examples of eval() for the function "sign"
@@ -821,6 +822,18 @@ class Function(Application, Expr):
                 '%s has no _eval_as_leading_term routine' % self.func)
         else:
             return self.func(*args)
+
+    @classmethod
+    def taylor_term(cls, n, x, *previous_terms):
+        """General method for the taylor term.
+
+        This method is slow, because it differentiates n-times. Subclasses can
+        redefine it to make it faster by using the "previous_terms".
+        """
+        from sympy import C
+        x = sympify(x)
+        _x = Dummy('x')
+        return cls(_x).diff(_x, n).subs(_x, x).subs(x, 0) * x**n / C.factorial(n)
 
     def _sage_(self):
         import sage.all as sage

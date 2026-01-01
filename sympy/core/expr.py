@@ -3185,17 +3185,6 @@ class Expr(Basic, EvalfMixin):
         return (s + o).subs(k, exp(logw))
 
 
-    def taylor_term(self, n, x, *previous_terms):
-        """General method for the taylor term.
-
-        This method is slow, because it differentiates n-times. Subclasses can
-        redefine it to make it faster by using the "previous_terms".
-        """
-        from sympy import Dummy, factorial
-        x = sympify(x)
-        _x = Dummy('x')
-        return self.subs(x, _x).diff(_x, n).subs(_x, x).subs(x, 0) * x**n / factorial(n)
-
     def lseries(self, x=None, x0=0, dir='+', logx=None, cdir=0):
         """
         Wrapper for series yielding an iterator of the terms of the series.
