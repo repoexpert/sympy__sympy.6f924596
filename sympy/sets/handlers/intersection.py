@@ -19,6 +19,10 @@ def intersection_sets(a, b): # noqa:F811
 def intersection_sets(a, b): # noqa:F811
     return a
 
+@dispatch(Integers, Naturals)  # type: ignore # noqa:F811
+def intersection_sets(a, b): # noqa:F811
+    return b
+
 @dispatch(Naturals, Naturals)  # type: ignore # noqa:F811
 def intersection_sets(a, b): # noqa:F811
     return a if a is S.Naturals else b
@@ -100,7 +104,11 @@ def intersection_sets(a, b): # noqa:F811
 
 @dispatch(Range, Naturals)  # type: ignore # noqa:F811
 def intersection_sets(a, b): # noqa:F811
-    return intersection_sets(a, Interval(b.inf, S.Infinity))
+    return intersection_sets(a, Interval(1, S.Infinity))
+
+@dispatch(Naturals, Range)  # type: ignore # noqa:F811
+def intersection_sets(a, b): # noqa:F811
+    return intersection_sets(b, a)
 
 @dispatch(Range, Range)  # type: ignore # noqa:F811
 def intersection_sets(a, b): # noqa:F811
