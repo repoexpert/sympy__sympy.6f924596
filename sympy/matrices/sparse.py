@@ -5,7 +5,6 @@ from functools import reduce
 from sympy.core import SympifyError, Add
 from sympy.core.compatibility import as_int, is_sequence
 from sympy.core.containers import Dict
-from sympy.core.expr import Expr
 from sympy.core.singleton import S
 from sympy.core.sympify import _sympify
 from sympy.functions import Abs
@@ -269,9 +268,6 @@ class SparseMatrix(MatrixBase):
                     i = range(self.rows)[i]
                 elif is_sequence(i):
                     pass
-                elif isinstance(i, Expr) and not i.is_number:
-                    from sympy.matrices.expressions.matexpr import MatrixElement
-                    return MatrixElement(self, i, j)
                 else:
                     if i >= self.rows:
                         raise IndexError('Row index out of bounds')
@@ -280,9 +276,6 @@ class SparseMatrix(MatrixBase):
                     j = range(self.cols)[j]
                 elif is_sequence(j):
                     pass
-                elif isinstance(j, Expr) and not j.is_number:
-                    from sympy.matrices.expressions.matexpr import MatrixElement
-                    return MatrixElement(self, i, j)
                 else:
                     if j >= self.cols:
                         raise IndexError('Col index out of bounds')

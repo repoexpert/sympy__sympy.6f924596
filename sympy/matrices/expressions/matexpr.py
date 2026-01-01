@@ -697,18 +697,6 @@ class MatrixElement(Expr):
     is_symbol = True
     is_commutative = True
 
-    def __new__(cls, name, n, m):
-        n, m = map(_sympify, (n, m))
-        from sympy import MatrixBase
-        if isinstance(name, (MatrixBase,)):
-            if n.is_Integer and m.is_Integer:
-                return name[n, m]
-        if isinstance(name, str):
-            name = Symbol(name)
-        name = _sympify(name)
-        obj = Expr.__new__(cls, name, n, m)
-        return obj
-
     def doit(self, **kwargs):
         deep = kwargs.get('deep', True)
         if deep:
@@ -725,9 +713,6 @@ class MatrixElement(Expr):
         from sympy import Sum, symbols, Dummy
 
         if not isinstance(v, MatrixElement):
-            from sympy import MatrixBase
-            if isinstance(self.parent, MatrixBase):
-                return self.parent.diff(v)[self.i, self.j]
             return S.Zero
 
         M = self.args[0]
