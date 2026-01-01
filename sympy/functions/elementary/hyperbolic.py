@@ -1200,6 +1200,7 @@ class acosh(InverseHyperbolicFunction):
 
     @classmethod
     def eval(cls, arg):
+        from sympy import acos
         arg = sympify(arg)
 
         if arg.is_Number:
@@ -1246,36 +1247,14 @@ class acosh(InverseHyperbolicFunction):
                 return cst_table[arg]
 
         if arg is S.ComplexInfinity:
-            return S.ComplexInfinity
-        if arg == S.ImaginaryUnit*S.Infinity:
-            return S.Infinity + S.ImaginaryUnit*S.Pi/2
-        if arg == -S.ImaginaryUnit*S.Infinity:
-            return S.Infinity - S.ImaginaryUnit*S.Pi/2
+            return S.Infinity
 
-        if arg.is_zero:
-            return S.Pi*S.ImaginaryUnit*S.Half
-
-        if isinstance(arg, cosh) and arg.args[0].is_number:
-            z = arg.args[0]
-            if z.is_real:
-                from sympy.functions.elementary.complexes import Abs
-                return Abs(z)
-            r, i = match_real_imag(z)
-            if r is not None and i is not None:
-                f = floor(i/pi)
-                m = z - I*pi*f
-                even = f.is_even
-                if even is True:
-                    if r.is_nonnegative:
-                        return m
-                    elif r.is_negative:
-                        return -m
-                elif even is False:
-                    m -= I*pi
-                    if r.is_nonpositive:
-                        return -m
-                    elif r.is_positive:
-                        return m
+        else:
+            i_coeff = arg.as_coefficient(S.ImaginaryUnit)
+            if i_coeff is not None:
+                if _coeff_isneg(i_coeff):
+                    return S.ImaginaryUnit * acos(i_coeff)
+                return S.ImaginaryUnit * acos(-i_coeff)
 
     @staticmethod
     @cacheit
