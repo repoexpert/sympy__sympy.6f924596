@@ -433,9 +433,8 @@ def translate(s, a, b=None, c=None):
 
     mr = {}
     if a is None:
-        if c is not None:
-            raise ValueError('c should be None when a=None is passed, instead got %s' % c)
-        if b is None:
+        assert c is None
+        if not b:
             return s
         c = b
         a = b = ''
@@ -451,9 +450,11 @@ def translate(s, a, b=None, c=None):
                 a, b = [''.join(i) for i in list(zip(*short.items()))]
             else:
                 a = b = ''
-        elif len(a) != len(b):
-            raise ValueError('oldchars and newchars have different lengths')
-
+        else:
+            assert len(a) == len(b)
+    if PY3:
+        if c:
+            s = s.translate(maketrans('', '', c))
     if c:
         val = str.maketrans('', '', c)
         s = s.translate(val)
