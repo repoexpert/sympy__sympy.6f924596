@@ -9,14 +9,13 @@ sympy.stats.frv
 """
 
 
-from sympy import (Interval, Intersection, symbols, sympify, Dummy, nan,
-        Integral, And, Or, Piecewise, cacheit, integrate, oo, Lambda,
-        Basic, S, exp, I, FiniteSet, Ne, Eq, Union, poly, series, factorial,
+from sympy import (Interval, symbols, sympify, Dummy, nan,
+        Integral, And, Or, Piecewise, solve, cacheit, integrate, oo, Lambda,
+        Basic, exp, I, FiniteSet, Ne, Eq, Union, poly, series, factorial,
         lambdify)
 from sympy.core.function import PoleError
 from sympy.functions.special.delta_functions import DiracDelta
 from sympy.polys.polyerrors import PolynomialError
-from sympy.solvers.solveset import solveset
 from sympy.solvers.inequalities import reduce_rational_inequalities
 from sympy.core.sympify import _sympify
 from sympy.external import import_module
@@ -442,7 +441,7 @@ class SingleContinuousDistribution(ContinuousDistribution, NamedArgsMixin):
 
         pdf = self.pdf(x)
         cdf = integrate(pdf, (x, left_bound, x), **kwargs)
-        quantile = solveset(cdf - p, x, self.set)
+        quantile = solve(cdf - p, x)
         return Lambda(p, Piecewise((quantile, (p >= 0) & (p <= 1) ), (nan, True)))
 
     def _quantile(self, x):
@@ -684,10 +683,7 @@ class SingleContinuousPSpace(ContinuousPSpace, SinglePSpace):
             return self.density
         y = Dummy('y', real=True)
 
-        gs = solveset(expr - y, self.value, S.Reals)
-
-        if isinstance(gs, Intersection) and S.Reals in gs.args:
-            gs = list(gs.args[1])
+        gs = solve(expr - y, self.value)
 
         if not gs:
             raise ValueError("Can not solve %s for %s"%(expr, self.value))
