@@ -83,12 +83,12 @@ def _calc_factlist(nn):
         [1, 1, 2, 6, 24, 120, 720, 5040, 40320, 362880, 3628800]
     """
     if nn >= len(_Factlist):
-        for ii in range(len(_Factlist), int(nn + 1)):
+        for ii in range(len(_Factlist), nn + 1):
             _Factlist.append(_Factlist[ii - 1] * ii)
     return _Factlist[:int(nn) + 1]
 
 
-def wigner_3j(j_1, j_2, j_3, m_1, m_2, m_3):
+def wigner_3j(j_1, j_2, j_3, m_1, m_2, m_3, prec=None):
     r"""
     Calculate the Wigner 3j symbol `\operatorname{Wigner3j}(j_1,j_2,j_3,m_1,m_2,m_3)`.
 
@@ -97,11 +97,15 @@ def wigner_3j(j_1, j_2, j_3, m_1, m_2, m_3):
 
     j_1, j_2, j_3, m_1, m_2, m_3 :
         Integer or half integer.
+    prec :
+        Precision, default: ``None``. Providing a precision can
+        drastically speed up the calculation.
 
     Returns
     =======
 
-    Rational number times the square root of a rational number.
+    Rational number times the square root of a rational number
+    (if ``prec=None``), or real number if a precision is given.
 
     Examples
     ========
@@ -231,7 +235,7 @@ def wigner_3j(j_1, j_2, j_3, m_1, m_2, m_3):
     return res
 
 
-def clebsch_gordan(j_1, j_2, j_3, m_1, m_2, m_3):
+def clebsch_gordan(j_1, j_2, j_3, m_1, m_2, m_3, prec=None):
     r"""
     Calculates the Clebsch-Gordan coefficient.
     `\left\langle j_1 m_1 \; j_2 m_2 | j_3 m_3 \right\rangle`.
@@ -243,11 +247,15 @@ def clebsch_gordan(j_1, j_2, j_3, m_1, m_2, m_3):
 
     j_1, j_2, j_3, m_1, m_2, m_3 :
         Integer or half integer.
+    prec :
+        Precision, default: ``None``. Providing a precision can
+        drastically speed up the calculation.
 
     Returns
     =======
 
-    Rational number times the square root of a rational number.
+    Rational number times the square root of a rational number
+    (if ``prec=None``), or real number if a precision is given.
 
     Examples
     ========
@@ -282,7 +290,7 @@ def clebsch_gordan(j_1, j_2, j_3, m_1, m_2, m_3):
     - Jens Rasch (2009-03-24): initial version
     """
     res = (-1) ** sympify(j_1 - j_2 + m_3) * sqrt(2 * j_3 + 1) * \
-        wigner_3j(j_1, j_2, j_3, m_1, m_2, -m_3)
+        wigner_3j(j_1, j_2, j_3, m_1, m_2, -m_3, prec)
     return res
 
 
@@ -316,7 +324,6 @@ def _big_delta_coeff(aa, bb, cc, prec=None):
         sage: _big_delta_coeff(1,1,1)
         1/2*sqrt(1/6)
     """
-
     if int(aa + bb - cc) != (aa + bb - cc):
         raise ValueError("j values must be integer or half integer and fulfill the triangle relation")
     if int(aa + cc - bb) != (aa + cc - bb):
