@@ -21,7 +21,7 @@ def _ivl(cond, x):
     raise TypeError('unexpected cond type: %s' % cond)
 
 
-def _add_splines(c, b1, d, b2, x):
+def _add_splines(c, b1, d, b2):
     """Construct c*b1 + d*b2."""
 
     if b1 == S.Zero or c == S.Zero:
@@ -30,58 +30,24 @@ def _add_splines(c, b1, d, b2, x):
         rv = piecewise_fold(c * b1)
     else:
         new_args = []
-        # Just combining the Piecewise without any fancy optimization
-        p1 = piecewise_fold(c * b1)
-        p2 = piecewise_fold(d * b2)
-
-        # Search all Piecewise arguments except (0, True)
-        p2args = list(p2.args[:-1])
-
-        # This merging algorithm assumes the conditions in
-        # p1 and p2 are sorted
-        for arg in p1.args[:-1]:
-            expr = arg.expr
-            cond = arg.cond
-
-            lower = _ivl(cond, x)[0]
-
-            # Check p2 for matching conditions that can be merged
-            for i, arg2 in enumerate(p2args):
-                expr2 = arg2.expr
-                cond2 = arg2.cond
-
-                lower_2, upper_2 = _ivl(cond2, x)
-                if cond2 == cond:
-                    # Conditions match, join expressions
-                    expr += expr2
-                    # Remove matching element
-                    del p2args[i]
-                    # No need to check the rest
-                    break
-                elif lower_2 < lower and upper_2 <= lower:
-                    # Check if arg2 condition smaller than arg1,
-                    # add to new_args by itself (no match expected
-                    # in p1)
-                    new_args.append(arg2)
-                    del p2args[i]
-                    break
-
-            # Checked all, add expr and cond
-            new_args.append((expr, cond))
-
-        # Add remaining items from p2args
-        new_args.extend(p2args)
-
-        # Add final (0, True)
-        new_args.append((0, True))
-
-        rv = Piecewise(*new_args, evaluate=False)
+        n_intervals = len(b1.args)
+        if n_intervals != len(b2.args):
+            raise ValueError("Args of b1 and b2 are not equal")
+        new_args.append((c*b1.args[0].expr, b1.args[0].cond))
+        for i in range(1, n_intervals - 1):
+            new_args.append((
+                c*b1.args[i].expr + d*b2.args[i - 1].expr,
+                b1.args[i].cond
+            ))
+        new_args.append((d*b2.args[-2].expr, b2.args[-2].cond))
+        new_args.append(b2.args[-1])
+        rv = Piecewise(*new_args)
 
     return rv.expand()
 
 
 @lru_cache(maxsize=128)
-def bspline_basis(d, knots, n, x):
+def bspline_basis(d, knots, n, x, close=True):
     """
     The $n$-th B-spline at $x$ of degree $d$ with knots.
 
@@ -109,11 +75,11 @@ def bspline_basis(d, knots, n, x):
     Here is an example of a cubic B-spline:
 
         >>> bspline_basis(3, tuple(range(5)), 0, x)
-        Piecewise((x**3/6, (x >= 0) & (x <= 1)),
+        Piecewise((x**3/6, (x >= 0) & (x < 1)),
                   (-x**3/2 + 2*x**2 - 2*x + 2/3,
-                  (x >= 1) & (x <= 2)),
+                  (x >= 1) & (x < 2)),
                   (x**3/2 - 4*x**2 + 10*x - 22/3,
-                  (x >= 2) & (x <= 3)),
+                  (x >= 2) & (x < 3)),
                   (-x**3/6 + 2*x**2 - 8*x + 32/3,
                   (x >= 3) & (x <= 4)),
                   (0, True))
@@ -176,24 +142,26 @@ def bspline_basis(d, knots, n, x):
         raise ValueError("n + d + 1 must not exceed len(knots) - 1")
     if d == 0:
         result = Piecewise(
-            (S.One, Interval(knots[n], knots[n + 1]).contains(x)), (0, True)
+            (S.One, Interval(knots[n], knots[n + 1], False,
+             not close).contains(x)), (0, True)
         )
     elif d > 0:
         denom = knots[n + d + 1] - knots[n + 1]
         if denom != S.Zero:
             B = (knots[n + d + 1] - x) / denom
-            b2 = bspline_basis(d - 1, knots, n + 1, x)
+            b2 = bspline_basis(d - 1, knots, n + 1, x, close)
         else:
             b2 = B = S.Zero
 
         denom = knots[n + d] - knots[n]
         if denom != S.Zero:
             A = (x - knots[n]) / denom
-            b1 = bspline_basis(d - 1, knots, n, x)
+            b1 = bspline_basis(
+                d - 1, knots, n, x, close and (B == S.Zero or b2 == S.Zero))
         else:
             b1 = A = S.Zero
 
-        result = _add_splines(A, b1, B, b2, x)
+        result = _add_splines(A, b1, B, b2)
     else:
         raise ValueError("degree must be non-negative: %r" % n)
 
@@ -223,12 +191,12 @@ def bspline_basis_set(d, knots, x):
     >>> knots = range(5)
     >>> splines = bspline_basis_set(d, knots, x)
     >>> splines
-    [Piecewise((x**2/2, (x >= 0) & (x <= 1)),
-               (-x**2 + 3*x - 3/2, (x >= 1) & (x <= 2)),
+    [Piecewise((x**2/2, (x >= 0) & (x < 1)),
+               (-x**2 + 3*x - 3/2, (x >= 1) & (x < 2)),
                (x**2/2 - 3*x + 9/2, (x >= 2) & (x <= 3)),
                (0, True)),
-    Piecewise((x**2/2 - x + 1/2, (x >= 1) & (x <= 2)),
-              (-x**2 + 5*x - 11/2, (x >= 2) & (x <= 3)),
+    Piecewise((x**2/2 - x + 1/2, (x >= 1) & (x < 2)),
+              (-x**2 + 5*x - 11/2, (x >= 2) & (x < 3)),
               (x**2/2 - 4*x + 8, (x >= 3) & (x <= 4)),
               (0, True))]
 
