@@ -243,10 +243,8 @@ class PrettyPrinter(Printer):
         else:
             return self._print_Function(e)
 
-    def __print_Boolean(self, e, char, sort=True):
-        args = e.args
-        if sort:
-            args = sorted(e.args, key=default_sort_key)
+    def __print_Boolean(self, e, char):
+        args = sorted(e.args, key=default_sort_key)
         arg = args[0]
         pform = self._print(arg)
 
@@ -296,7 +294,7 @@ class PrettyPrinter(Printer):
 
     def _print_Implies(self, e, altchar=None):
         if self._use_unicode:
-            return self.__print_Boolean(e, altchar or "\N{RIGHTWARDS ARROW}", sort=False)
+            return self.__print_Boolean(e, altchar or "\N{RIGHTWARDS ARROW}")
         else:
             return self._print_Function(e)
 
