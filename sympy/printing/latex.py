@@ -561,11 +561,10 @@ class LatexPrinter(Printer):
 
         numer, denom = fraction(expr, exact=True)
 
-        if denom is S.One and Pow(1, -1, evaluate=False) not in expr.args:
+        if denom is S.One:
             # use the original expression here, since fraction() may have
             # altered it when producing numer and denom
             tex += convert(expr)
-
         else:
             snumer = convert(numer)
             sdenom = convert(denom)
