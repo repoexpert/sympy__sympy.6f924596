@@ -136,7 +136,7 @@ class Expr(Basic, EvalfMixin):
 
     def __eq__(self, other):
         try:
-            other = _sympify(other)
+            other = sympify(other)
             if not isinstance(other, Expr):
                 return False
         except (SympifyError, SyntaxError):
