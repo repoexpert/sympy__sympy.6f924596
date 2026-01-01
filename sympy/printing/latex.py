@@ -1992,21 +1992,16 @@ class LatexPrinter(Printer):
             return self._print(None)
 
     def _print_FiniteSet(self, s):
-        items = sorted(s.args, key=default_sort_key)
-        return self._print_set(items)
-
-    def _print_set(self, s):
-        items = sorted(s, key=default_sort_key)
-        if self._settings['decimal_separator'] == 'comma':
-            items = "; ".join(map(self._print, items))
-        elif self._settings['decimal_separator'] == 'period':
-            items = ", ".join(map(self._print, items))
+        if len(s) > 10:
+            printset = s.args[:3] + ('...',) + s.args[-3:]
         else:
-            raise ValueError('Unknown Decimal Separator')
-        return r"\left\{%s\right\}" % items
+            printset = s.args
+        return (r"\left\{"
+              + r", ".join(self._print(el) for el in printset)
+              + r"\right\}")
 
-
-    _print_frozenset = _print_set
+    _print_frozenset = _print_FiniteSet
+    _print_set = _print_FiniteSet
 
     def _print_Range(self, s):
         dots = object()
@@ -2106,7 +2101,7 @@ class LatexPrinter(Printer):
 
     def _print_Interval(self, i):
         if i.start == i.end:
-            return r"\left\{%s\right\}" % self._print(i.start)
+            return r"\left{%s\right}" % self._print(i.start)
 
         else:
             if i.left_open:

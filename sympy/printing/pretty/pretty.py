@@ -2011,8 +2011,11 @@ class PrettyPrinter(Printer):
                                    set.is_Intersection or set.is_ProductSet)
 
     def _print_FiniteSet(self, s):
-        items = sorted(s.args, key=default_sort_key)
-        return self._print_seq(items, '{', '}', ', ' )
+        if len(s) > 10:
+            printset = s.args[:3] + ('...',) + s.args[-3:]
+        else:
+            printset = s.args
+        return self._print_seq(printset, '{', '}', ', ' )
 
     def _print_Range(self, s):
 
