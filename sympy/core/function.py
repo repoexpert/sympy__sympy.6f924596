@@ -2382,19 +2382,12 @@ class Subs(Expr):
         return self.func(expr, v, pt)
 
     def _eval_derivative(self, s):
-        # Apply the chain rule of the derivative on the substitution variables:
-        val = Add.fromiter(p.diff(s) * Subs(self.expr.diff(v), self.variables, self.point).doit() for v, p in zip(self.variables, self.point))
-
-        # Check if there are free symbols in `self.expr`:
-        # First get the `expr_free_symbols`, which returns the free symbols
-        # that are directly contained in an expression node (i.e. stop
-        # searching if the node isn't an expression). At this point turn the
-        # expressions into `free_symbols` and check if there are common free
-        # symbols in `self.expr` and the deriving factor.
-        fs1 = {j for i in self.expr_free_symbols for j in i.free_symbols}
-        if len(fs1 & s.free_symbols) > 0:
-            val += Subs(self.expr.diff(s), self.variables, self.point).doit()
-        return val
+        if s not in self.free_symbols:
+            return S.Zero
+        return self.func(self.expr.diff(s), self.variables, self.point).doit() \
+            + Add(*[ Subs(point.diff(s) * self.expr.diff(arg),
+                    self.variables, self.point).doit() for arg,
+                    point in zip(self.variables, self.point) ])
 
     def _eval_nseries(self, x, n, logx, cdir=0):
         if x in self.point:
