@@ -644,8 +644,6 @@ class Abs(Function):
         if self.args[0].is_extended_real and exponent.is_integer:
             if exponent.is_even:
                 return self.args[0]**exponent
-            elif exponent is not S.NegativeOne and exponent.is_Integer:
-                return self.args[0]**(exponent - 1)*self
         return
 
     def _eval_nseries(self, x, n, logx, cdir=0):
