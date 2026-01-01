@@ -59,6 +59,34 @@ def limit(e, z, z0, dir="+"):
 
      limit_seq : returns the limit of a sequence.
     """
+    if e.is_Rational:
+        return e
+
+    if e.is_Pow:
+        if e.args[0] == z:
+            if e.args[1].is_Rational:
+                if e.args[1] > 0:
+                    return z0**e.args[1]
+                else:
+                    if z0 == 0:
+                        if dir == "+":
+                            return S.Infinity
+                        else:
+                            return -S.Infinity
+                    else:
+                        return z0**e.args[1]
+            if e.args[1].is_number:
+                if e.args[1].evalf() > 0:
+                    return S.Zero
+                else:
+                    if dir == "+":
+                        return S.Infinity
+                    else:
+                        return -S.Infinity
+
+    if e.is_Add:
+        if e.is_polynomial() and z0.is_finite:
+            return e.subs(z, z0)
 
     return Limit(e, z, z0, dir).doit(deep=False)
 
