@@ -2168,7 +2168,7 @@ class PrettyPrinter(Printer):
         return self._print_Add(s.truncate()) + self._print(dots)
 
     def _print_FormalPowerSeries(self, s):
-        return self._print_Add(s.infinite)
+        return self._print_Add(s.truncate())
 
     def _print_SetExpr(self, se):
         pretty_set = prettyForm(*self._print(se.set).parens())
