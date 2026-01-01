@@ -7,7 +7,6 @@ from sympy.core.relational import Relational, Eq, Ge, Lt
 from sympy.sets import Interval
 from sympy.sets.sets import FiniteSet, Union, EmptySet, Intersection
 from sympy.core.singleton import S
-from sympy.core.function import expand_mul
 
 from sympy.functions import Abs
 from sympy.logic import And
@@ -249,9 +248,8 @@ def reduce_rational_inequalities(exprs, gen, relational=True):
                     (numer, denom), gen)
             except PolynomialError:
                 raise PolynomialError(filldedent('''
-                    only polynomials and rational functions are
-                    supported in this context.
-                    '''))
+                    only polynomials and
+                    rational functions are supported in this context'''))
 
             if not opt.domain.is_Exact:
                 numer, denom, exact = numer.to_exact(), denom.to_exact(), False
@@ -306,9 +304,8 @@ def reduce_abs_inequality(expr, rel, gen):
     """
     if gen.is_extended_real is False:
          raise TypeError(filldedent('''
-            can't solve inequalities with absolute values containing
-            non-real variables.
-            '''))
+            can't solve inequalities with absolute
+            values containing non-real variables'''))
 
     def _bottom_up_scan(expr):
         exprs = []
@@ -458,7 +455,10 @@ def solve_univariate_inequality(expr, gen, relational=True, domain=S.Reals, cont
     # This keeps the function independent of the assumptions about `gen`.
     # `solveset` makes sure this function is called only when the domain is
     # real.
+    d = Dummy(real=True)
+    expr = expr.subs(gen, d)
     _gen = gen
+    gen = d
     _domain = domain
     if gen.is_extended_real is False:
         rv = S.EmptySet
@@ -513,36 +513,20 @@ def solve_univariate_inequality(expr, gen, relational=True, domain=S.Reals, cont
                 _domain = domain
 
         if rv is None:
-            n, d = e.as_numer_denom()
-            try:
-                if gen not in n.free_symbols and len(e.free_symbols) > 1:
-                    raise ValueError
-                # this might raise ValueError on its own
-                # or it might give None...
-                solns = solvify(e, gen, domain)
-                if solns is None:
-                    # in which case we raise ValueError
-                    raise ValueError
-            except (ValueError, NotImplementedError):
-                # replace gen with generic x since it's
-                # univariate anyway
-                raise NotImplementedError(filldedent('''
-                    The inequality, %s, cannot be solved using
-                    solve_univariate_inequality.
-                    ''' % expr.subs(gen, Symbol('x'))))
+            solns = solvify(e, gen, domain)
+            if solns is None:
+                raise NotImplementedError(filldedent('''The inequality cannot be
+                    solved using solve_univariate_inequality.'''))
+            singularities = []
+            for d in denoms(expr, gen):
+                singularities.extend(solvify(d, gen, domain))
+            if not continuous:
+                domain = continuous_domain(e, gen, domain)
 
-            expanded_e = expand_mul(e)
+            include_x = expr.func(0, 0)
+
             def valid(x):
-                # this is used to see if gen=x satisfies the
-                # relational by substituting it into the
-                # expanded form and testing against 0, e.g.
-                # if expr = x*(x + 1) < 2 then e = x*(x + 1) - 2
-                # and expanded_e = x**2 + x - 2; the test is
-                # whether a given value of x satisfies
-                # x**2 + x - 2 < 0
-                #
-                # expanded_e, expr and gen used from enclosing scope
-                v = expanded_e.subs(gen, expand_mul(x))
+                v = e.subs(gen, x)
                 try:
                     r = expr.func(v, 0)
                 except TypeError:
@@ -555,17 +539,7 @@ def solve_univariate_inequality(expr, gen, relational=True, domain=S.Reals, cont
                     v = v.n(2)
                     if v.is_comparable:
                         return expr.func(v, 0)
-                    # not comparable or couldn't be evaluated
-                    raise NotImplementedError(
-                        'relationship did not evaluate: %s' % r)
-
-            singularities = []
-            for d in denoms(expr, gen):
-                singularities.extend(solvify(d, gen, domain))
-            if not continuous:
-                domain = continuous_domain(expanded_e, gen, domain)
-
-            include_x = '=' in expr.rel_op and expr.rel_op != '!='
+                    return S.false
 
             try:
                 discontinuities = set(domain.boundary -
@@ -575,20 +549,7 @@ def solve_univariate_inequality(expr, gen, relational=True, domain=S.Reals, cont
                     discontinuities))).intersection(
                     Interval(domain.inf, domain.sup,
                     domain.inf not in domain, domain.sup not in domain))
-                if all(r.is_number for r in critical_points):
-                    reals = _nsort(critical_points, separated=True)[0]
-                else:
-                    sifted = sift(critical_points, lambda x: x.is_extended_real)
-                    if sifted[None]:
-                        # there were some roots that weren't known
-                        # to be real
-                        raise NotImplementedError
-                    try:
-                        reals = sifted[True]
-                        if len(reals) > 1:
-                            reals = list(sorted(reals))
-                    except TypeError:
-                        raise NotImplementedError
+                reals = _nsort(critical_points, separated=True)[0]
             except NotImplementedError:
                 raise NotImplementedError('sorting of these roots is not supported')
 
@@ -636,7 +597,7 @@ def solve_univariate_inequality(expr, gen, relational=True, domain=S.Reals, cont
 
                 make_real = make_real.intersect(im_sol)
 
-            sol_sets = [S.EmptySet]
+            empty = sol_sets = [S.EmptySet]
 
             start = domain.inf
             if start in domain and valid(start) and start.is_finite:
@@ -679,34 +640,14 @@ def solve_univariate_inequality(expr, gen, relational=True, domain=S.Reals, cont
 
 def _pt(start, end):
     """Return a point between start and end"""
-    if not start.is_infinite and not end.is_infinite:
-        pt = (start + end)/2
-    elif start.is_infinite and end.is_infinite:
+    if start.is_infinite and end.is_infinite:
         pt = S.Zero
+    elif end.is_infinite:
+        pt = start + 1
+    elif start.is_infinite:
+        pt = end - 1
     else:
-        if (start.is_infinite and start.is_extended_positive is None or
-                end.is_infinite and end.is_extended_positive is None):
-            raise ValueError('cannot proceed with unsigned infinite values')
-        if (end.is_infinite and end.is_extended_negative or
-                start.is_infinite and start.is_extended_positive):
-            start, end = end, start
-        # if possible, use a multiple of self which has
-        # better behavior when checking assumptions than
-        # an expression obtained by adding or subtracting 1
-        if end.is_infinite:
-            if start.is_extended_positive:
-                pt = start*2
-            elif start.is_extended_negative:
-                pt = start*S.Half
-            else:
-                pt = start + 1
-        elif start.is_infinite:
-            if end.is_extended_positive:
-                pt = end*S.Half
-            elif end.is_extended_negative:
-                pt = end*2
-            else:
-                pt = end - 1
+        pt = (start + end)/2
     return pt
 
 
@@ -907,8 +848,8 @@ def _reduce_inequalities(inequalities, symbols):
                 continue
             else:
                 raise NotImplementedError(filldedent('''
-                    inequality has more than one symbol of interest.
-                    '''))
+                    inequality has more than one
+                    symbol of interest'''))
 
         if expr.is_polynomial(gen):
             poly_part.setdefault(gen, []).append((expr, rel))
@@ -959,12 +900,11 @@ def reduce_inequalities(inequalities, symbols=[]):
     symbols = (set(symbols) or gens) & gens
     if any(i.is_extended_real is False for i in symbols):
         raise TypeError(filldedent('''
-            inequalities cannot contain symbols that are not real.
-            '''))
+            inequalities cannot contain symbols that are not real.'''))
 
     # make vanilla symbol real
-    recast = {i: Dummy(i.name, extended_real=True)
-        for i in gens if i.is_extended_real is None}
+    recast = dict([(i, Dummy(i.name, real=True))
+        for i in gens if i.is_real is None])
     inequalities = [i.xreplace(recast) for i in inequalities]
     symbols = {i.xreplace(recast) for i in symbols}
 
