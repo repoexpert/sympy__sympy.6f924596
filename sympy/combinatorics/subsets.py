@@ -327,6 +327,7 @@ class Subset(Basic):
         43
         """
         if self._rank_lex is None:
+            subset_index = [self.superset.index(j) for j in self.subset]
             def _ranklex(self, subset_index, i, n):
                 if subset_index == [] or i > n:
                     return 0
@@ -334,8 +335,7 @@ class Subset(Basic):
                     subset_index.remove(i)
                     return 1 + _ranklex(self, subset_index, i + 1, n)
                 return 2**(n - i - 1) + _ranklex(self, subset_index, i + 1, n)
-            indices = Subset.subset_indices(self.subset, self.superset)
-            self._rank_lex = _ranklex(self, indices, 0, self.superset_size)
+            self._rank_lex = _ranklex(self, subset_index, 0, self.superset_size)
         return self._rank_lex
 
     @property
@@ -508,9 +508,9 @@ class Subset(Basic):
         """
         bitlist = ['0'] * len(superset)
         if type(subset) is Subset:
-            subset = subset.subset
-        for i in Subset.subset_indices(subset, superset):
-            bitlist[i] = '1'
+            subset = subset.args[0]
+        for i in subset:
+            bitlist[superset.index(i)] = '1'
         return ''.join(bitlist)
 
     @classmethod
