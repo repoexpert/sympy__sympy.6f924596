@@ -2,7 +2,7 @@ from sympy.core import S, sympify, diff
 from sympy.core.decorators import deprecated
 from sympy.core.function import Function, ArgumentIndexError
 from sympy.core.logic import fuzzy_not
-from sympy.core.relational import Eq, Ne
+from sympy.core.relational import Eq
 from sympy.functions.elementary.complexes import im, sign
 from sympy.functions.elementary.piecewise import Piecewise
 from sympy.polys.polyerrors import PolynomialError
@@ -493,12 +493,10 @@ class Heaviside(Function):
             raise ArgumentIndexError(self, argindex)
 
     def __new__(cls, arg, H0=None, **options):
-        if isinstance(H0, Heaviside) and len(H0.args) == 1:
-            H0 = None
-
         if H0 is None:
             return super(cls, cls).__new__(cls, arg, **options)
-        return super(cls, cls).__new__(cls, arg, H0, **options)
+        else:
+            return super(cls, cls).__new__(cls, arg, H0, **options)
 
     @classmethod
     def eval(cls, arg, H0=None):
@@ -610,19 +608,19 @@ class Heaviside(Function):
         Examples
         ========
 
-        >>> from sympy import Heaviside, Symbol, sign, S
+        >>> from sympy import Heaviside, Symbol, sign
         >>> x = Symbol('x', real=True)
 
-        >>> Heaviside(x, H0=S.Half).rewrite(sign)
+        >>> Heaviside(x).rewrite(sign)
         sign(x)/2 + 1/2
 
         >>> Heaviside(x, 0).rewrite(sign)
-        Piecewise((sign(x)/2 + 1/2, Ne(x, 0)), (0, True))
+        Heaviside(x, 0)
 
-        >>> Heaviside(x - 2, H0=S.Half).rewrite(sign)
+        >>> Heaviside(x - 2).rewrite(sign)
         sign(x - 2)/2 + 1/2
 
-        >>> Heaviside(x**2 - 2*x + 1, H0=S.Half).rewrite(sign)
+        >>> Heaviside(x**2 - 2*x + 1).rewrite(sign)
         sign(x**2 - 2*x + 1)/2 + 1/2
 
         >>> y = Symbol('y')
@@ -640,13 +638,8 @@ class Heaviside(Function):
 
         """
         if arg.is_extended_real:
-            pw1 = Piecewise(
-                ((sign(arg) + 1)/2, Ne(arg, 0)),
-                (Heaviside(0, H0=H0), True))
-            pw2 = Piecewise(
-                ((sign(arg) + 1)/2, Eq(Heaviside(0, H0=H0), S(1)/2)),
-                (pw1, True))
-            return pw2
+            if H0 is None or H0 == S.Half:
+                return (sign(arg)+1)/2
 
     def _eval_rewrite_as_SingularityFunction(self, args, **kwargs):
         """
