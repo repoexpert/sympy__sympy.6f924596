@@ -193,38 +193,6 @@ for s in '+-=()':
     sub[s] = SSUB(s)
     sup[s] = SSUP(s)
 
-# Variable modifiers
-# TODO: Make brackets adjust to height of contents
-modifier_dict = {
-    # Accents
-    'mathring': lambda s: center_accent(s, '\N{COMBINING RING ABOVE}'),
-    'ddddot': lambda s: center_accent(s, '\N{COMBINING FOUR DOTS ABOVE}'),
-    'dddot': lambda s: center_accent(s, '\N{COMBINING THREE DOTS ABOVE}'),
-    'ddot': lambda s: center_accent(s, '\N{COMBINING DIAERESIS}'),
-    'dot': lambda s: center_accent(s, '\N{COMBINING DOT ABOVE}'),
-    'check': lambda s: center_accent(s, '\N{COMBINING CARON}'),
-    'breve': lambda s: center_accent(s, '\N{COMBINING BREVE}'),
-    'acute': lambda s: center_accent(s, '\N{COMBINING ACUTE ACCENT}'),
-    'grave': lambda s: center_accent(s, '\N{COMBINING GRAVE ACCENT}'),
-    'tilde': lambda s: center_accent(s, '\N{COMBINING TILDE}'),
-    'hat': lambda s: center_accent(s, '\N{COMBINING CIRCUMFLEX ACCENT}'),
-    'bar': lambda s: center_accent(s, '\N{COMBINING OVERLINE}'),
-    'vec': lambda s: center_accent(s, '\N{COMBINING RIGHT ARROW ABOVE}'),
-    'prime': lambda s: s+'\N{PRIME}',
-    'prm': lambda s: s+'\N{PRIME}',
-    # # Faces -- these are here for some compatibility with latex printing
-    # 'bold': lambda s: s,
-    # 'bm': lambda s: s,
-    # 'cal': lambda s: s,
-    # 'scr': lambda s: s,
-    # 'frak': lambda s: s,
-    # Brackets
-    'norm': lambda s: '\N{DOUBLE VERTICAL LINE}'+s+'\N{DOUBLE VERTICAL LINE}',
-    'avg': lambda s: '\N{MATHEMATICAL LEFT ANGLE BRACKET}'+s+'\N{MATHEMATICAL RIGHT ANGLE BRACKET}',
-    'abs': lambda s: '\N{VERTICAL LINE}'+s+'\N{VERTICAL LINE}',
-    'mag': lambda s: '\N{VERTICAL LINE}'+s+'\N{VERTICAL LINE}',
-}
-
 # VERTICAL OBJECTS
 HUP = lambda symb: U('%s UPPER HOOK' % symb_2txt[symb])
 CUP = lambda symb: U('%s UPPER CORNER' % symb_2txt[symb])
@@ -517,21 +485,10 @@ def pretty_symbol(symb_name, bold_name=False):
 
     name, sups, subs = split_super_sub(symb_name)
 
-    def translate(s, bold_name) :
-        if bold_name:
-            gG = greek_bold_unicode.get(s)
-        else:
-            gG = greek_unicode.get(s)
-        if gG is not None:
-            return gG
-        for key in sorted(modifier_dict.keys(), key=lambda k:len(k), reverse=True) :
-            if s.lower().endswith(key) and len(s)>len(key):
-                return modifier_dict[key](translate(s[:-len(key)], bold_name))
-        if bold_name:
-            return ''.join([bold_unicode[c] for c in s])
-        return s
-
-    name = translate(name, bold_name)
+    # let's prettify name
+    gG = greek_unicode.get(name)
+    if gG is not None:
+        name = gG
 
     # Let's prettify sups/subs. If it fails at one of them, pretty sups/subs are
     # not used at all.
@@ -555,11 +512,7 @@ def pretty_symbol(symb_name, bold_name=False):
 
     # glue the results into one string
     if pretty_subs is None:  # nice formatting of sups/subs did not work
-        if subs:
-            name += '_'+'_'.join([translate(s, bold_name) for s in subs])
-        if sups:
-            name += '__'+'__'.join([translate(s, bold_name) for s in sups])
-        return name
+        return symb_name
     else:
         sups_result = ' '.join(pretty_sups)
         subs_result = ' '.join(pretty_subs)
