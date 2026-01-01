@@ -112,12 +112,6 @@ class ConditionSet(Set):
 
         condition = as_Boolean(condition)
 
-        if condition is S.true:
-            return base_set
-
-        if condition is S.false:
-            return S.EmptySet
-
         if isinstance(base_set, EmptySet):
             return base_set
 
