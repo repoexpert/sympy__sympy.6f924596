@@ -1920,7 +1920,10 @@ class Derivative(Expr):
 
     @classmethod
     def _get_zero_with_shape_like(cls, expr):
-        return S.Zero
+        if isinstance(expr, (MatrixCommon, NDimArray)):
+            return expr.zeros(*expr.shape)
+        elif expr.is_scalar:
+            return S.Zero
 
     @classmethod
     def _dispatch_eval_derivative_n_times(cls, expr, v, count):
