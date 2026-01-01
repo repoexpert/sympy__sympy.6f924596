@@ -317,19 +317,6 @@ def lambdify(args: Iterable, expr, modules=None, printer=None, use_imps=True,
           with a custom version, you can use
           ``[{'sin': custom_sin}, 'numpy']``).
 
-    dummify : bool, optional
-        Whether or not the variables in the provided expression that are not
-        valid Python identifiers are substituted with dummy symbols.
-
-        This allows for undefined functions like ``Function('f')(t)`` to be
-        supplied as arguments. By default, the variables are only dummified
-        if they are not valid Python identifiers.
-
-        Set ``dummify=True`` to replace all arguments with dummy symbols
-        (if ``args`` is not a string) - for example, to ensure that the
-        arguments do not redefine any built-in names.
-
-
     Examples
     ========
 
@@ -780,6 +767,14 @@ def lambdify(args: Iterable, expr, modules=None, printer=None, use_imps=True,
         for term in syms:
             namespace.update({str(term): term})
 
+    # Create lambda function.
+    lstr = lambdastr(args, expr, printer=printer, dummify=dummify)
+
+    # Provide lambda expression with builtins, and compatible implementation of range
+    namespace.update({'builtins':builtins, 'range':range})
+
+    return eval(lstr, namespace)
+
     if printer is None:
         if _module_present('mpmath', namespaces):
             from sympy.printing.pycode import MpmathPrinter as Printer # type: ignore
@@ -835,9 +830,10 @@ def lambdify(args: Iterable, expr, modules=None, printer=None, use_imps=True,
     # Create the function definition code and execute it
     funcname = '_lambdifygenerated'
     if _module_present('tensorflow', namespaces):
-        funcprinter = _TensorflowEvaluatorPrinter(printer, dummify) # type: _EvaluatorPrinter
+        funcprinter = _TensorflowEvaluatorPrinter(printer, dummify=dummify)
     else:
-        funcprinter = _EvaluatorPrinter(printer, dummify)
+        funcprinter = _EvaluatorPrinter(printer, dummify=dummify)
+
     funcstr = funcprinter.doprint(funcname, args, expr)
 
     # Collect the module imports from the code printers.
