@@ -238,7 +238,7 @@ class Limit(Expr):
                 newe = e.subs(z, z + z0)
             try:
                 coeff, ex = newe.leadterm(z, cdir)
-            except (ValueError, NotImplementedError):
+            except ValueError:
                 pass
             else:
                 if ex > 0:
