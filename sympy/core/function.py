@@ -1474,7 +1474,7 @@ class Derivative(Expr):
             if old_v is not None:
                 if obj is not None:
                     # remove the dummy that was used
-                    obj = obj.subs(v, old_v)
+                    obj = Subs(obj, v, old_v)
                 # restore expr
                 expr = old_expr
 
@@ -1738,68 +1738,7 @@ class Derivative(Expr):
             if _subset(old_vars, self_vars):
                 return _derivative_dispatch(new, *(self_vars - old_vars).items()).canonical
 
-        args = list(self.args)
-        newargs = list(x._subs(old, new) for x in args)
-        if args[0] == old:
-            # complete replacement of self.expr
-            # we already checked that the new is valid so we know
-            # it won't be a problem should it appear in variables
-            return _derivative_dispatch(*newargs)
-
-        if newargs[0] != args[0]:
-            # case (1) can't change expr by introducing something that is in
-            # the _wrt_variables if it was already in the expr
-            # e.g.
-            # for Derivative(f(x, g(y)), y), x cannot be replaced with
-            # anything that has y in it; for f(g(x), g(y)).diff(g(y))
-            # g(x) cannot be replaced with anything that has g(y)
-            syms = {vi: Dummy() for vi in self._wrt_variables
-                if not vi.is_Symbol}
-            wrt = {syms.get(vi, vi) for vi in self._wrt_variables}
-            forbidden = args[0].xreplace(syms).free_symbols & wrt
-            nfree = new.xreplace(syms).free_symbols
-            ofree = old.xreplace(syms).free_symbols
-            if (nfree - ofree) & forbidden:
-                return Subs(self, old, new)
-
-        viter = ((i, j) for ((i, _), (j, _)) in zip(newargs[1:], args[1:]))
-        if any(i != j for i, j in viter):  # a wrt-variable change
-            # case (2) can't change vars by introducing a variable
-            # that is contained in expr, e.g.
-            # for Derivative(f(z, g(h(x), y)), y), y cannot be changed to
-            # x, h(x), or g(h(x), y)
-            for a in _atomic(self.expr, recursive=True):
-                for i in range(1, len(newargs)):
-                    vi, _ = newargs[i]
-                    if a == vi and vi != args[i][0]:
-                        return Subs(self, old, new)
-            # more arg-wise checks
-            vc = newargs[1:]
-            oldv = self._wrt_variables
-            newe = self.expr
-            subs = []
-            for i, (vi, ci) in enumerate(vc):
-                if not vi._diff_wrt:
-                    # case (3) invalid differentiation expression so
-                    # create a replacement dummy
-                    xi = Dummy('xi_%i' % i)
-                    # replace the old valid variable with the dummy
-                    # in the expression
-                    newe = newe.xreplace({oldv[i]: xi})
-                    # and replace the bad variable with the dummy
-                    vc[i] = (xi, ci)
-                    # and record the dummy with the new (invalid)
-                    # differentiation expression
-                    subs.append((xi, vi))
-
-            if subs:
-                # handle any residual substitution in the expression
-                newe = newe._subs(old, new)
-                # return the Subs-wrapped derivative
-                return Subs(Derivative(newe, *vc), *zip(*subs))
-
-        # everything was ok
-        return _derivative_dispatch(*newargs)
+        return Derivative(*(x._subs(old, new) for x in self.args))
 
     def _eval_lseries(self, x, logx, cdir=0):
         dx = self.variables
