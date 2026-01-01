@@ -210,17 +210,7 @@ class ReprPrinter(Printer):
         return "%s(%s)" % (s.__class__.__name__, self._print(s.name))
 
     def _print_Symbol(self, expr):
-        d = expr._assumptions.generator
-        # print the dummy_index like it was an assumption
-        if expr.is_Dummy:
-            d['dummy_index'] = expr.dummy_index
-
-        if d == {}:
-            return "%s(%s)" % (expr.__class__.__name__, self._print(expr.name))
-        else:
-            attr = ['%s=%s' % (k, v) for k, v in d.items()]
-            return "%s(%s, %s)" % (expr.__class__.__name__,
-                                   self._print(expr.name), ', '.join(attr))
+        return "%s(%s)" % (expr.__class__.__name__, self._print(expr.name))
 
     def _print_CoordinateSymbol(self, expr):
         d = expr._assumptions.generator
