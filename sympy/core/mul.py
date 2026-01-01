@@ -799,18 +799,6 @@ class Mul(Expr, AssocOp):
                 coeffr.append(r)
             elif r.is_zero:
                 coeffi.append(i*S.ImaginaryUnit)
-            elif a.is_commutative:
-                # search for complex conjugate pairs:
-                for i, x in enumerate(other):
-                    if x == a.conjugate():
-                        coeffr.append(Abs(x)**2)
-                        del other[i]
-                        break
-                else:
-                    if a.is_Add:
-                        addterms *= a
-                    else:
-                        other.append(a)
             else:
                 other.append(a)
         m = self.func(*other)
