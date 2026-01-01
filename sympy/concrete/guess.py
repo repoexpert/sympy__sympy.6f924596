@@ -4,12 +4,12 @@ from sympy.utilities import public
 
 from sympy.core import Function, Symbol
 from sympy.core.numbers import Zero
-from sympy import (sympify, floor, lcm, denom, Integer, Rational,
-                   exp, integrate, symbols, Product, product)
+from sympy import sympify, floor, sqrt, Rational
+from mpmath import pslq, sqrt, mp
 from sympy.polys.polyfuncs import rational_interpolate as rinterp
 
 @public
-def find_simple_recurrence_vector(l):
+def find_simple_recurrence_vector(v, maxcoeff=1024):
     """
     This function is used internally by other functions from the
     sympy.concrete.guess module. While most users may want to rather use the
@@ -46,35 +46,27 @@ def find_simple_recurrence_vector(l):
     user-friendly.
 
     """
-    q1 = [0]
-    q2 = [Integer(1)]
-    b, z = 0, len(l) >> 1
-    while len(q2) <= z:
-        while l[b]==0:
-            b += 1
-            if b == len(l):
-                c = 1
-                for x in q2:
-                    c = lcm(c, denom(x))
-                if q2[0]*c < 0: c = -c
-                for k in range(len(q2)):
-                    q2[k] = int(q2[k]*c)
-                return q2
-        a = Integer(1)/l[b]
-        m = [a]
-        for k in range(b+1, len(l)):
-            m.append(-sum(l[j+1]*m[b-j-1] for j in range(b, k))*a)
-        l, m = m, [0] * max(len(q2), b+len(q1))
-        for k in range(len(q2)):
-            m[k] = a*q2[k]
-        for k in range(b, b+len(q1)):
-            m[k] += q1[k-b]
-        while m[-1]==0: m.pop() # because trailing zeros can occur
-        q1, q2, b = q2, m, 1
-    return [0]
+    l = len(v)>>1
+
+    previous = mp.prec # save current precision
+    mp.prec = 128
+    b = [sum(sqrt((l>>1)**2 + k)*v[-1-k-i] for k in range(l))
+          for i in range(l)]
+    p = pslq(b,
+             maxcoeff = maxcoeff,
+             maxsteps = 128 + 4*l)
+    mp.prec = previous # restore current precision
+    if p == None: return [0]
+
+    first, last = 0, l-1
+    while p[first]==0: first += 1
+    while p[last]==0:
+        last -= 1
+        if first == last: return [0] # TODO: probably never occuring
+    return p[first:last+1]
 
 @public
-def find_simple_recurrence(v, A=Function('a'), N=Symbol('n')):
+def find_simple_recurrence(v, A=Function('a'), N=Symbol('n'), maxcoeff=1024):
     """
     Detects and returns a recurrence relation from a sequence of several integer
     (or rational) terms. The name of the function in the returned expression is
@@ -96,7 +88,7 @@ def find_simple_recurrence(v, A=Function('a'), N=Symbol('n')):
     -8*f(i) + 3*f(i + 1) - 5*f(i + 2) + f(i + 3)
 
     """
-    p = find_simple_recurrence_vector(v)
+    p = find_simple_recurrence_vector(v, maxcoeff=maxcoeff)
     n = len(p)
     if n <= 1: return Zero()
 
@@ -170,7 +162,7 @@ def rationalize(x, maxcoeff=10000):
 
 
 @public
-def guess_generating_function_rational(v, X=Symbol('x')):
+def guess_generating_function_rational(v, X=Symbol('x'), maxcoeff=1024):
     """
     Tries to "guess" a rational generating function for a sequence of rational
     numbers v.
@@ -192,7 +184,7 @@ def guess_generating_function_rational(v, X=Symbol('x')):
 
     """
     #   a) compute the denominator as q
-    q = find_simple_recurrence_vector(v)
+    q = find_simple_recurrence_vector(v, maxcoeff=maxcoeff)
     n = len(q)
     if n <= 1: return None
     #   b) compute the numerator as p
@@ -203,189 +195,42 @@ def guess_generating_function_rational(v, X=Symbol('x')):
 
 
 @public
-def guess_generating_function(v, X=Symbol('x'), types=['all'], maxsqrtn=2):
+def guess_generating_function(v, X=Symbol('x'), maxcoeff=1024, maxsqrtn=2):
     """
     Tries to "guess" a generating function for a sequence of rational numbers v.
     Only a few patterns are implemented yet.
-
-    Explanation
-    ===========
-
-    The function returns a dictionary where keys are the name of a given type of
-    generating function. Six types are currently implemented:
-
-         type  |  formal definition
-        -------+----------------------------------------------------------------
-        ogf    | f(x) = Sum(            a_k * x^k       ,  k: 0..infinity )
-        egf    | f(x) = Sum(            a_k * x^k / k!  ,  k: 0..infinity )
-        lgf    | f(x) = Sum( (-1)^(k+1) a_k * x^k / k   ,  k: 1..infinity )
-               |        (with initial index being hold as 1 rather than 0)
-        hlgf   | f(x) = Sum(            a_k * x^k / k   ,  k: 1..infinity )
-               |        (with initial index being hold as 1 rather than 0)
-        lgdogf | f(x) = derivate( log(Sum( a_k * x^k, k: 0..infinity )), x)
-        lgdegf | f(x) = derivate( log(Sum( a_k * x^k / k!, k: 0..infinity )), x)
-
-    In order to spare time, the user can select only some types of generating
-    functions (default being ['all']). While forgetting to use a list in the
-    case of a single type may seem to work most of the time as in: types='ogf'
-    this (convenient) syntax may lead to unexpected extra results in some cases.
-
-    Discarding a type when calling the function does not mean that the type will
-    not be present in the returned dictionary; it only means that no extra
-    computation will be performed for that type, but the function may still add
-    it in the result when it can be easily converted from another type.
-
-    Two generating functions (lgdogf and lgdegf) are not even computed if the
-    initial term of the sequence is 0; it may be useful in that case to try
-    again after having removed the leading zeros.
 
     Examples
     ========
 
     >>> from sympy.concrete.guess import guess_generating_function as ggf
-    >>> ggf([k+1 for k in range(12)], types=['ogf', 'lgf', 'hlgf'])
-    {'hlgf': 1/(1 - x), 'lgf': 1/(x + 1), 'ogf': 1/(x**2 - 2*x + 1)}
+    >>> from sympy import fibonacci
+    >>> ggf([fibonacci(k) for k in range(5, 15)])
+    (3*x + 5)/(-x**2 - x + 1)
 
     >>> from sympy import sympify
     >>> l = sympify("[3/2, 11/2, 0, -121/2, -363/2, 121]")
     >>> ggf(l)
-    {'ogf': (x + 3/2)/(11*x**2 - 3*x + 1)}
-
-    >>> from sympy import fibonacci
-    >>> ggf([fibonacci(k) for k in range(5, 15)], types=['ogf'])
-    {'ogf': (3*x + 5)/(-x**2 - x + 1)}
-
-    >>> from sympy import factorial
-    >>> ggf([factorial(k) for k in range(12)], types=['ogf', 'egf', 'lgf'])
-    {'egf': 1/(1 - x)}
-
-    >>> ggf([k+1 for k in range(12)], types=['egf'])
-    {'egf': (x + 1)*exp(x), 'lgdegf': (x + 2)/(x + 1)}
+    (x + 3/2)/(11*x**2 - 3*x + 1)
 
     N-th root of a rational function can also be detected (below is an example
-    coming from the sequence A108626 from http://oeis.org).
+    coming from the sequence A108626 from http://oeis.org ).
     The greatest n-th root to be tested is specified as maxsqrtn (default 2).
 
-    >>> ggf([1, 2, 5, 14, 41, 124, 383, 1200, 3799, 12122, 38919])['ogf']
+    >>> ggf([1, 2, 5, 14, 41, 124, 383, 1200, 3799, 12122, 38919])
     sqrt(1/(x**4 + 2*x**2 - 4*x + 1))
 
     References
     ==========
-
-    .. [1] "Concrete Mathematics", R.L. Graham, D.E. Knuth, O. Patashnik
-    .. [2] https://oeis.org/wiki/Generating_functions
+    "Concrete Mathematics", R.L. Graham, D.E. Knuth, O. Patashnik
 
     """
-    # List of all types of all g.f. known by the algorithm
-    if 'all' in types:
-        types = ['ogf', 'egf', 'lgf', 'hlgf', 'lgdogf', 'lgdegf']
-
-    result = {}
-
-    # Ordinary Generating Function (ogf)
-    if 'ogf' in types:
-        # Perform some convolutions of the sequence with itself
-        t = [1 if k==0 else 0 for k in range(len(v))]
-        for d in range(max(1, maxsqrtn)):
-            t = [sum(t[n-i]*v[i] for i in range(n+1)) for n in range(len(v))]
-            g = guess_generating_function_rational(t, X=X)
-            if g:
-                result['ogf'] = g**Rational(1, d+1)
-                break
-
-    # Exponential Generating Function (egf)
-    if 'egf' in types:
-        # Transform sequence (division by factorial)
-        w, f = [], Integer(1)
-        for i, k in enumerate(v):
-            f *= i if i else 1
-            w.append(k/f)
-        # Perform some convolutions of the sequence with itself
-        t = [1 if k==0 else 0 for k in range(len(w))]
-        for d in range(max(1, maxsqrtn)):
-            t = [sum(t[n-i]*w[i] for i in range(n+1)) for n in range(len(w))]
-            g = guess_generating_function_rational(t, X=X)
-            if g:
-                result['egf'] = g**Rational(1, d+1)
-                break
-
-    # Logarithmic Generating Function (lgf)
-    if 'lgf' in types:
-        # Transform sequence (multiplication by (-1)^(n+1) / n)
-        w, f = [], Integer(-1)
-        for i, k in enumerate(v):
-            f = -f
-            w.append(f*k/Integer(i+1))
-        # Perform some convolutions of the sequence with itself
-        t = [1 if k==0 else 0 for k in range(len(w))]
-        for d in range(max(1, maxsqrtn)):
-            t = [sum(t[n-i]*w[i] for i in range(n+1)) for n in range(len(w))]
-            g = guess_generating_function_rational(t, X=X)
-            if g:
-                result['lgf'] = g**Rational(1, d+1)
-                break
-
-    # Hyperbolic logarithmic Generating Function (hlgf)
-    if 'hlgf' in types:
-        # Transform sequence (division by n+1)
-        w = []
-        for i, k in enumerate(v):
-            w.append(k/Integer(i+1))
-        # Perform some convolutions of the sequence with itself
-        t = [1 if k==0 else 0 for k in range(len(w))]
-        for d in range(max(1, maxsqrtn)):
-            t = [sum(t[n-i]*w[i] for i in range(n+1)) for n in range(len(w))]
-            g = guess_generating_function_rational(t, X=X)
-            if g:
-                result['hlgf'] = g**Rational(1, d+1)
-                break
-
-    # Logarithmic derivative of ordinary generating Function (lgdogf)
-    if v[0] != 0 and ('lgdogf' in types
-                       or ('ogf' in types and 'ogf' not in result)):
-        # Transform sequence by computing f'(x)/f(x)
-        # because log(f(x)) = integrate( f'(x)/f(x) )
-        a, w = sympify(v[0]), []
-        for n in range(len(v)-1):
-            w.append(
-               (v[n+1]*(n+1) - sum(w[-i-1]*v[i+1] for i in range(n)))/a)
-        # Perform some convolutions of the sequence with itself
-        t = [1 if k==0 else 0 for k in range(len(w))]
-        for d in range(max(1, maxsqrtn)):
-            t = [sum(t[n-i]*w[i] for i in range(n+1)) for n in range(len(w))]
-            g = guess_generating_function_rational(t, X=X)
-            if g:
-                result['lgdogf'] = g**Rational(1, d+1)
-                if 'ogf' not in result:
-                    result['ogf'] = exp(integrate(result['lgdogf'], X))
-                break
-
-    # Logarithmic derivative of exponential generating Function (lgdegf)
-    if v[0] != 0 and ('lgdegf' in types
-                       or ('egf' in types and 'egf' not in result)):
-        # Transform sequence / step 1 (division by factorial)
-        z, f = [], Integer(1)
-        for i, k in enumerate(v):
-            f *= i if i else 1
-            z.append(k/f)
-        # Transform sequence / step 2 by computing f'(x)/f(x)
-        # because log(f(x)) = integrate( f'(x)/f(x) )
-        a, w = z[0], []
-        for n in range(len(z)-1):
-            w.append(
-               (z[n+1]*(n+1) - sum(w[-i-1]*z[i+1] for i in range(n)))/a)
-        # Perform some convolutions of the sequence with itself
-        t = [1 if k==0 else 0 for k in range(len(w))]
-        for d in range(max(1, maxsqrtn)):
-            t = [sum(t[n-i]*w[i] for i in range(n+1)) for n in range(len(w))]
-            g = guess_generating_function_rational(t, X=X)
-            if g:
-                result['lgdegf'] = g**Rational(1, d+1)
-                if 'egf' not in result:
-                    result['egf'] = exp(integrate(result['lgdegf'], X))
-                break
-
-    return result
+    # Perform some convolutions of the sequence with itself
+    t = [1 if k==0 else 0 for k in range(len(v))]
+    for d in range(max(1, maxsqrtn)):
+      t = [sum(t[n-i]*v[i] for i in range(n+1)) for n in range(len(v))]
+      g = guess_generating_function_rational(t, X=X, maxcoeff=maxcoeff)
+      if g: return g**Rational(1, d+1)
 
 
 @public
