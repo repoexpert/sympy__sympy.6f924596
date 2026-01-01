@@ -2203,13 +2203,9 @@ class Ray2D(LinearEntity2D, Ray):
                 if p2 is None:
                     c *= S.Pi
             else:
-                c = angle % (2*S.Pi)
+                c = angle
             if not p2:
-                m = 2*c/S.Pi
-                left = And(1 < m, m < 3)  # is it in quadrant 2 or 3?
-                x = Piecewise((-1, left), (Piecewise((0, Eq(m % 1, 0)), (1, True)), True))
-                y = Piecewise((-tan(c), left), (Piecewise((1, Eq(m, 1)), (-1, Eq(m, 3)), (tan(c), True)), True))
-                p2 = p1 + Point(x, y)
+                p2 = p1 + Point(1, tan(c))
         else:
             raise ValueError('A 2nd point or keyword "angle" must be used.')
 
