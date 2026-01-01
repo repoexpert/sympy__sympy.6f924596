@@ -900,14 +900,13 @@ class harmonic(Function):
 
         return self
 
-    def _eval_rewrite_as_tractable(self, n, m=1, limitvar=None, **kwargs):
-        from sympy import polygamma
+    def _eval_rewrite_as_tractable(self, n, m=1):
+        from sympy.functions.special.gamma_functions import polygamma
         return self.rewrite(polygamma).rewrite("tractable", deep=True)
 
     def _eval_evalf(self, prec):
-        from sympy import polygamma
-        if all(i.is_number for i in self.args):
-            return self.rewrite(polygamma)._eval_evalf(prec)
+        from sympy.functions.special.gamma_functions import polygamma
+        return self.rewrite(polygamma).evalf(n=prec)
 
 
 #----------------------------------------------------------------------------#
@@ -1201,7 +1200,6 @@ class catalan(Function):
             return True
 
     def _eval_evalf(self, prec):
-        from sympy import gamma
         if self.args[0].is_number:
             return self.rewrite(gamma)._eval_evalf(prec)
 
