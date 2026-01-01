@@ -1198,7 +1198,7 @@ class Pow(Expr):
         if self.exp.is_Integer:
             exp = self.exp
             re_e, im_e = self.base.as_real_imag(deep=deep)
-            if not im_e:
+            if re_e.func == re or im_e.func == im or not im_e:
                 return self, S.Zero
             a, b = symbols('a b', cls=Dummy)
             if exp >= 0:
