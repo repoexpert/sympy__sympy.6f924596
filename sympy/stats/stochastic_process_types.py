@@ -5,10 +5,10 @@ from typing import Sequence as tSequence, Union as tUnion, List as tList, Tuple 
 
 from sympy import (Matrix, MatrixSymbol, S, Indexed, Basic, Tuple, Range,
                    Set, And, Eq, FiniteSet, ImmutableMatrix, Integer, igcd,
-                   Lambda, Mul, Dummy, IndexedBase, Add, Interval, oo,
-                   linsolve, eye, Or, Not, Intersection, factorial, Contains,
+                   Lambda, Mul, Dummy, Add, Interval, oo,
+                   Or, Not, Intersection, factorial, Contains,
                    Union, Expr, Function, exp, cacheit, sqrt, pi, gamma,
-                   Ge, Piecewise, Symbol, NonSquareMatrixError, EmptySet,
+                   Ge, Symbol, NonSquareMatrixError, EmptySet,
                    ceiling, MatrixBase, ConditionSet, ones, zeros, Identity,
                    Rational, Lt, Gt, Le, Ne, BlockMatrix, Sum)
 from sympy.core.relational import Relational
@@ -894,6 +894,9 @@ class DiscreteMarkovChain(DiscreteTimeStochasticProcess, MarkovProcess):
     .. [1] https://en.wikipedia.org/wiki/Markov_chain#Discrete-time_Markov_chain
     .. [2] https://www.dartmouth.edu/~chance/teaching_aids/books_articles/probability_book/Chapter11.pdf
     """
+
+    is_markov = True
+
     index_set = S.Naturals0
 
     def __new__(cls, sym, state_space=None, trans_probs=None):
@@ -1054,180 +1057,12 @@ class DiscreteMarkovChain(DiscreteTimeStochasticProcess, MarkovProcess):
 
         return sympify(list(zip(classes, recurrence, periods)))
 
-    def fundamental_matrix(self):
-        """
-        Each entry fundamental matrix can be interpreted as
-        the expected number of times the chains is in state j
-        if it started in state i.
-
-        References
-        ==========
-
-        .. [1] https://lips.cs.princeton.edu/the-fundamental-matrix-of-a-finite-markov-chain/
-
-        """
-        _, _, _, Q = self.decompose()
-
-        if Q.shape[0] > 0:  # if non-ergodic
-            I = eye(Q.shape[0])
-            if (I - Q).det() == 0:
-                raise ValueError("The fundamental matrix doesn't exist.")
-            return (I - Q).inv().as_immutable()
-        else:  # if ergodic
-            P = self.transition_probabilities
-            I = eye(P.shape[0])
-            w = self.fixed_row_vector()
-            W = Matrix([list(w) for i in range(0, P.shape[0])])
-            if (I - P + W).det() == 0:
-                raise ValueError("The fundamental matrix doesn't exist.")
-            return (I - P + W).inv().as_immutable()
-
-    def absorbing_probabilities(self):
-        """
-        Computes the absorbing probabilities, i.e.,
-        the ij-th entry of the matrix denotes the
-        probability of Markov chain being absorbed
-        in state j starting from state i.
-        """
-        _, _, R, _ = self.decompose()
-        N = self.fundamental_matrix()
-        if R is None or N is None:
-            return None
-        return N*R
-
-    def absorbing_probabilites(self):
-        SymPyDeprecationWarning(
-            feature="absorbing_probabilites",
-            useinstead="absorbing_probabilities",
-            issue=20042,
-            deprecated_since_version="1.7"
-        ).warn()
-        return self.absorbing_probabilities()
-
-    def is_regular(self):
-        tuples = self.communication_classes()
-        if len(tuples) == 0:
-            return S.false  # not defined for a 0x0 matrix
-        classes, _, periods = list(zip(*tuples))
-        return And(len(classes) == 1, periods[0] == 1)
-
     def is_ergodic(self):
         tuples = self.communication_classes()
         if len(tuples) == 0:
             return S.false  # not defined for a 0x0 matrix
         classes, _, _ = list(zip(*tuples))
         return S(len(classes) == 1)
-
-    def is_absorbing_state(self, state):
-        trans_probs = self.transition_probabilities
-        if isinstance(trans_probs, ImmutableMatrix) and \
-            state < trans_probs.shape[0]:
-            return S(trans_probs[state, state]) is S.One
-
-    def is_absorbing_chain(self):
-        states, A, B, C = self.decompose()
-        r = A.shape[0]
-        return And(r > 0, A == Identity(r).as_explicit())
-
-    def stationary_distribution(self, condition_set=False) -> tUnion[ImmutableMatrix, ConditionSet, Lambda]:
-        """
-        The stationary distribution is any row vector, p, that solves p = pP,
-        is row stochastic and each element in p must be nonnegative.
-        That means in matrix form: :math:`(P-I)^T p^T = 0` and
-        :math:`(1, ..., 1) p = 1`
-        where ``P`` is the one-step transition matrix.
-
-        All time-homogeneous Markov Chains with a finite state space
-        have at least one stationary distribution. In addition, if
-        a finite time-homogeneous Markov Chain is irreducible, the
-        stationary distribution is unique.
-
-        Parameters
-        ==========
-
-        condition_set : bool
-            If the chain has a symbolic size or transition matrix,
-            it will return a ``Lambda`` if ``False`` and return a
-            ``ConditionSet`` if ``True``.
-
-        Examples
-        ========
-
-        >>> from sympy.stats import DiscreteMarkovChain
-        >>> from sympy import Matrix, S
-
-        An irreducible Markov Chain
-
-        >>> T = Matrix([[S(1)/2, S(1)/2, 0],
-        ...             [S(4)/5, S(1)/5, 0],
-        ...             [1, 0, 0]])
-        >>> X = DiscreteMarkovChain('X', trans_probs=T)
-        >>> X.stationary_distribution()
-        Matrix([[8/13, 5/13, 0]])
-
-        A reducible Markov Chain
-
-        >>> T = Matrix([[S(1)/2, S(1)/2, 0],
-        ...             [S(4)/5, S(1)/5, 0],
-        ...             [0, 0, 1]])
-        >>> X = DiscreteMarkovChain('X', trans_probs=T)
-        >>> X.stationary_distribution()
-        Matrix([[8/13 - 8*tau0/13, 5/13 - 5*tau0/13, tau0]])
-
-        >>> Y = DiscreteMarkovChain('Y')
-        >>> Y.stationary_distribution()
-        Lambda((wm, _T), Eq(wm*_T, wm))
-
-        >>> Y.stationary_distribution(condition_set=True)
-        ConditionSet(wm, Eq(wm*_T, wm))
-
-        References
-        ==========
-
-        .. [1] https://www.probabilitycourse.com/chapter11/11_2_6_stationary_and_limiting_distributions.php
-        .. [2] https://galton.uchicago.edu/~yibi/teaching/stat317/2014/Lectures/Lecture4_6up.pdf
-
-        See Also
-        ========
-
-        sympy.stats.stochastic_process_types.DiscreteMarkovChain.limiting_distribution
-        """
-        trans_probs = self.transition_probabilities
-        n = self.number_of_states
-
-        if n == 0:
-            return ImmutableMatrix(Matrix([[]]))
-
-        # symbolic matrix version
-        if isinstance(trans_probs, MatrixSymbol):
-            wm = MatrixSymbol('wm', 1, n)
-            if condition_set:
-                return ConditionSet(wm, Eq(wm * trans_probs, wm))
-            else:
-                return Lambda((wm, trans_probs), Eq(wm * trans_probs, wm))
-
-        # numeric matrix version
-        a = Matrix(trans_probs - Identity(n)).T
-        a[0, 0:n] = ones(1, n)
-        b = zeros(n, 1)
-        b[0, 0] = 1
-
-        soln = list(linsolve((a, b)))[0]
-        return ImmutableMatrix([[sol for sol in soln]])
-
-    def fixed_row_vector(self):
-        """
-        A wrapper for ``stationary_distribution()``.
-        """
-        return self.stationary_distribution()
-
-    @property
-    def limiting_distribution(self):
-        """
-        The fixed row vector is the limiting
-        distribution of a discrete Markov chain.
-        """
-        return self.fixed_row_vector()
 
     def decompose(self) -> tTuple[tList[Basic], ImmutableMatrix, ImmutableMatrix, ImmutableMatrix]:
         """
