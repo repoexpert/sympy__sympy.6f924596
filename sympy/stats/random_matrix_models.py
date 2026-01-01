@@ -25,7 +25,7 @@ def _(x):
     return True
 
 
-class RandomMatrixEnsembleModel(Basic):
+class RandomMatrixEnsemble(Basic):
     """
     Base class for random matrix ensembles.
     It acts as an umbrella and contains
@@ -37,7 +37,9 @@ class RandomMatrixEnsembleModel(Basic):
         if dim.is_integer == False:
             raise ValueError("Dimension of the random matrices must be "
                                 "integers, received %s instead."%(dim))
-        return Basic.__new__(cls, sym, dim)
+        self = Basic.__new__(cls, sym, dim)
+        rmp = RandomMatrixPSpace(sym, model=self)
+        return RandomMatrixSymbol(sym, dim, dim, pspace=rmp)
 
     symbol = property(lambda self: self.args[0])
     dimension = property(lambda self: self.args[1])
@@ -48,7 +50,7 @@ class RandomMatrixEnsembleModel(Basic):
     def __call__(self, expr):
         return self.density(expr)
 
-class GaussianEnsembleModel(RandomMatrixEnsembleModel):
+class GaussianEnsemble(RandomMatrixEnsemble):
     """
     Abstract class for Gaussian ensembles.
     Contains the properties common to all the
@@ -97,7 +99,20 @@ class GaussianEnsembleModel(RandomMatrixEnsembleModel):
         syms = ArrayComprehension(l[k], (k, 1, n)).doit()
         return Lambda(tuple(syms), (term1 * term2)/Zbn)
 
-class GaussianUnitaryEnsembleModel(GaussianEnsembleModel):
+class GaussianUnitaryEnsemble(GaussianEnsemble):
+    """
+    Represents Gaussian Unitary Ensembles.
+
+    Examples
+    ========
+
+    >>> from sympy.stats import GaussianUnitaryEnsemble as GUE, density
+    >>> from sympy import MatrixSymbol
+    >>> G = GUE('U', 2)
+    >>> X = MatrixSymbol('X', 2, 2)
+    >>> density(G)(X)
+    exp(-Trace(X**2))/(2*pi**2)
+    """
     @property
     def normalization_constant(self):
         n = self.dimension
@@ -117,7 +132,20 @@ class GaussianUnitaryEnsembleModel(GaussianEnsembleModel):
         f = (32/pi**2)*(s**2)*exp((-4/pi)*s**2)
         return Lambda(s, f)
 
-class GaussianOrthogonalEnsembleModel(GaussianEnsembleModel):
+class GaussianOrthogonalEnsemble(GaussianEnsemble):
+    """
+    Represents Gaussian Orthogonal Ensembles.
+
+    Examples
+    ========
+
+    >>> from sympy.stats import GaussianOrthogonalEnsemble as GOE, density
+    >>> from sympy import MatrixSymbol
+    >>> G = GOE('U', 2)
+    >>> X = MatrixSymbol('X', 2, 2)
+    >>> density(G)(X)
+    exp(-Trace(X**2)/2)/Integral(exp(-Trace(_H**2)/2), _H)
+    """
     @property
     def normalization_constant(self):
         n = self.dimension
@@ -138,7 +166,20 @@ class GaussianOrthogonalEnsembleModel(GaussianEnsembleModel):
         f = (pi/2)*s*exp((-pi/4)*s**2)
         return Lambda(s, f)
 
-class GaussianSymplecticEnsembleModel(GaussianEnsembleModel):
+class GaussianSymplecticEnsemble(GaussianEnsemble):
+    """
+    Represents Gaussian Symplectic Ensembles.
+
+    Examples
+    ========
+
+    >>> from sympy.stats import GaussianSymplecticEnsemble as GSE, density
+    >>> from sympy import MatrixSymbol
+    >>> G = GSE('U', 2)
+    >>> X = MatrixSymbol('X', 2, 2)
+    >>> density(G)(X)
+    exp(-2*Trace(X**2))/Integral(exp(-2*Trace(_H**2)), _H)
+    """
     @property
     def normalization_constant(self):
         n = self.dimension
@@ -159,70 +200,7 @@ class GaussianSymplecticEnsembleModel(GaussianEnsembleModel):
         f = ((S(2)**18)/((S(3)**6)*(pi**3)))*(s**4)*exp((-64/(9*pi))*s**2)
         return Lambda(s, f)
 
-def GaussianEnsemble(sym, dim):
-    sym, dim = _symbol_converter(sym), _sympify(dim)
-    model = GaussianEnsembleModel(sym, dim)
-    rmp = RandomMatrixPSpace(sym, model=model)
-    return RandomMatrixSymbol(sym, dim, dim, pspace=rmp)
-
-def GaussianUnitaryEnsemble(sym, dim):
-    """
-    Represents Gaussian Unitary Ensembles.
-
-    Examples
-    ========
-
-    >>> from sympy.stats import GaussianUnitaryEnsemble as GUE, density
-    >>> from sympy import MatrixSymbol
-    >>> G = GUE('U', 2)
-    >>> X = MatrixSymbol('X', 2, 2)
-    >>> density(G)(X)
-    exp(-Trace(X**2))/(2*pi**2)
-    """
-    sym, dim = _symbol_converter(sym), _sympify(dim)
-    model = GaussianUnitaryEnsembleModel(sym, dim)
-    rmp = RandomMatrixPSpace(sym, model=model)
-    return RandomMatrixSymbol(sym, dim, dim, pspace=rmp)
-
-def GaussianOrthogonalEnsemble(sym, dim):
-    """
-    Represents Gaussian Orthogonal Ensembles.
-
-    Examples
-    ========
-
-    >>> from sympy.stats import GaussianOrthogonalEnsemble as GOE, density
-    >>> from sympy import MatrixSymbol
-    >>> G = GOE('U', 2)
-    >>> X = MatrixSymbol('X', 2, 2)
-    >>> density(G)(X)
-    exp(-Trace(X**2)/2)/Integral(exp(-Trace(_H**2)/2), _H)
-    """
-    sym, dim = _symbol_converter(sym), _sympify(dim)
-    model = GaussianOrthogonalEnsembleModel(sym, dim)
-    rmp = RandomMatrixPSpace(sym, model=model)
-    return RandomMatrixSymbol(sym, dim, dim, pspace=rmp)
-
-def GaussianSymplecticEnsemble(sym, dim):
-    """
-    Represents Gaussian Symplectic Ensembles.
-
-    Examples
-    ========
-
-    >>> from sympy.stats import GaussianSymplecticEnsemble as GSE, density
-    >>> from sympy import MatrixSymbol
-    >>> G = GSE('U', 2)
-    >>> X = MatrixSymbol('X', 2, 2)
-    >>> density(G)(X)
-    exp(-2*Trace(X**2))/Integral(exp(-2*Trace(_H**2)), _H)
-    """
-    sym, dim = _symbol_converter(sym), _sympify(dim)
-    model = GaussianSymplecticEnsembleModel(sym, dim)
-    rmp = RandomMatrixPSpace(sym, model=model)
-    return RandomMatrixSymbol(sym, dim, dim, pspace=rmp)
-
-class CircularEnsembleModel(RandomMatrixEnsembleModel):
+class CircularEnsemble(RandomMatrixEnsemble):
     """
     Abstract class for Circular ensembles.
     Contains the properties and methods
@@ -256,25 +234,7 @@ class CircularEnsembleModel(RandomMatrixEnsembleModel):
                     (k, 1, n - 1)).doit()
         return Lambda(tuple(syms), f/Zbn)
 
-class CircularUnitaryEnsembleModel(CircularEnsembleModel):
-    def joint_eigen_distribution(self):
-        return self._compute_joint_eigen_distribution(S(2))
-
-class CircularOrthogonalEnsembleModel(CircularEnsembleModel):
-    def joint_eigen_distribution(self):
-        return self._compute_joint_eigen_distribution(S.One)
-
-class CircularSymplecticEnsembleModel(CircularEnsembleModel):
-    def joint_eigen_distribution(self):
-        return self._compute_joint_eigen_distribution(S(4))
-
-def CircularEnsemble(sym, dim):
-    sym, dim = _symbol_converter(sym), _sympify(dim)
-    model = CircularEnsembleModel(sym, dim)
-    rmp = RandomMatrixPSpace(sym, model=model)
-    return RandomMatrixSymbol(sym, dim, dim, pspace=rmp)
-
-def CircularUnitaryEnsemble(sym, dim):
+class CircularUnitaryEnsemble(CircularEnsemble):
     """
     Represents Cicular Unitary Ensembles.
 
@@ -294,12 +254,10 @@ def CircularUnitaryEnsemble(sym, dim):
     is not evaluated becuase the exact definition is based on haar measure of
     unitary group which is not unique.
     """
-    sym, dim = _symbol_converter(sym), _sympify(dim)
-    model = CircularUnitaryEnsembleModel(sym, dim)
-    rmp = RandomMatrixPSpace(sym, model=model)
-    return RandomMatrixSymbol(sym, dim, dim, pspace=rmp)
+    def joint_eigen_distribution(self):
+        return self._compute_joint_eigen_distribution(S(2))
 
-def CircularOrthogonalEnsemble(sym, dim):
+class CircularOrthogonalEnsemble(CircularEnsemble):
     """
     Represents Cicular Orthogonal Ensembles.
 
@@ -319,12 +277,10 @@ def CircularOrthogonalEnsemble(sym, dim):
     is not evaluated becuase the exact definition is based on haar measure of
     unitary group which is not unique.
     """
-    sym, dim = _symbol_converter(sym), _sympify(dim)
-    model = CircularOrthogonalEnsembleModel(sym, dim)
-    rmp = RandomMatrixPSpace(sym, model=model)
-    return RandomMatrixSymbol(sym, dim, dim, pspace=rmp)
+    def joint_eigen_distribution(self):
+        return self._compute_joint_eigen_distribution(S.One)
 
-def CircularSymplecticEnsemble(sym, dim):
+class CircularSymplecticEnsemble(CircularEnsemble):
     """
     Represents Cicular Symplectic Ensembles.
 
@@ -344,10 +300,9 @@ def CircularSymplecticEnsemble(sym, dim):
     is not evaluated becuase the exact definition is based on haar measure of
     unitary group which is not unique.
     """
-    sym, dim = _symbol_converter(sym), _sympify(dim)
-    model = CircularSymplecticEnsembleModel(sym, dim)
-    rmp = RandomMatrixPSpace(sym, model=model)
-    return RandomMatrixSymbol(sym, dim, dim, pspace=rmp)
+
+    def joint_eigen_distribution(self):
+        return self._compute_joint_eigen_distribution(S(4))
 
 def joint_eigen_distribution(mat):
     """
