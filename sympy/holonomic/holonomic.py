@@ -4,7 +4,7 @@ various operations on them.
 """
 
 from sympy import (Symbol, S, Dummy, Order, rf, I,
-    solve, limit, Float, nsimplify, gamma)
+    limit, Float, nsimplify, gamma)
 from sympy.core.compatibility import ordered
 from sympy.core.numbers import NaN, Infinity, NegativeInfinity
 from sympy.core.sympify import sympify
@@ -1162,13 +1162,6 @@ class HolonomicFunction:
                 powreduce = self**(n / 2)
                 return powreduce * powreduce
 
-    def degree(self):
-        """
-        Returns the highest power of `x` in the annihilator.
-        """
-        sol = [i.degree() for i in self.annihilator.listofpoly]
-        return max(sol)
-
     def composition(self, expr, *args, **kwargs):
         """
         Returns function after composition of a holonomic
@@ -1235,7 +1228,7 @@ class HolonomicFunction:
             return HolonomicFunction(sol, self.x, args[0], args[1])
         return HolonomicFunction(sol, self.x)
 
-    def to_sequence(self, lb=True):
+    def to_sequence(self):
         r"""
         Finds recurrence relation for the coefficients in the series expansion
         of the function about :math:`x_0`, where :math:`x_0` is the point at
@@ -1268,7 +1261,7 @@ class HolonomicFunction:
         >>> x = symbols('x')
         >>> R, Dx = DifferentialOperators(QQ.old_poly_ring(x),'Dx')
         >>> HolonomicFunction(Dx - 1, x, 0, [1]).to_sequence()
-        [(HolonomicSequence((-1) + (n + 1)Sn, n), u(0) = 1, 0)]
+        HolonomicSequence((-1) + (n + 1)Sn, n), u(0) = 1
         >>> HolonomicFunction((1 + x)*Dx**2 + Dx, x, 0, [0, 1]).to_sequence()
         [(HolonomicSequence((n**2) + (n**2 + n)Sn, n), u(0) = 0, u(1) = 1, u(2) = -1/2, 2)]
         >>> HolonomicFunction(-S(1)/2 + x*Dx, x, 0, {S(1)/2: [1]}).to_sequence()
@@ -1299,134 +1292,52 @@ class HolonomicFunction:
         dom = self.annihilator.parent.base.dom
         R, _ = RecurrenceOperators(dom.old_poly_ring(n), 'Sn')
 
-        # substituting each term of the form `x^k Dx^j` in the
-        # annihilator, according to the formula below:
-        # x^k Dx^j = Sum(rf(n + 1 - k, j) * a(n + j - k) * x^n, (n, k, oo))
-        # for explanation see [2].
         for i, j in enumerate(self.annihilator.listofpoly):
-
             listofdmp = j.all_coeffs()
             degree = len(listofdmp) - 1
-
             for k in range(degree + 1):
                 coeff = listofdmp[degree - k]
-
                 if coeff == 0:
                     continue
-
-                if (i - k, k) in dict1:
-                    dict1[(i - k, k)] += (dom.to_sympy(coeff) * rf(n - k + 1, i))
+                if i - k in dict1:
+                    dict1[i - k] += (coeff * rf(n - k + 1, i))
                 else:
-                    dict1[(i - k, k)] = (dom.to_sympy(coeff) * rf(n - k + 1, i))
-
+                    dict1[i - k] = (coeff * rf(n - k + 1, i))
 
         sol = []
-        keylist = [i[0] for i in dict1]
-        lower = min(keylist)
-        upper = max(keylist)
-        degree = self.degree()
+        lower = min(dict1.keys())
+        upper = max(dict1.keys())
 
-        # the recurrence relation holds for all values of
-        # n greater than smallest_n, i.e. n >= smallest_n
-        smallest_n = lower + degree
-        dummys = {}
-        eqs = []
-        unknowns = []
 
-        # an appropriate shift of the recurrence
         for j in range(lower, upper + 1):
-            if j in keylist:
-                temp = S.Zero
-                for k in dict1.keys():
-                    if k[0] == j:
-                        temp += dict1[k].subs(n, n - lower)
-                sol.append(temp)
+            if j in dict1.keys():
+                sol.append(dict1[j].subs(n, n - lower))
             else:
                 sol.append(S.Zero)
-
-        # the recurrence relation
+        # recurrence relation
         sol = RecurrenceOperator(sol, R)
 
+        if not self._have_init_cond:
+            return HolonomicSequence(sol)
+        if self.x0 != 0:
+            return HolonomicSequence(sol)
         # computing the initial conditions for recurrence
         order = sol.order
-        all_roots = roots(R.base.to_sympy(sol.listofpoly[-1]), n, filter='Z')
+        all_roots = roots(sol.listofpoly[-1].rep, filter='Z')
         all_roots = all_roots.keys()
 
         if all_roots:
-            max_root = max(all_roots) + 1
-            smallest_n = max(max_root, smallest_n)
-        order += smallest_n
+            max_root = max(all_roots)
+            if max_root >= 0:
+                order += max_root + 1
 
         y0 = _extend_y0(self, order)
         u0 = []
-
         # u(n) = y^n(0)/factorial(n)
         for i, j in enumerate(y0):
             u0.append(j / factorial(i))
 
-        # if sufficient conditions can't be computed then
-        # try to use the series method i.e.
-        # equate the coefficients of x^k in the equation formed by
-        # substituting the series in differential equation, to zero.
-        if len(u0) < order:
-
-            for i in range(degree):
-                eq = S.Zero
-
-                for j in dict1:
-
-                    if i + j[0] < 0:
-                        dummys[i + j[0]] = S.Zero
-
-                    elif i + j[0] < len(u0):
-                        dummys[i + j[0]] = u0[i + j[0]]
-
-                    elif not i + j[0] in dummys:
-                        dummys[i + j[0]] = Symbol('C_%s' %(i + j[0]))
-                        unknowns.append(dummys[i + j[0]])
-
-                    if j[1] <= i:
-                        eq += dict1[j].subs(n, i) * dummys[i + j[0]]
-
-                eqs.append(eq)
-
-            # solve the system of equations formed
-            soleqs = solve(eqs, *unknowns)
-
-            if isinstance(soleqs, dict):
-
-                for i in range(len(u0), order):
-
-                    if i not in dummys:
-                        dummys[i] = Symbol('C_%s' %i)
-
-                    if dummys[i] in soleqs:
-                        u0.append(soleqs[dummys[i]])
-
-                    else:
-                        u0.append(dummys[i])
-
-                if lb:
-                    return [(HolonomicSequence(sol, u0), smallest_n)]
-                return [HolonomicSequence(sol, u0)]
-
-            for i in range(len(u0), order):
-
-                if i not in dummys:
-                    dummys[i] = Symbol('C_%s' %i)
-
-                s = False
-                for j in soleqs:
-                    if dummys[i] in j:
-                        u0.append(j[dummys[i]])
-                        s = True
-                if not s:
-                    u0.append(dummys[i])
-
-        if lb:
-            return [(HolonomicSequence(sol, u0), smallest_n)]
-
-        return [HolonomicSequence(sol, u0)]
+        return HolonomicSequence(sol, u0)
 
     def _frobenius(self, lb=True):
         # compute the roots of indicial equation
@@ -1880,210 +1791,6 @@ class HolonomicFunction:
             return HolonomicFunction(sol, x)
         return HolonomicFunction(sol, x, x0, self.y0)
 
-    def to_hyper(self, as_list=False, _recur=None):
-        r"""
-        Returns a hypergeometric function (or linear combination of them)
-        representing the given holonomic function.
-
-        Explanation
-        ===========
-
-        Returns an answer of the form:
-        `a_1 \cdot x^{b_1} \cdot{hyper()} + a_2 \cdot x^{b_2} \cdot{hyper()} ...`
-
-        This is very useful as one can now use ``hyperexpand`` to find the
-        symbolic expressions/functions.
-
-        Examples
-        ========
-
-        >>> from sympy.holonomic.holonomic import HolonomicFunction, DifferentialOperators
-        >>> from sympy.polys.domains import ZZ
-        >>> from sympy import symbols
-        >>> x = symbols('x')
-        >>> R, Dx = DifferentialOperators(ZZ.old_poly_ring(x),'Dx')
-        >>> # sin(x)
-        >>> HolonomicFunction(Dx**2 + 1, x, 0, [0, 1]).to_hyper()
-        x*hyper((), (3/2,), -x**2/4)
-        >>> # exp(x)
-        >>> HolonomicFunction(Dx - 1, x, 0, [1]).to_hyper()
-        hyper((), (), x)
-
-        See Also
-        ========
-
-        from_hyper, from_meijerg
-        """
-
-        if _recur is None:
-            recurrence = self.to_sequence()
-        else:
-            recurrence = _recur
-
-        if isinstance(recurrence, tuple) and len(recurrence) == 2:
-            smallest_n = recurrence[1]
-            recurrence = recurrence[0]
-            constantpower = 0
-        elif isinstance(recurrence, tuple) and len(recurrence) == 3:
-            smallest_n = recurrence[2]
-            constantpower = recurrence[1]
-            recurrence = recurrence[0]
-        elif len(recurrence) == 1 and len(recurrence[0]) == 2:
-            smallest_n = recurrence[0][1]
-            recurrence = recurrence[0][0]
-            constantpower = 0
-        elif len(recurrence) == 1 and len(recurrence[0]) == 3:
-            smallest_n = recurrence[0][2]
-            constantpower = recurrence[0][1]
-            recurrence = recurrence[0][0]
-        else:
-            sol = self.to_hyper(as_list=as_list, _recur=recurrence[0])
-            for i in recurrence[1:]:
-                sol += self.to_hyper(as_list=as_list, _recur=i)
-            return sol
-
-        u0 = recurrence.u0
-        r = recurrence.recurrence
-        x = self.x
-        x0 = self.x0
-
-        # order of the recurrence relation
-        m = r.order
-
-        # when no recurrence exists, and the power series have finite terms
-        if m == 0:
-            nonzeroterms = roots(r.parent.base.to_sympy(r.listofpoly[0]), recurrence.n, filter='R')
-
-            sol = S.Zero
-            for j, i in enumerate(nonzeroterms):
-
-                if i < 0 or int(i) != i:
-                    continue
-
-                i = int(i)
-                if i < len(u0):
-                    if isinstance(u0[i], (PolyElement, FracElement)):
-                        u0[i] = u0[i].as_expr()
-                    sol += u0[i] * x**i
-
-                else:
-                    sol += Symbol('C_%s' %j) * x**i
-
-            if isinstance(sol, (PolyElement, FracElement)):
-                sol = sol.as_expr() * x**constantpower
-            else:
-                sol = sol * x**constantpower
-            if as_list:
-                if x0 != 0:
-                    return [(sol.subs(x, x - x0), )]
-                return [(sol, )]
-            if x0 != 0:
-                return sol.subs(x, x - x0)
-            return sol
-
-        if smallest_n + m > len(u0):
-            raise NotImplementedError("Can't compute sufficient Initial Conditions")
-
-        # check if the recurrence represents a hypergeometric series
-        is_hyper = True
-
-        for i in range(1, len(r.listofpoly)-1):
-            if r.listofpoly[i] != r.parent.base.zero:
-                is_hyper = False
-                break
-
-        if not is_hyper:
-            raise NotHyperSeriesError(self, self.x0)
-
-        a = r.listofpoly[0]
-        b = r.listofpoly[-1]
-
-        # the constant multiple of argument of hypergeometric function
-        if isinstance(a.rep[0], (PolyElement, FracElement)):
-            c = - (S(a.rep[0].as_expr()) * m**(a.degree())) / (S(b.rep[0].as_expr()) * m**(b.degree()))
-        else:
-            c = - (S(a.rep[0]) * m**(a.degree())) / (S(b.rep[0]) * m**(b.degree()))
-
-        sol = 0
-
-        arg1 = roots(r.parent.base.to_sympy(a), recurrence.n)
-        arg2 = roots(r.parent.base.to_sympy(b), recurrence.n)
-
-        # iterate through the initial conditions to find
-        # the hypergeometric representation of the given
-        # function.
-        # The answer will be a linear combination
-        # of different hypergeometric series which satisfies
-        # the recurrence.
-        if as_list:
-            listofsol = []
-        for i in range(smallest_n + m):
-
-            # if the recurrence relation doesn't hold for `n = i`,
-            # then a Hypergeometric representation doesn't exist.
-            # add the algebraic term a * x**i to the solution,
-            # where a is u0[i]
-            if i < smallest_n:
-                if as_list:
-                    listofsol.append(((S(u0[i]) * x**(i+constantpower)).subs(x, x-x0), ))
-                else:
-                    sol += S(u0[i]) * x**i
-                continue
-
-            # if the coefficient u0[i] is zero, then the
-            # independent hypergeomtric series starting with
-            # x**i is not a part of the answer.
-            if S(u0[i]) == 0:
-                continue
-
-            ap = []
-            bq = []
-
-            # substitute m * n + i for n
-            for k in ordered(arg1.keys()):
-                ap.extend([nsimplify((i - k) / m)] * arg1[k])
-
-            for k in ordered(arg2.keys()):
-                bq.extend([nsimplify((i - k) / m)] * arg2[k])
-
-            # convention of (k + 1) in the denominator
-            if 1 in bq:
-                bq.remove(1)
-            else:
-                ap.append(1)
-            if as_list:
-                listofsol.append(((S(u0[i])*x**(i+constantpower)).subs(x, x-x0), (hyper(ap, bq, c*x**m)).subs(x, x-x0)))
-            else:
-                sol += S(u0[i]) * hyper(ap, bq, c * x**m) * x**i
-        if as_list:
-            return listofsol
-        sol = sol * x**constantpower
-        if x0 != 0:
-            return sol.subs(x, x - x0)
-
-        return sol
-
-    def to_expr(self):
-        """
-        Converts a Holonomic Function back to elementary functions.
-
-        Examples
-        ========
-
-        >>> from sympy.holonomic.holonomic import HolonomicFunction, DifferentialOperators
-        >>> from sympy.polys.domains import ZZ
-        >>> from sympy import symbols, S
-        >>> x = symbols('x')
-        >>> R, Dx = DifferentialOperators(ZZ.old_poly_ring(x),'Dx')
-        >>> HolonomicFunction(x**2*Dx**2 + x*Dx + (x**2 - 1), x, 0, [0, S(1)/2]).to_expr()
-        besselj(1, x)
-        >>> HolonomicFunction((1 + x)*Dx**3 + Dx**2, x, 0, [1, 1, 1]).to_expr()
-        x*log(x + 1) + log(x + 1) + 1
-
-        """
-
-        return hyperexpand(self.to_hyper()).simplify()
-
     def change_ics(self, b, lenics=None):
         """
         Changes the point `x0` to ``b`` for initial conditions.
@@ -2513,7 +2220,7 @@ def _normalize(list_of, parent, negative=True):
     for i in denom:
         lcm_denom = i.lcm(lcm_denom)
 
-    if negative:
+    if negative is True:
         lcm_denom = -lcm_denom
 
     lcm_denom = K.new(lcm_denom.rep)
@@ -2589,9 +2296,6 @@ def _hyper_to_meijerg(func):
 
 
 def _add_lists(list1, list2):
-    """Takes polynomial sequences of two annihilators a and b and returns
-    the list of polynomials of sum of a and b.
-    """
     if len(list1) <= len(list2):
         sol = [a + b for a, b in zip(list1, list2)] + list2[len(list1):]
     else:
@@ -2646,7 +2350,7 @@ def _extend_y0(Holonomic, n):
 
 
 def DMFdiff(frac):
-    # differentiate a DMF object represented as p/q
+    # differentiate a p/q DMF object
     if not isinstance(frac, DMF):
         return frac.diff()
 
