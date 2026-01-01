@@ -226,12 +226,6 @@ class AbstractPythonCodePrinter(CodePrinter):
     def _print_Infinity(self, expr):
         return "float('inf')"
 
-    def _print_NegativeInfinity(self, expr):
-        return "float('-inf')"
-
-    def _print_ComplexInfinity(self, expr):
-        return self._print_NaN(expr)
-
     def _print_Mod(self, expr):
         PREC = precedence(expr)
         return ('{} % {}'.format(*map(lambda x: self.parenthesize(x, PREC), expr.args)))
