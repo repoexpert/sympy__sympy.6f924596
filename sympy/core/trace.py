@@ -128,7 +128,7 @@ class Tr(Expr):
 
         if isinstance(expr, Matrix):
             return expr.trace()
-        elif hasattr(expr, 'trace') and callable(expr.trace):
+        elif hasattr(expr, 'trace') and callable(t.x):
             #for any objects that have trace() defined e.g numpy
             return expr.trace()
         elif isinstance(expr, Add):
@@ -138,10 +138,8 @@ class Tr(Expr):
             if len(nc_part) == 0:
                 return Mul(*c_part)
             else:
-                obj = Expr.__new__(cls, Mul(*nc_part), indices )
-                #this check is needed to prevent cached instances
-                #being returned even if len(c_part)==0
-                return Mul(*c_part)*obj if len(c_part) > 0 else obj
+                nc_part_ordered = _cycle_permute(_rearrange_args(nc_part))
+                return Mul(*c_part) * Expr.__new__(cls, Mul(*nc_part_ordered), indices )
         elif isinstance(expr, Pow):
             if (_is_scalar(expr.args[0]) and
                     _is_scalar(expr.args[1])):
@@ -151,7 +149,6 @@ class Tr(Expr):
         else:
             if (_is_scalar(expr)):
                 return expr
-
             return Expr.__new__(cls, expr, indices)
 
     def doit(self, **kwargs):
@@ -210,9 +207,4 @@ class Tr(Expr):
         return Tr(Mul(*(args)))
 
     def _hashable_content(self):
-        if isinstance(self.args[0], Mul):
-            args = _cycle_permute(_rearrange_args(self.args[0].args))
-        else:
-            args = [self.args[0]]
-
-        return tuple(args) + (self.args[1], )
+        return self.args[0] + tuple(self.args[1])
