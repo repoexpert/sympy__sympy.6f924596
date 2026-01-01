@@ -50,7 +50,7 @@ from sympy.core.parameters import global_parameters
 from sympy.core.logic import fuzzy_and, fuzzy_or, fuzzy_not, FuzzyBool
 from sympy.utilities import default_sort_key
 from sympy.utilities.exceptions import SymPyDeprecationWarning
-from sympy.utilities.iterables import has_dups, sift
+from sympy.utilities.iterables import uniq, sift
 from sympy.utilities.misc import filldedent
 
 import mpmath
@@ -145,6 +145,7 @@ def arity(cls):
     no, yes = map(len, sift(p_or_k,
         lambda p:p.default == p.empty, binary=True))
     return no if not yes else tuple(range(no, no + yes + 1))
+
 
 class FunctionClass(ManagedProperties):
     """
@@ -353,7 +354,7 @@ class Application(Basic, metaclass=FunctionClass):
         if (old.is_Function and new.is_Function and
             callable(old) and callable(new) and
             old == self.func and len(self.args) in new.nargs):
-            return new(*[i._subs(old, new) for i in self.args])
+            return new(*self.args)
 
 
 class Function(Application, Expr):
@@ -537,7 +538,7 @@ class Function(Application, Expr):
 
         def _get_mpmath_func(fname):
             """Lookup mpmath function based on name"""
-            if isinstance(self, AppliedUndef):
+            if isinstance(self.func, UndefinedFunction):
                 # Shouldn't lookup in mpmath but might have ._imp_
                 return None
 
@@ -663,7 +664,6 @@ class Function(Application, Expr):
         """
         This function does compute series for multivariate functions,
         but the expansion is always in terms of *one* variable.
-
         Examples
         ========
 
@@ -1857,7 +1857,7 @@ class Derivative(Expr):
         ========
 
         >>> from sympy import symbols, Function, exp, sqrt, Symbol
-        >>> x, h = symbols('x h')
+        >>> from sympy.abc import x, h
         >>> f = Function('f')
         >>> f(x).diff(x).as_finite_difference()
         -f(x - 1/2) + f(x + 1/2)
@@ -2186,17 +2186,14 @@ class Subs(Expr):
     """
     def __new__(cls, expr, variables, point, **assumptions):
         from sympy import Symbol
-
         if not is_sequence(variables, Tuple):
             variables = [variables]
-        variables = Tuple(*variables)
+        variables = list(sympify(variables))
 
-        if has_dups(variables):
-            repeated = [str(v) for v, i in Counter(variables).items() if i > 1]
-            __ = ', '.join(repeated)
-            raise ValueError(filldedent('''
-                The following expressions appear more than once: %s
-                ''' % __))
+        if list(uniq(variables)) != variables:
+            repeated = [ v for v in set(variables) if variables.count(v) > 1 ]
+            raise ValueError('cannot substitute expressions %s more than '
+                             'once.' % repeated)
 
         point = Tuple(*(point if is_sequence(point, Tuple) else [point]))
 
@@ -2204,16 +2201,7 @@ class Subs(Expr):
             raise ValueError('Number of point values must be the same as '
                              'the number of variables.')
 
-        if not point:
-            return sympify(expr)
-
-        # denest
-        if isinstance(expr, Subs):
-            variables = expr.variables + variables
-            point = expr.point + point
-            expr = expr.expr
-        else:
-            expr = sympify(expr)
+        expr = sympify(expr)
 
         # use symbols with names equal to the point value (with prepended _)
         # to give a variable-independent expression
@@ -2341,45 +2329,31 @@ class Subs(Expr):
         return (self.expr.expr_free_symbols - set(self.variables) |
             set(self.point.expr_free_symbols))
 
+    def _has(self, pattern):
+        if pattern in self.variables and pattern not in self.point:
+            return False
+        return super(Subs, self)._has(pattern)
+
     def __eq__(self, other):
         if not isinstance(other, Subs):
             return False
-        return self._hashable_content() == other._hashable_content()
+        return self._expr == other._expr
 
     def __ne__(self, other):
         return not(self == other)
 
     def __hash__(self):
-        return super().__hash__()
+        return super(Subs, self).__hash__()
 
     def _hashable_content(self):
-        return (self._expr.xreplace(self.canonical_variables),
-            ) + tuple(ordered([(v, p) for v, p in
-            zip(self.variables, self.point) if not self.expr.has(v)]))
+        return (self._expr.xreplace(self.canonical_variables),)
 
     def _eval_subs(self, old, new):
-        # Subs doit will do the variables in order; the semantics
-        # of subs for Subs is have the following invariant for
-        # Subs object foo:
-        #    foo.doit().subs(reps) == foo.subs(reps).doit()
-        pt = list(self.point)
         if old in self.variables:
-            if _atomic(new) == {new} and not any(
-                    i.has(new) for i in self.args):
-                # the substitution is neutral
-                return self.xreplace({old: new})
-            # any occurrence of old before this point will get
-            # handled by replacements from here on
-            i = self.variables.index(old)
-            for j in range(i, len(self.variables)):
-                pt[j] = pt[j]._subs(old, new)
-            return self.func(self.expr, self.variables, pt)
-        v = [i._subs(old, new) for i in self.variables]
-        if v != list(self.variables):
-            return self.func(self.expr, self.variables + (old,), pt + [new])
-        expr = self.expr._subs(old, new)
-        pt = [i._subs(old, new) for i in self.point]
-        return self.func(expr, v, pt)
+            if old in self.point:
+                newpoint = tuple(new if i == old else i for i in self.point)
+                return self.func(self.expr, self.variables, newpoint)
+            return self
 
     def _eval_derivative(self, s):
         # Apply the chain rule of the derivative on the substitution variables:
