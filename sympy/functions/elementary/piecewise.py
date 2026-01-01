@@ -1,5 +1,6 @@
-from sympy.core import Basic, S, Function, diff, Tuple, Dummy
+from sympy.core import Basic, S, Function, diff, Tuple, Dummy, Symbol
 from sympy.core.basic import as_Basic
+from sympy.core.function import UndefinedFunction
 from sympy.core.numbers import Rational, NumberSymbol
 from sympy.core.relational import (Equality, Unequality, Relational,
     _canonical)
@@ -315,8 +316,68 @@ class Piecewise(Function):
             newargs.append((e, c))
         return self.func(*newargs)
 
-    def _eval_simplify(self, **kwargs):
-        return piecewise_simplify(self, **kwargs)
+    def _eval_simplify(self, ratio, measure, rational, inverse):
+        args = [a._eval_simplify(ratio, measure, rational, inverse)
+            for a in self.args]
+        for i, (expr, cond) in enumerate(args):
+            # try to simplify conditions and the expression for
+            # equalities that are part of the condition, e.g.
+            # Piecewise((n, And(Eq(n,0), Eq(n + m, 0))), (1, True))
+            # -> Piecewise((0, And(Eq(n, 0), Eq(m, 0))), (1, True))
+            if isinstance(cond, And):
+                eqs, other = sift(cond.args,
+                    lambda i: isinstance(i, Equality), binary=True)
+            elif isinstance(cond, Equality):
+                eqs, other = [cond], []
+            else:
+                eqs = other = []
+            if eqs:
+                eqs = list(ordered(eqs))
+                for j, e in enumerate(eqs):
+                    # these blessed lhs objects behave like Symbols
+                    # and the rhs are simple replacements for the "symbols"
+                    if isinstance(e.lhs, (Symbol, UndefinedFunction)) and \
+                        isinstance(e.rhs,
+                            (Rational, NumberSymbol,
+                            Symbol, UndefinedFunction)):
+                        expr = expr.subs(*e.args)
+                        eqs[j + 1:] = [ei.subs(*e.args) for ei in eqs[j + 1:]]
+                        other = [ei.subs(*e.args) for ei in other]
+                cond = And(*(eqs + other))
+                args[i] = args[i].func(expr, cond)
+        # See if expressions valid for a single point happens to evaluate
+        # to the same function as in the next piecewise segment, see:
+        # https://github.com/sympy/sympy/issues/8458
+        prevexpr = None
+        for i, (expr, cond) in reversed(list(enumerate(args))):
+            if prevexpr is not None:
+                _prevexpr = prevexpr
+                _expr = expr
+                if isinstance(cond, And):
+                    eqs, other = sift(cond.args,
+                        lambda i: isinstance(i, Equality), binary=True)
+                elif isinstance(cond, Equality):
+                    eqs, other = [cond], []
+                else:
+                    eqs = other = []
+                if eqs:
+                    eqs = list(ordered(eqs))
+                    for j, e in enumerate(eqs):
+                        # these blessed lhs objects behave like Symbols
+                        # and the rhs are simple replacements for the "symbols"
+                        if isinstance(e.lhs, (Symbol, UndefinedFunction)) and \
+                            isinstance(e.rhs,
+                                (Rational, NumberSymbol,
+                                Symbol, UndefinedFunction)):
+                            _prevexpr = _prevexpr.subs(*e.args)
+                            _expr = _expr.subs(*e.args)
+                if _prevexpr == _expr:
+                    args[i] = args[i].func(args[i+1][0], cond)
+                else:
+                    prevexpr = expr
+            else:
+                prevexpr = expr
+        return self.func(*args)
 
     def _eval_as_leading_term(self, x, cdir=0):
         for e, c in self.args:
@@ -1181,9 +1242,6 @@ def piecewise_simplify(expr, **kwargs):
         return expr
     args = list(expr.args)
 
-    _blessed = lambda e: getattr(e.lhs, '_diff_wrt', False) and (
-        getattr(e.rhs, '_diff_wrt', None) or
-        isinstance(e.rhs, (Rational, NumberSymbol)))
     for i, (expr, cond) in enumerate(args):
         # try to simplify conditions and the expression for
         # equalities that are part of the condition, e.g.
@@ -1201,18 +1259,23 @@ def piecewise_simplify(expr, **kwargs):
             for j, e in enumerate(eqs):
                 # these blessed lhs objects behave like Symbols
                 # and the rhs are simple replacements for the "symbols"
-                if _blessed(e):
+                if isinstance(e.lhs, (Symbol, UndefinedFunction)) and \
+                    isinstance(e.rhs,
+                        (Rational, NumberSymbol,
+                        Symbol, UndefinedFunction)):
                     expr = expr.subs(*e.args)
                     eqs[j + 1:] = [ei.subs(*e.args) for ei in eqs[j + 1:]]
                     other = [ei.subs(*e.args) for ei in other]
             cond = And(*(eqs + other))
             args[i] = args[i].func(expr, cond)
-    # See if expressions valid for an Equal expression happens to evaluate
+    # See if expressions valid for a single point happens to evaluate
     # to the same function as in the next piecewise segment, see:
     # https://github.com/sympy/sympy/issues/8458
     prevexpr = None
     for i, (expr, cond) in reversed(list(enumerate(args))):
         if prevexpr is not None:
+            _prevexpr = prevexpr
+            _expr = expr
             if isinstance(cond, And):
                 eqs, other = sift(cond.args,
                     lambda i: isinstance(i, Equality), binary=True)
@@ -1220,15 +1283,15 @@ def piecewise_simplify(expr, **kwargs):
                 eqs, other = [cond], []
             else:
                 eqs = other = []
-            _prevexpr = prevexpr
-            _expr = expr
-            if eqs and not other:
+            if eqs:
                 eqs = list(ordered(eqs))
-                for e in eqs:
-                    # allow 2 args to collapse into 1 for any e
-                    # otherwise limit simplification to only simple-arg
-                    # Eq instances
-                    if len(args) == 2 or _blessed(e):
+                for j, e in enumerate(eqs):
+                    # these blessed lhs objects behave like Symbols
+                    # and the rhs are simple replacements for the "symbols"
+                    if isinstance(e.lhs, (Symbol, UndefinedFunction)) and \
+                        isinstance(e.rhs,
+                            (Rational, NumberSymbol,
+                            Symbol, UndefinedFunction)):
                         _prevexpr = _prevexpr.subs(*e.args)
                         _expr = _expr.subs(*e.args)
             # Did it evaluate to the same?
