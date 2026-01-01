@@ -350,13 +350,12 @@ class Pow(Expr):
     def class_key(cls):
         return 3, 2, cls.__name__
 
-    def _eval_refine(self, assumptions):
-        from sympy.assumptions.ask import ask, Q
+    def _eval_refine(self):
         b, e = self.as_base_exp()
-        if ask(Q.integer(e), assumptions) and _coeff_isneg(b):
-            if ask(Q.even(e), assumptions):
+        if e.is_integer and _coeff_isneg(b):
+            if e.is_even:
                 return Pow(-b, e)
-            elif ask(Q.odd(e), assumptions):
+            elif e.is_odd:
                 return -Pow(-b, e)
 
     def _eval_power(self, other):
