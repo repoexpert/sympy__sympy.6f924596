@@ -1009,7 +1009,7 @@ def sturm_q(p, q, x):
     Serdica Journal of Computing, Vol. 8, No 1, 29-46, 2014.
 
     3. Akritas, A. G., G.I. Malaschonok and P.S. Vigklas: ``A Basic Result
-    on the Theory of Subresultants.'' Serdica Journal of Computing 10 (2016), No.1, 31-48.
+    on the Theory of Subresultants.'' Submitted for publication.
 
     """
     # make sure neither p nor q is 0
@@ -1101,15 +1101,15 @@ def sturm_amv(p, q, x, method=0):
     References
     ==========
     1. Akritas, A. G., G.I. Malaschonok and P.S. Vigklas: ``A Basic Result
-    on the Theory of Subresultants.'' Serdica Journal of Computing 10 (2016), No.1, 31-48.
+    on the Theory of Subresultants.'' Submitted for publication.
 
     2. Akritas, A. G., G.I. Malaschonok and P.S. Vigklas: ``On the Remainders
     Obtained in Finding the Greatest Common Divisor of Two Polynomials.'' Serdica
-    Journal of Computing 9(2) (2015), 123-138.
+    Journal of Computing, to appear.
 
     3. Akritas, A. G., G.I. Malaschonok and P.S. Vigklas: ``Subresultant Polynomial
     Remainder Sequences Obtained by Polynomial Divisions in Q[x] or in Z[x].''
-    Serdica Journal of Computing 10 (2016), No.3-4, 197-217.
+    Submitted for publication.
 
     """
     # compute the euclidean sequence
@@ -1188,15 +1188,15 @@ def euclid_pg(p, q, x):
     References
     ==========
     1. Akritas, A. G., G.I. Malaschonok and P.S. Vigklas: ``A Basic Result
-    on the Theory of Subresultants.'' Serdica Journal of Computing 10 (2016), No.1, 31-48.
+    on the Theory of Subresultants.'' Submitted for publication.
 
     2. Akritas, A. G., G.I. Malaschonok and P.S. Vigklas: ``On the Remainders
     Obtained in Finding the Greatest Common Divisor of Two Polynomials.'' Serdica
-    Journal of Computing 9(2) (2015), 123-138.
+    Journal of Computing, to appear.
 
     3. Akritas, A. G., G.I. Malaschonok and P.S. Vigklas: ``Subresultant Polynomial
     Remainder Sequences Obtained by Polynomial Divisions in Q[x] or in Z[x].''
-    Serdica Journal of Computing 10 (2016), No.3-4, 197-217.
+    Submitted for publication.
     """
     # compute the sturmian sequence using the Pell-Gordon (or AMV) theorem
     # with the coefficients in the prs being (in absolute value) subresultants
@@ -1263,7 +1263,7 @@ def euclid_q(p, q, x):
     Serdica Journal of Computing, Vol. 8, No 1, 29-46, 2014.
 
     3. Akritas, A. G., G.I. Malaschonok and P.S. Vigklas: ``A Basic Result
-    on the Theory of Subresultants.'' Serdica Journal of Computing 10 (2016), No.1, 31-48.
+    on the Theory of Subresultants.'' Submitted for publication.
 
     """
     # make sure neither p nor q is 0
@@ -1339,11 +1339,11 @@ def euclid_amv(f, g, x):
     References
     ==========
     1. Akritas, A. G., G.I. Malaschonok and P.S. Vigklas: ``A Basic Result
-    on the Theory of Subresultants.'' Serdica Journal of Computing 10 (2016), No.1, 31-48.
+    on the Theory of Subresultants.'' Submitted for publication.
 
     2. Akritas, A. G., G.I. Malaschonok and P.S. Vigklas: ``Subresultant Polynomial
     remainder Sequences Obtained by Polynomial Divisions in Q[x] or in Z[x].''
-    Serdica Journal of Computing 10 (2016), No.3-4, 197-217.
+    Submitted for publication.
 
     """
     # make sure neither f nor g is 0
@@ -1598,7 +1598,7 @@ def subresultants_pg(p, q, x):
     ==========
     1. Akritas, A. G., G.I. Malaschonok and P.S. Vigklas: "On the Remainders
     Obtained in Finding the Greatest Common Divisor of Two Polynomials."
-    Serdica Journal of Computing 9(2) (2015), 123-138.
+    Serdica Journal of Computing, to appear.
 
     """
     # compute the modified subresultant prs
@@ -1662,11 +1662,11 @@ def subresultants_amv_q(p, q, x):
     References
     ==========
     1. Akritas, A. G., G.I. Malaschonok and P.S. Vigklas: ``A Basic Result
-    on the Theory of Subresultants.'' Serdica Journal of Computing 10 (2016), No.1, 31-48.
+    on the Theory of Subresultants.'' Submitted for publication.
 
     2. Akritas, A. G., G.I. Malaschonok and P.S. Vigklas: ``Subresultant Polynomial
     remainder Sequences Obtained by Polynomial Divisions in Q[x] or in Z[x].''
-    Serdica Journal of Computing 10 (2016), No.3-4, 197-217.
+    Submitted for publication.
 
     """
     # make sure neither p nor q is 0
@@ -1786,12 +1786,12 @@ def rem_z(p, q, x):
     ==========
     1. Akritas, A. G., G.I. Malaschonok and P.S. Vigklas: ``On the Remainders
     Obtained in Finding the Greatest Common Divisor of Two Polynomials.''
-    Serdica Journal of Computing, 9(2) (2015), 123-138.
+    Serdica Journal of Computing, to appear.
 
     2. http://planetMath.org/sturmstheorem
 
     3. Akritas, A. G., G.I. Malaschonok and P.S. Vigklas: ``A Basic Result on
-    the Theory of Subresultants.'' Serdica Journal of Computing 10 (2016), No.1, 31-48.
+    the Theory of Subresultants.'' Submitted for publication.
 
     '''
     if (p.as_poly().is_univariate and q.as_poly().is_univariate and
@@ -1818,12 +1818,8 @@ def quo_z(p, q, x):
     See also function rem_z(p, q, x) for additional comments and references.
 
     """
-    if (p.as_poly().is_univariate and q.as_poly().is_univariate and
-            p.as_poly().gens == q.as_poly().gens):
-        delta = (degree(p, x) - degree(q, x) + 1)
-        return quo(Abs(LC(q, x))**delta  *  p, q, x)
-    else:
-        return pquo(p, q, x)
+    delta = (degree(p, x) - degree(q, x) + 1)
+    return quo(Abs(LC(q, x))**delta  *  p, q, x)
 
 def subresultants_amv(f, g, x):
     """
@@ -1848,11 +1844,11 @@ def subresultants_amv(f, g, x):
     References
     ==========
     1. Akritas, A. G., G.I. Malaschonok and P.S. Vigklas: ``A Basic Result
-    on the Theory of Subresultants.'' Serdica Journal of Computing 10 (2016), No.1, 31-48.
+    on the Theory of Subresultants.'' Submitted for publication.
 
     2. Akritas, A. G., G.I. Malaschonok and P.S. Vigklas: ``Subresultant Polynomial
     remainder Sequences Obtained by Polynomial Divisions in Q[x] or in Z[x].''
-    Serdica Journal of Computing 10 (2016), No.3-4, 197-217.
+    Submitted for publication.
 
     """
     # make sure neither f nor g is 0
@@ -1989,7 +1985,7 @@ def modified_subresultants_amv(p, q, x):
     ==========
     1. Akritas, A. G., G.I. Malaschonok and P.S. Vigklas: "On the Remainders
     Obtained in Finding the Greatest Common Divisor of Two Polynomials."
-    Serdica Journal of Computing, Serdica Journal of Computing, 9(2) (2015), 123-138.
+    Serdica Journal of Computing, to appear.
 
     """
     # compute the subresultant prs
@@ -2100,7 +2096,8 @@ def subresultants_rem(p, q, x):
     References
     ==========
     1. Akritas, A. G.:``Three New Methods for Computing Subresultant
-    Polynomial Remainder Sequences (PRS's).'' Serdica Journal of Computing 9(1) (2015), 1-26.
+    Polynomial Remainder Sequences (PRS's).'' Serdica Journal of Computing,
+    to appear.
 
     """
     # make sure neither p nor q is 0
@@ -2340,7 +2337,8 @@ def subresultants_vv(p, q, x, method = 0):
     Serdica Journal of Computing, 7, No 4, 101-134, 2013.
 
     3. Akritas, A. G.:``Three New Methods for Computing Subresultant
-    Polynomial Remainder Sequences (PRS's).'' Serdica Journal of Computing 9(1) (2015), 1-26.
+    Polynomial Remainder Sequences (PRS's).'' Serdica Journal of Computing,
+    to appear.
 
     """
     # make sure neither p nor q is 0
@@ -2479,7 +2477,8 @@ def subresultants_vv_2(p, q, x):
     Serdica Journal of Computing, 7, No 4, 101-134, 2013.
 
     3. Akritas, A. G.:``Three New Methods for Computing Subresultant
-    Polynomial Remainder Sequences (PRS's).'' Serdica Journal of Computing 9(1) (2015), 1-26.
+    Polynomial Remainder Sequences (PRS's).'' Serdica Journal of Computing,
+    to appear.
 
     """
     # make sure neither p nor q is 0
