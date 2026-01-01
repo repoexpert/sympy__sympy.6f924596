@@ -127,7 +127,7 @@ class Routine:
 
     """
 
-    def __init__(self, name, arguments, results, local_vars, global_vars):
+    def __init__(self, name, arguments, results, local_vars):
         """Initialize a Routine instance.
 
         Parameters
@@ -190,8 +190,7 @@ class Routine:
         # Check that all symbols in the expressions are covered by
         # InputArguments/InOutArguments---subset because user could
         # specify additional (unused) InputArguments or local_vars.
-        notcovered = symbols.difference(
-            input_symbols.union(local_symbols).union(global_vars))
+        notcovered = symbols.difference(input_symbols.union(local_vars))
         if notcovered != set():
             raise ValueError("Symbols needed for output are not in input " +
                              ", ".join([str(x) for x in notcovered]))
@@ -200,7 +199,7 @@ class Routine:
         self.arguments = arguments
         self.results = results
         self.local_vars = local_vars
-        self.global_vars = global_vars
+        self.global_vars = []
 
     def __str__(self):
         return self.__class__.__name__ + "({name!r}, {arguments}, {results}, {local_vars}, {global_vars})".format(**self.__dict__)
@@ -573,7 +572,7 @@ class CodeGen:
         self.project = project
         self.cse = cse
 
-    def routine(self, name, expr, argument_sequence=None, global_vars=None):
+    def routine(self, name, expr, argument_sequence=None):
         """Creates an Routine object that is appropriate for this language.
 
         This implementation is appropriate for at least C/Fortran.  Subclasses
@@ -636,10 +635,10 @@ class CodeGen:
             local_symbols = local_vars
 
         # global variables
-        global_vars = set() if global_vars is None else set(global_vars)
+        global_vars = []
 
         # symbols that should be arguments
-        symbols = (expressions.free_symbols | local_expressions.free_symbols) - local_symbols - global_vars
+        symbols = (expressions.free_symbols | local_expressions.free_symbols) - local_symbols
         new_symbols = set()
         new_symbols.update(symbols)
 
@@ -747,7 +746,7 @@ class CodeGen:
                     new_args.append(InputArgument(symbol, **metadata))
             arg_list = new_args
 
-        return Routine(name, arg_list, return_val, local_vars, global_vars)
+        return Routine(name, arg_list, return_val, local_vars)
 
     def write(self, routines, prefix, to_files=False, header=True, empty=True):
         """Writes all the source code files for the given routines.
@@ -1530,7 +1529,7 @@ class OctaveCodeGen(CodeGen):
         super().__init__(project)
         self.printer = printer or OctaveCodePrinter()
 
-    def routine(self, name, expr, argument_sequence, global_vars):
+    def routine(self, name, expr, argument_sequence):
         """Specialized Routine creation for Octave."""
 
         # FIXME: this is probably general enough for other high-level
@@ -1547,10 +1546,10 @@ class OctaveCodeGen(CodeGen):
         local_vars = {i.label for i in expressions.atoms(Idx)}
 
         # global variables
-        global_vars = set() if global_vars is None else set(global_vars)
+        global_vars = []
 
         # symbols that should be arguments
-        old_symbols = expressions.free_symbols - local_vars - global_vars
+        old_symbols = expressions.free_symbols - local_vars
         symbols = set()
         for s in old_symbols:
             if isinstance(s, Idx):
@@ -1618,7 +1617,7 @@ class OctaveCodeGen(CodeGen):
                     new_args.append(InputArgument(symbol))
             arg_list = new_args
 
-        return Routine(name, arg_list, return_vals, local_vars, global_vars)
+        return Routine(name, arg_list, return_vals, local_vars)
 
     def _get_header(self):
         """Writes a common header for the generated files."""
@@ -1995,7 +1994,7 @@ def get_code_generator(language, project=None, standard=None, printer = None):
 
 def codegen(name_expr, language=None, prefix=None, project="project",
             to_files=False, header=True, empty=True, argument_sequence=None,
-            global_vars=None, standard=None, code_gen=None, printer = None):
+            standard=None, code_gen=None, printer = None):
     """Generate source code for expressions in a given language.
 
     Parameters
@@ -2102,24 +2101,6 @@ def codegen(name_expr, language=None, prefix=None, project="project",
     }
     <BLANKLINE>
 
-    If the generated function(s) will be part of a larger project where various
-    global variables have been defined, the 'global_vars' option can be used
-    to remove the specified variables from the function signature
-
-    >>> from sympy.utilities.codegen import codegen
-    >>> from sympy.abc import x, y, z
-    >>> [(f_name, f_code), header] = codegen(
-    ...     ("f", x+y*z), "F95", header=False, empty=False,
-    ...     argument_sequence=(x, y), global_vars=(z,))
-    >>> print(f_code)
-    REAL*8 function f(x, y)
-    implicit none
-    REAL*8, intent(in) :: x
-    REAL*8, intent(in) :: y
-    f = x + y*z
-    end function
-    <BLANKLINE>
-
     """
 
     # Initialize the code generator.
@@ -2141,15 +2122,13 @@ def codegen(name_expr, language=None, prefix=None, project="project",
     # Construct Routines appropriate for this code_gen from (name, expr) pairs.
     routines = []
     for name, expr in name_expr:
-        routines.append(code_gen.routine(name, expr, argument_sequence,
-                                         global_vars))
+        routines.append(code_gen.routine(name, expr, argument_sequence))
 
     # Write the code.
     return code_gen.write(routines, prefix, to_files, header, empty)
 
 
-def make_routine(name, expr, argument_sequence=None,
-                 global_vars=None, language="F95"):
+def make_routine(name, expr, argument_sequence=None, language="F95"):
     """A factory that makes an appropriate Routine from an expression.
 
     Parameters
@@ -2234,4 +2213,4 @@ def make_routine(name, expr, argument_sequence=None,
     # initialize a new code generator
     code_gen = get_code_generator(language)
 
-    return code_gen.routine(name, expr, argument_sequence, global_vars)
+    return code_gen.routine(name, expr, argument_sequence)
