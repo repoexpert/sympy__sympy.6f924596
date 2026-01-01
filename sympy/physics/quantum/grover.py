@@ -8,7 +8,7 @@ Todo:
 * Implement _represent_ZGate in OracleGate
 """
 
-from sympy import floor, pi, sqrt, sympify, eye
+from sympy import floor, pi, sqrt, eye
 from sympy.core.numbers import NegativeOne
 from sympy.physics.quantum.qapply import qapply
 from sympy.physics.quantum.qexpr import QuantumError
@@ -213,7 +213,7 @@ class WGate(Gate):
 
     @property
     def targets(self):
-        return sympify(tuple(reversed(range(self.args[0]))))
+        return tuple(reversed(range(self.args[0])))
 
     #-------------------------------------------------------------------------
     # Apply
