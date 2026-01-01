@@ -60,7 +60,7 @@ class FpGroup(DefaultPrinting):
         self.free_group = fr_grp
         self.relators = relators
         self.generators = self._generators()
-        self.dtype = type("FpGroupElement", (FpGroupElement,), {"group": self})
+        self.dytype = type("FpGroupElement", (FpGroupElement,), {"group": self})
 
         # CosetTable instance on identity subgroup
         self._coset_table = None
@@ -716,9 +716,6 @@ class FpSubgroup(DefaultPrinting):
     __repr__ = __str__
 
 
-###############################################################################
-#                           LOW INDEX SUBGROUPS                               #
-###############################################################################
 
 def low_index_subgroups(G, N, Y=[]):
     """
@@ -1348,6 +1345,3 @@ def reidemeister_presentation(fp_grp, H, C=None, homomorphism=False):
         return C.schreier_generators, C.reidemeister_relators, _gens
 
     return C.schreier_generators, C.reidemeister_relators
-
-
-FpGroupElement = FreeGroupElement
