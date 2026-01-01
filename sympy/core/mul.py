@@ -1262,46 +1262,8 @@ class Mul(Expr, AssocOp):
         return zero
 
     # without involving odd/even checks this code would suffice:
-    #_eval_is_integer = lambda self: _fuzzy_group(
-    #    (a.is_integer for a in self.args), quick_exit=True)
-    def _eval_is_integer(self):
-        is_rational = self._eval_is_rational()
-        if is_rational is False:
-            return False
-
-        numerators = []
-        denominators = []
-        for a in self.args:
-            if a.is_integer:
-                numerators.append(a)
-            elif a.is_Rational:
-                n, d = a.as_numer_denom()
-                numerators.append(n)
-                denominators.append(d)
-            elif a.is_Pow:
-                b, e = a.as_base_exp()
-                if not b.is_integer or not e.is_integer: return
-                if e.is_negative:
-                    denominators.append(b)
-                else:
-                    # for integer b and positive integer e: a = b**e would be integer
-                    assert not e.is_positive
-                    # for self being rational and e equal to zero: a = b**e would be 1
-                    assert not e.is_zero
-                    return # sign of e unknown -> self.is_integer cannot be decided
-            else:
-                return
-
-        if not denominators:
-            return True
-
-        odd = lambda ints: all(i.is_odd for i in ints)
-        even = lambda ints: any(i.is_even for i in ints)
-
-        if odd(numerators) and even(denominators):
-            return False
-        elif even(numerators) and denominators == [2]:
-            return True
+    _eval_is_integer = lambda self: _fuzzy_group(
+        (a.is_integer for a in self.args), quick_exit=True)
 
     def _eval_is_polar(self):
         has_polar = any(arg.is_polar for arg in self.args)
@@ -1481,17 +1443,10 @@ class Mul(Expr, AssocOp):
         if is_integer:
             r, acc = True, 1
             for t in self.args:
-                if not t.is_integer:
-                    return None
-                elif t.is_even:
-                    r = False
-                elif t.is_integer:
-                    if r is False:
-                        pass
-                    elif acc != 1 and (acc + t).is_odd:
-                        r = False
-                    elif t.is_odd is None:
-                        r = None
+                if t.is_even:
+                    return False
+                if t.is_odd is None:
+                    r = None
                 acc = t
             return r
 
