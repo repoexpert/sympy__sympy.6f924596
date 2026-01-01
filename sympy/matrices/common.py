@@ -280,9 +280,10 @@ class MatrixShaping(MatrixRequired):
         col
         row_join
         """
-        # A null matrix can always be stacked (see  #10770)
-        if self.rows == 0 and self.cols != other.cols:
-            return self._new(0, other.cols, []).col_join(other)
+        from sympy.matrices import MutableMatrix
+        # Allows you to build a matrix even if it is null matrix
+        if not self:
+            return type(self)(other)
 
         if self.cols != other.cols:
             raise ShapeError(
@@ -517,9 +518,9 @@ class MatrixShaping(MatrixRequired):
         row
         col_join
         """
-        # A null matrix can always be stacked (see  #10770)
-        if self.cols == 0 and self.rows != other.rows:
-            return self._new(other.rows, 0, []).row_join(other)
+        # Allows you to build a matrix even if it is null matrix
+        if not self:
+            return self._new(other)
 
         if self.rows != other.rows:
             raise ShapeError(
