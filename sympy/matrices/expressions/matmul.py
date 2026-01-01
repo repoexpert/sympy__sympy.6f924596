@@ -1,5 +1,5 @@
 from sympy import Number
-from sympy.core import Mul, Basic, sympify, S
+from sympy.core import Mul, Basic, sympify, S, Add
 from sympy.core.mul import mul
 from sympy.functions import adjoint
 from sympy.strategies import (rm_id, unpack, typed, flatten, exhaust,
@@ -65,44 +65,31 @@ class MatMul(MatrixExpr, Mul):
         matrices = [arg for arg in self.args if arg.is_Matrix]
         return (matrices[0].rows, matrices[-1].cols)
 
-    def _entry(self, i, j, expand=True, **kwargs):
-        from sympy import Dummy, Sum, Mul, ImmutableMatrix, Integer
-
+    def _entry(self, i, j, expand=True):
         coeff, matrices = self.as_coeff_matrices()
 
         if len(matrices) == 1:  # situation like 2*X, matmul is just X
             return coeff * matrices[0][i, j]
 
-        indices = [None]*(len(matrices) + 1)
-        ind_ranges = [None]*(len(matrices) - 1)
-        indices[0] = i
-        indices[-1] = j
+        head, tail = matrices[0], matrices[1:]
+        if len(tail) == 0:
+            raise ValueError("lenth of tail cannot be 0")
+        X = head
+        Y = MatMul(*tail)
 
-        def f():
-            counter = 1
-            while True:
-                yield Dummy("i_%i" % counter)
-                counter += 1
-
-        dummy_generator = kwargs.get("dummy_generator", f())
-
-        for i in range(1, len(matrices)):
-            indices[i] = next(dummy_generator)
-
-        for i, arg in enumerate(matrices[:-1]):
-            ind_ranges[i] = arg.shape[1] - 1
-        matrices = [arg._entry(indices[i], indices[i+1], dummy_generator=dummy_generator) for i, arg in enumerate(matrices)]
-        expr_in_sum = Mul.fromiter(matrices)
-        if any(v.has(ImmutableMatrix) for v in matrices):
-            expand = True
-        result = coeff*Sum(
-                expr_in_sum,
-                *zip(indices[1:-1], [0]*len(ind_ranges), ind_ranges)
-            )
-
-        # Don't waste time in result.doit() if the sum bounds are symbolic
-        if not any(isinstance(v, (Integer, int)) for v in ind_ranges):
-            expand = False
+        from sympy.core.symbol import Dummy
+        from sympy.concrete.summations import Sum
+        from sympy.matrices import ImmutableMatrix
+        k = Dummy('k', integer=True)
+        if X.has(ImmutableMatrix) or Y.has(ImmutableMatrix):
+            return coeff*Add(*[X[i, k]*Y[k, j] for k in range(X.cols)])
+        result = Sum(coeff*X[i, k]*Y[k, j], (k, 0, X.cols - 1))
+        try:
+            if not X.cols.is_number:
+                # Don't waste time in result.doit() if the sum bounds are symbolic
+                expand = False
+        except AttributeError:
+            pass
         return result.doit() if expand else result
 
     def as_coeff_matrices(self):
@@ -208,7 +195,6 @@ class MatMul(MatrixExpr, Mul):
         return lines
 
 mul.register_handlerclass((Mul, MatMul), MatMul)
-
 def validate(*matrices):
     """ Checks for valid shapes for args of MatMul """
     for i in range(len(matrices)-1):

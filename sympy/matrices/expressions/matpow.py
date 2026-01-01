@@ -49,10 +49,10 @@ class MatPow(MatrixExpr):
             # T = A.base.as_explicit().inverse()
             # A = MatMul(*[T for k in range(-A.exp)])
             else:
-                # Leave the expression unevaluated:
-                from sympy.matrices.expressions.matexpr import MatrixElement
-                return MatrixElement(self, i, j)
+                raise NotImplementedError(("(%d, %d) entry" % (int(i), int(j)))
+                    + " of matrix power either not defined or not implemented")
         return A[i, j]
+
 
     def doit(self, **kwargs):
         if kwargs.get('deep', True):
