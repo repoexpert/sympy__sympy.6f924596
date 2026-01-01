@@ -788,22 +788,18 @@ class Mul(Expr, AssocOp):
         return S.One, self
 
     def as_real_imag(self, deep=True, **hints):
-        from sympy import Abs, expand_mul, im, re
+        from sympy import expand_mul, C
         other = []
-        coeffr = []
-        coeffi = []
+        coeff = S.One
         addterms = S.One
         for a in self.args:
-            r, i = a.as_real_imag()
-            if i.is_zero:
-                coeffr.append(r)
-            elif r.is_zero:
-                coeffi.append(i*S.ImaginaryUnit)
+            if a.is_real or a.is_imaginary:
+                coeff *= a
             elif a.is_commutative:
                 # search for complex conjugate pairs:
                 for i, x in enumerate(other):
                     if x == a.conjugate():
-                        coeffr.append(Abs(x)**2)
+                        coeff *= C.Abs(x)**2
                         del other[i]
                         break
                 else:
@@ -815,30 +811,22 @@ class Mul(Expr, AssocOp):
                 other.append(a)
         m = self.func(*other)
         if hints.get('ignore') == m:
-            return
-        if len(coeffi) % 2:
-            imco = im(coeffi.pop(0))
-            # all other pairs make a real factor; they will be
-            # put into reco below
-        else:
-            imco = S.Zero
-        reco = self.func(*(coeffr + coeffi))
-        r, i = (reco*re(m), reco*im(m))
+            return None
         if addterms == 1:
             if m == 1:
-                if imco.is_zero:
-                    return (reco, S.Zero)
-                else:
-                    return (S.Zero, reco*imco)
-            if imco is S.Zero:
-                return (r, i)
-            return (-imco*i, imco*r)
+                return (C.re(coeff), C.im(coeff))
+            rem, imm = (C.re(m), C.im(m))
+            if coeff.is_real:
+                return (coeff*rem, coeff*imm)
+            imco = C.im(coeff)
+            return (-imco*imm, imco*rem)
         addre, addim = expand_mul(addterms, deep=False).as_real_imag()
-        if imco is S.Zero:
-            return (r*addre - i*addim, i*addre + r*addim)
+        if coeff.is_real:
+            return (coeff*(C.re(m)*addre - C.im(m)*addim), coeff*(C.im(m)*addre + C.re(m)*addim))
         else:
-            r, i = -imco*i, imco*r
-            return (r*addre - i*addim, r*addim + i*addre)
+            re = - C.im(coeff)*C.im(m)
+            im = C.im(coeff)*C.re(m)
+            return (re*addre - im*addim, re*addim + im*addre)
 
     @staticmethod
     def _expandsums(sums):
