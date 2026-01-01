@@ -43,16 +43,6 @@ class CodePrinter(StrPrinter):
         'not': '!',
     }
 
-    _default_settings = {
-        'order': None,
-        'full_prec': 'auto',
-        'error_on_reserved': False,
-        'reserved_word_suffix': '_',
-        'human': True,
-        'inline': False,
-        'allow_unknown_functions': False,
-    }  # type: Dict[str, Any]
-
     # Functions which are "simple" to rewrite to other functions that
     # may be supported
     _rewriteable_functions = {
@@ -60,12 +50,6 @@ class CodePrinter(StrPrinter):
             'Li': 'li',
             'beta': 'gamma'
     }
-
-    def __init__(self, settings=None):
-
-        super().__init__(settings=settings)
-        if not hasattr(self, 'reserved_words'):
-            self.reserved_words = set()
 
     def doprint(self, expr, assign_to=None):
         """
@@ -353,19 +337,6 @@ class CodePrinter(StrPrinter):
     def _print_Statement(self, expr):
         arg, = expr.args
         return self._get_statement(self._print(arg))
-
-    def _print_Symbol(self, expr):
-
-        name = super()._print_Symbol(expr)
-
-        if name in self.reserved_words:
-            if self._settings['error_on_reserved']:
-                msg = ('This expression includes the symbol "{}" which is a '
-                       'reserved keyword in this language.')
-                raise ValueError(msg.format(name))
-            return name + self._settings['reserved_word_suffix']
-        else:
-            return name
 
     def _print_Function(self, expr):
         if expr.func.__name__ in self.known_functions:
