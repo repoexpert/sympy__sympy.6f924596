@@ -556,7 +556,7 @@ class Function(Application, Expr):
             if imp is None:
                 return None
             try:
-                return Float(imp(*[i.evalf(prec) for i in self.args]), prec)
+                return Float(imp(*self.args), prec)
             except (TypeError, ValueError):
                 return None
 
