@@ -772,33 +772,17 @@ class Number(AtomicExpr):
             (self.__class__.__name__))
 
     def __lt__(self, other):
-        try:
-            other = _sympify(other)
-        except SympifyError:
-            raise TypeError("Invalid comparison %s < %s" % (self, other))
         raise NotImplementedError('%s needs .__lt__() method' %
             (self.__class__.__name__))
 
     def __le__(self, other):
-        try:
-            other = _sympify(other)
-        except SympifyError:
-            raise TypeError("Invalid comparison %s <= %s" % (self, other))
         raise NotImplementedError('%s needs .__le__() method' %
             (self.__class__.__name__))
 
     def __gt__(self, other):
-        try:
-            other = _sympify(other)
-        except SympifyError:
-            raise TypeError("Invalid comparison %s > %s" % (self, other))
         return _sympify(other).__lt__(self)
 
     def __ge__(self, other):
-        try:
-            other = _sympify(other)
-        except SympifyError:
-            raise TypeError("Invalid comparison %s >= %s" % (self, other))
         return _sympify(other).__le__(self)
 
     def __hash__(self):
@@ -2241,38 +2225,30 @@ class Integer(Rational):
         return not self == other
 
     def __gt__(self, other):
-        try:
-            other = _sympify(other)
-        except SympifyError:
-            return NotImplemented
-        if other.is_Integer:
+        if isinstance(other, int):
+            return _sympify(self.p > other)
+        elif isinstance(other, Integer):
             return _sympify(self.p > other.p)
         return Rational.__gt__(self, other)
 
     def __lt__(self, other):
-        try:
-            other = _sympify(other)
-        except SympifyError:
-            return NotImplemented
-        if other.is_Integer:
+        if isinstance(other, int):
+            return _sympify(self.p < other)
+        elif isinstance(other, Integer):
             return _sympify(self.p < other.p)
         return Rational.__lt__(self, other)
 
     def __ge__(self, other):
-        try:
-            other = _sympify(other)
-        except SympifyError:
-            return NotImplemented
-        if other.is_Integer:
+        if isinstance(other, int):
+            return _sympify(self.p >= other)
+        elif isinstance(other, Integer):
             return _sympify(self.p >= other.p)
         return Rational.__ge__(self, other)
 
     def __le__(self, other):
-        try:
-            other = _sympify(other)
-        except SympifyError:
-            return NotImplemented
-        if other.is_Integer:
+        if isinstance(other, int):
+            return _sympify(self.p <= other)
+        elif isinstance(other, Integer):
             return _sympify(self.p <= other.p)
         return Rational.__le__(self, other)
 

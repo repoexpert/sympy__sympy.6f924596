@@ -356,23 +356,59 @@ class Expr(Basic, EvalfMixin):
         re, im = result.as_real_imag()
         return complex(float(re), float(im))
 
-    @sympify_return([('other', 'Expr')], NotImplemented)
     def __ge__(self, other):
+        try:
+            other = _sympify(other)
+        except SympifyError:
+            raise TypeError("Invalid comparison %s >= %s" % (self, other))
+        for me in (self, other):
+            if me.is_complex and me.is_real is False:
+                raise TypeError("Invalid comparison of complex %s" % me)
+        dif = self - other
+        if dif.is_Number:
+            return sympify(dif.is_nonnegative)
         from .relational import GreaterThan
         return GreaterThan(self, other)
 
-    @sympify_return([('other', 'Expr')], NotImplemented)
     def __le__(self, other):
+        try:
+            other = _sympify(other)
+        except SympifyError:
+            raise TypeError("Invalid comparison %s <= %s" % (self, other))
+        for me in (self, other):
+            if me.is_complex and me.is_real is False:
+                raise TypeError("Invalid comparison of complex %s" % me)
+        dif = self - other
+        if dif.is_Number:
+            return sympify(dif.is_nonpositive)
         from .relational import LessThan
         return LessThan(self, other)
 
-    @sympify_return([('other', 'Expr')], NotImplemented)
     def __gt__(self, other):
+        try:
+            other = _sympify(other)
+        except SympifyError:
+            raise TypeError("Invalid comparison %s > %s" % (self, other))
+        for me in (self, other):
+            if me.is_complex and me.is_real is False:
+                raise TypeError("Invalid comparison of complex %s" % me)
+        dif = self - other
+        if dif.is_Number:
+            return sympify(dif.is_positive)
         from .relational import StrictGreaterThan
         return StrictGreaterThan(self, other)
 
-    @sympify_return([('other', 'Expr')], NotImplemented)
     def __lt__(self, other):
+        try:
+            other = _sympify(other)
+        except SympifyError:
+            raise TypeError("Invalid comparison %s < %s" % (self, other))
+        for me in (self, other):
+            if me.is_complex and me.is_real is False:
+                raise TypeError("Invalid comparison of complex %s" % me)
+        dif = self - other
+        if dif.is_Number:
+            return sympify(dif.is_nonnegative) is False
         from .relational import StrictLessThan
         return StrictLessThan(self, other)
 

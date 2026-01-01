@@ -75,15 +75,14 @@ class Set(Basic):
     @staticmethod
     def _infimum_key(expr):
         """
-        Return infimum (if possible) else S.Infinity.
+        Return infimum (if possible) else None.
         """
         try:
             infimum = expr.inf
             assert infimum.is_comparable
-            infimum = infimum.evalf()  # issue #18505
         except (NotImplementedError,
                 AttributeError, AssertionError, ValueError):
-            infimum = S.Infinity
+            infimum = None
         return infimum
 
     def union(self, other):
