@@ -40,14 +40,16 @@ def _token_splittable(token):
 def _token_callable(token, local_dict, global_dict, nextToken=None):
     """
     Predicate for whether a token name represents a callable function.
-
-    Essentially wraps ``callable``, but looks up the token name in the
-    locals and globals.
     """
     func = local_dict.get(token[1])
     if not func:
         func = global_dict.get(token[1])
-    return callable(func) and not isinstance(func, Symbol)
+    is_Function = getattr(func, 'is_Function', False)
+    if (is_Function or
+        (callable(func) and not hasattr(func, 'is_Function')) or
+            isinstance(nextToken, AppliedFunction)):
+        return True
+    return False
 
 
 def _add_factorial_tokens(name, result):
@@ -180,7 +182,7 @@ def _apply_functions(tokens, local_dict, global_dict):
             symbol = tok
             result.append(tok)
         elif isinstance(tok, ParenthesisGroup):
-            if symbol and _token_callable(symbol, local_dict, global_dict):
+            if symbol:
                 result[-1] = AppliedFunction(symbol, tok)
                 symbol = None
             else:
@@ -211,7 +213,7 @@ def _implicit_multiplication(tokens, local_dict, global_dict):
     for tok, nextTok in zip(tokens, tokens[1:]):
         result.append(tok)
         if (isinstance(tok, AppliedFunction) and
-              isinstance(nextTok, AppliedFunction)):
+                isinstance(nextTok, AppliedFunction)):
             result.append((OP, '*'))
         elif (isinstance(tok, AppliedFunction) and
               nextTok[0] == OP and nextTok[1] == '('):
@@ -234,24 +236,7 @@ def _implicit_multiplication(tokens, local_dict, global_dict):
         elif (isinstance(tok, AppliedFunction) and nextTok[0] == NAME):
             # Applied function followed by implicitly applied function
             result.append((OP, '*'))
-        elif (tok[0] == NAME and
-              not _token_callable(tok, local_dict, global_dict) and
-              nextTok[0] == OP and nextTok[1] == '('):
-            # Constant followed by parenthesis
-            result.append((OP, '*'))
-        elif (tok[0] == NAME and
-              not _token_callable(tok, local_dict, global_dict) and
-              nextTok[0] == NAME and
-              not _token_callable(nextTok, local_dict, global_dict)):
-            # Constant followed by constant
-            result.append((OP, '*'))
-        elif (tok[0] == NAME and
-              not _token_callable(tok, local_dict, global_dict) and
-              (isinstance(nextTok, AppliedFunction) or nextTok[0] == NAME)):
-            # Constant followed by (implicitly applied) function
-            result.append((OP, '*'))
-    if tokens:
-        result.append(tokens[-1])
+    result.append(tokens[-1])
     return result
 
 
@@ -265,7 +250,9 @@ def _implicit_application(tokens, local_dict, global_dict):
                           # work with function exponentiation
     for tok, nextTok in zip(tokens, tokens[1:]):
         result.append(tok)
-        if (tok[0] == NAME and nextTok[0] not in [OP, ENDMARKER, NEWLINE]):
+        if (tok[0] == NAME and
+            nextTok[0] != OP and
+            nextTok[0] != ENDMARKER):
             if _token_callable(tok, local_dict, global_dict, nextTok):
                 result.append((OP, '('))
                 appendParen += 1
@@ -298,8 +285,7 @@ def _implicit_application(tokens, local_dict, global_dict):
             result.append((OP, ')'))
             appendParen -= 1
 
-    if tokens:
-        result.append(tokens[-1])
+    result.append(tokens[-1])
 
     if appendParen:
         result.extend([(OP, ')')] * appendParen)
@@ -351,8 +337,7 @@ def function_exponentiation(tokens, local_dict, global_dict):
                 exponent = []
                 continue
         result.append(tok)
-    if tokens:
-        result.append(tokens[-1])
+    result.append(tokens[-1])
     if exponent:
         result.extend(exponent)
     return result
