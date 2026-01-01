@@ -295,7 +295,7 @@ class OctaveCodePrinter(CodePrinter):
         return 'inf'
 
 
-    def _print_NegativeInfinity(self, expr):
+    def _print_NegativeInfinity(selfexpr):
         return '-inf'
 
 
