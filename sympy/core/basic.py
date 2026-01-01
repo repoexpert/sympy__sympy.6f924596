@@ -912,17 +912,23 @@ class Basic(Printable, metaclass=ManagedProperties):
 
         if unordered:
             sequence = dict(sequence)
-            # order so more complex items are first and items
-            # of identical complexity are ordered so
-            # f(x) < f(y) < x < y
-            # \___ 2 __/    \_1_/  <- number of nodes
-            #
-            # For more complex ordering use an unordered sequence.
-            k = list(ordered(sequence, default=False, keys=(
-                lambda x: -_nodes(x),
-                lambda x: default_sort_key(x),
-                )))
-            sequence = [(k, sequence[k]) for k in k]
+            if not all(k.is_Atom for k in sequence):
+                d = {}
+                for o, n in sequence.items():
+                    try:
+                        ops = o.count_ops(), len(o.args)
+                    except TypeError:
+                        ops = (0, 0)
+                    d.setdefault(ops, []).append((o, n))
+                newseq = []
+                for k in sorted(d.keys(), reverse=True):
+                    newseq.extend(
+                        sorted([v[0] for v in d[k]], key=default_sort_key))
+                sequence = [(k, sequence[k]) for k in newseq]
+                del newseq, d
+            else:
+                sequence = sorted([(k, v) for (k, v) in sequence.items()],
+                                  key=default_sort_key)
 
         if kwargs.pop('simultaneous', False):  # XXX should this be the default for dict subs?
             reps = {}
