@@ -196,14 +196,14 @@ class StrPrinter(Printer):
                                         self._print(i.max))
 
     def _print_Inverse(self, I):
-        return "%s**(-1)" % self.parenthesize(I.arg, PRECEDENCE["Pow"])
+        return "%s^-1" % self.parenthesize(I.arg, PRECEDENCE["Pow"])
 
     def _print_Lambda(self, obj):
-        expr = obj.expr
-        sig = obj.signature
-        if len(sig) == 1 and sig[0].is_symbol:
-            sig = sig[0]
-        return "Lambda(%s, %s)" % (self._print(sig), self._print(expr))
+        args, expr = obj.args
+        if len(args) == 1:
+            return "Lambda(%s, %s)" % (self._print(args[0]), self._print(expr))
+        else:
+            return "Lambda((%s), %s)" % (", ".join(map(self._print, args)), self._print(expr))
 
     def _print_LatticeOp(self, expr):
         args = sorted(expr.args, key=default_sort_key)
