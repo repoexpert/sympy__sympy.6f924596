@@ -390,7 +390,9 @@ class AssocOp(Basic):
                         args.append(a)
                     else:
                         args.append(newa)
-                return self.func(x, *args)
+                if not _aresame(tuple(args), tail_args):
+                    tail = self.func(*args)
+                return self.func(x, tail)
 
         # this is the same as above, but there were no pure-number args to
         # deal with
@@ -401,7 +403,9 @@ class AssocOp(Basic):
                 args.append(a)
             else:
                 args.append(newa)
-        return self.func(*args)
+        if not _aresame(tuple(args), self.args):
+            return self.func(*args)
+        return self
 
     @classmethod
     def make_args(cls, expr):
