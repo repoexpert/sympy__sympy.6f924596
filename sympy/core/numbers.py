@@ -1857,106 +1857,81 @@ class Rational(Number):
         return self.ceiling()
 
     def __eq__(self, other):
-        from sympy.core.power import integer_log
         try:
             other = _sympify(other)
         except SympifyError:
             return NotImplemented
-        if not isinstance(other, Number):
-            # S(0) == S.false is False
-            # S(0) == False is True
-            return False
-        if not self:
-            return not other
         if other.is_NumberSymbol:
             if other.is_irrational:
                 return False
             return other.__eq__(self)
-        if other.is_Rational:
-            # a Rational is always in reduced form so will never be 2/4
-            # so we can just check equivalence of args
-            return self.p == other.p and self.q == other.q
-        if other.is_Float:
-            # all Floats have a denominator that is a power of 2
-            # so if self doesn't, it can't be equal to other
-            if self.q & (self.q - 1):
-                return False
-            s, m, t = other._mpf_[:3]
-            if s:
-                m = -m
-            if not t:
-                # other is an odd integer
-                if not self.is_Integer or self.is_even:
-                    return False
-                return m == self.p
-            if t > 0:
-                # other is an even integer
-                if not self.is_Integer:
-                    return False
-                # does m*2**t == self.p
-                return self.p and not self.p % m and \
-                    integer_log(self.p//m, 2) == (t, True)
-            # does non-integer s*m/2**-t = p/q?
-            if self.is_Integer:
-                return False
-            return m == self.p and integer_log(self.q, 2) == (-t, True)
+        if isinstance(other, Number):
+            if isinstance(other, Float):
+                return mlib.mpf_eq(self._as_mpf_val(other._prec), other._mpf_)
+            elif isinstance(other, Rational):
+                return self.p == other.p and self.q == other.q
         return False
 
     def __ne__(self, other):
         return not self == other
 
-    def _Rrel(self, other, attr):
-        # if you want self < other, pass self, other, __gt__
+    def __gt__(self, other):
         try:
             other = _sympify(other)
         except SympifyError:
-            return NotImplemented
-        if other.is_Number:
-            op = None
-            s, o = self, other
-            if other.is_NumberSymbol:
-                op = getattr(o, attr)
-            elif other.is_Float:
-                op = getattr(o, attr)
-            elif other.is_Rational:
-                s, o = Integer(s.p*o.q), Integer(s.q*o.p)
-                op = getattr(o, attr)
-            if op:
-                return op(s)
-            if o.is_number and o.is_extended_real:
-                return Integer(s.p), s.q*o
-
-    def __gt__(self, other):
-        rv = self._Rrel(other, '__lt__')
-        if rv is None:
-            rv = self, other
-        elif not type(rv) is tuple:
-            return rv
-        return Expr.__gt__(*rv)
+            raise TypeError("Invalid comparison %s > %s" % (self, other))
+        if other.is_real and other.is_number and not isinstance(other, Rational):
+            other = other.evalf()
+        if isinstance(other, Number):
+            if isinstance(other, Float):
+                return bool(mlib.mpf_gt(
+                    self._as_mpf_val(other._prec), other._mpf_))
+            return bool(self.p*other.q > self.q*other.p)
+        return Expr.__gt__(self, other)
 
     def __ge__(self, other):
-        rv = self._Rrel(other, '__le__')
-        if rv is None:
-            rv = self, other
-        elif not type(rv) is tuple:
-            return rv
-        return Expr.__ge__(*rv)
+        try:
+            other = _sympify(other)
+        except SympifyError:
+            raise TypeError("Invalid comparison %s >= %s" % (self, other))
+        if other.is_real and other.is_number and not isinstance(other, Rational):
+            other = other.evalf()
+        if isinstance(other, Number):
+            if isinstance(other, Float):
+                return bool(mlib.mpf_ge(
+                    self._as_mpf_val(other._prec), other._mpf_))
+            return bool(self.p*other.q >= self.q*other.p)
+        return Expr.__ge__(self, other)
 
     def __lt__(self, other):
-        rv = self._Rrel(other, '__gt__')
-        if rv is None:
-            rv = self, other
-        elif not type(rv) is tuple:
-            return rv
-        return Expr.__lt__(*rv)
+        try:
+            other = _sympify(other)
+        except SympifyError:
+            raise TypeError("Invalid comparison %s < %s" % (self, other))
+        if other.is_real and other.is_number and not isinstance(other, Rational):
+            other = other.evalf()
+        if isinstance(other, Number):
+            if isinstance(other, Float):
+                return bool(mlib.mpf_lt(
+                    self._as_mpf_val(other._prec), other._mpf_))
+            return bool(self.p*other.q < self.q*other.p)
+        return Expr.__lt__(self, other)
 
     def __le__(self, other):
-        rv = self._Rrel(other, '__ge__')
-        if rv is None:
-            rv = self, other
-        elif not type(rv) is tuple:
-            return rv
-        return Expr.__le__(*rv)
+        try:
+            other = _sympify(other)
+        except SympifyError:
+            raise TypeError("Invalid comparison %s <= %s" % (self, other))
+        if other.is_real and other.is_number and not isinstance(other, Rational):
+            other = other.evalf()
+        if isinstance(other, Number):
+            if other is S.NaN:
+                return None
+            if isinstance(other, Float):
+                return bool(mlib.mpf_le(
+                    self._as_mpf_val(other._prec), other._mpf_))
+            return bool(self.p*other.q <= self.q*other.p)
+        return Expr.__le__(self, other)
 
     def __hash__(self):
         return super().__hash__()
