@@ -6,6 +6,7 @@ from sympy.core.function import _coeff_isneg
 from sympy.core.mul import Mul
 from sympy.core.numbers import Number, Rational
 from sympy.core.power import Pow
+from sympy.core.relational import Equality
 from sympy.core.symbol import Symbol
 from sympy.core.sympify import SympifyError
 from sympy.printing.conventions import requires_partial
@@ -518,8 +519,6 @@ class PrettyPrinter(Printer):
         sign_height = 0
 
         for lim in expr.limits:
-            pretty_lower, pretty_upper = self.__print_SumProduct_Limits(lim)
-
             width = (func_height + 2) * 5 // 3 - 2
             sign_lines = [horizontal_chr + corner_chr + (horizontal_chr * (width-2)) + corner_chr + horizontal_chr]
             for _ in range(func_height + 1):
@@ -528,6 +527,8 @@ class PrettyPrinter(Printer):
             pretty_sign = stringPict('')
             pretty_sign = prettyForm(*pretty_sign.stack(*sign_lines))
 
+            pretty_upper = self._print(lim[2])
+            pretty_lower = self._print(Equality(lim[0], lim[1]))
 
             max_upper = max(max_upper, pretty_upper.height())
 
@@ -551,18 +552,6 @@ class PrettyPrinter(Printer):
         pretty_func.baseline = max_upper + sign_height//2
         pretty_func.binding = prettyForm.MUL
         return pretty_func
-
-    def __print_SumProduct_Limits(self, lim):
-        def print_start(lhs, rhs):
-            op = prettyForm(' ' + xsym("==") + ' ')
-            l = self._print(lhs)
-            r = self._print(rhs)
-            pform = prettyForm(*stringPict.next(l, op, r))
-            return pform
-
-        prettyUpper = self._print(lim[2])
-        prettyLower = print_start(lim[0], lim[1])
-        return prettyLower, prettyUpper
 
     def _print_Sum(self, expr):
         ascii_mode = not self._use_unicode
@@ -624,7 +613,15 @@ class PrettyPrinter(Printer):
         sign_height = 0
 
         for lim in expr.limits:
-            prettyLower, prettyUpper = self.__print_SumProduct_Limits(lim)
+            if len(lim) == 3:
+                prettyUpper = self._print(lim[2])
+                prettyLower = self._print(Equality(lim[0], lim[1]))
+            elif len(lim) == 2:
+                prettyUpper = self._print("")
+                prettyLower = self._print(Equality(lim[0], lim[1]))
+            elif len(lim) == 1:
+                prettyUpper = self._print("")
+                prettyLower = self._print(lim[0])
 
             max_upper = max(max_upper, prettyUpper.height())
 
@@ -1334,7 +1331,7 @@ class PrettyPrinter(Printer):
     def _print_hyper(self, e):
         # FIXME refactor Matrix, Piecewise, and this into a tabular environment
         ap = [self._print(a) for a in e.ap]
-        bq = [self._print(b) for b in e.bq]
+        bq = [self._print(b) for a in e.bq]
 
         P = self._print(e.argument)
         P.baseline = P.height()//2
