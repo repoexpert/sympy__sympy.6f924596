@@ -50,9 +50,7 @@ class PrettyPrinter(Printer):
             raise TypeError("'imaginary_unit' must a string, not {}".format(self._settings['imaginary_unit']))
         elif self._settings['imaginary_unit'] not in ["i", "j"]:
             raise ValueError("'imaginary_unit' must be either 'i' or 'j', not '{}'".format(self._settings['imaginary_unit']))
-
-    def emptyPrinter(self, expr):
-        return prettyForm(str(expr))
+        self.emptyPrinter = lambda x: prettyForm(xstr(x))
 
     @property
     def _use_unicode(self):

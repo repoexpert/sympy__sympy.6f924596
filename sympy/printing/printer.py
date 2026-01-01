@@ -244,6 +244,7 @@ class Printer:
 
     _default_settings = {}  # type: Dict[str, Any]
 
+    emptyPrinter = str
     printmethod = None  # type: str
 
     @classmethod
@@ -327,13 +328,14 @@ class Printer:
                 printmethod = '_print_' + cls.__name__
                 if hasattr(self, printmethod):
                     return getattr(self, printmethod)(expr, **kwargs)
-            # Unknown object, fall back to the emptyPrinter.
+            # Unknown object, fall back to the emptyPrinter. Checks what type of
+            # decimal separator to print.
+            if (self.emptyPrinter == str) & \
+                (self._settings.get('decimal_separator', None) == 'comma'):
+                expr = str(expr).replace('.', '{,}')
             return self.emptyPrinter(expr)
         finally:
             self._print_level -= 1
-
-    def emptyPrinter(self, expr):
-        return str(expr)
 
     def _as_ordered_terms(self, expr, order=None):
         """A compatibility function for ordering terms in Add. """
