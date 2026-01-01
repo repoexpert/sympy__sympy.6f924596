@@ -382,35 +382,28 @@ class GeometryEntity(Basic):
 
         """
         from sympy import atan, Point, Dummy, oo
+        from sympy.geometry.line import Line
 
         g = self
         l = line
         o = Point(0, 0)
-        if l.slope.is_zero:
-            y = l.args[0].y
-            if not y:  # x-axis
-                return g.scale(y=-1)
-            reps = [(p, p.translate(y=2*(y - p.y))) for p in g.atoms(Point)]
-        elif l.slope is oo:
-            x = l.args[0].x
-            if not x:  # y-axis
-                return g.scale(x=-1)
-            reps = [(p, p.translate(x=2*(x - p.x))) for p in g.atoms(Point)]
-        else:
-            if not hasattr(g, 'reflect') and not all(
-                    isinstance(arg, Point) for arg in g.args):
-                raise NotImplementedError(
-                    'reflect undefined or non-Point args in %s' % g)
-            a = atan(l.slope)
-            c = l.coefficients
-            d = -c[-1]/c[1]  # y-intercept
-            # apply the transform to a single point
-            x, y = Dummy(), Dummy()
-            xf = Point(x, y)
-            xf = xf.translate(y=-d).rotate(-a, o).scale(y=-1
-                ).rotate(a, o).translate(y=d)
-            # replace every point using that transform
-            reps = [(p, xf.xreplace({x: p.x, y: p.y})) for p in g.atoms(Point)]
+        if l == Line(o, slope=0):
+            return g.scale(y=-1)
+        elif l == Line(o, slope=oo):
+            return g.scale(-1)
+        if not hasattr(g, 'reflect') and not all(
+                isinstance(arg, Point) for arg in g.args):
+            raise NotImplementedError
+        a = atan(l.slope)
+        c = l.coefficients
+        d = -c[-1]/c[1]  # y-intercept
+        # apply the transform to a single point
+        x, y = Dummy(), Dummy()
+        xf = Point(x, y)
+        xf = xf.translate(y=-d).rotate(-a, o).scale(y=-1
+            ).rotate(a, o).translate(y=d)
+        # replace every point using that transform
+        reps = [(p, xf.xreplace({x: p.x, y: p.y})) for p in g.atoms(Point)]
         return g.xreplace(dict(reps))
 
     def rotate(self, angle, pt=None):
