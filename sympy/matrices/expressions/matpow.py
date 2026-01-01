@@ -8,20 +8,12 @@ from sympy.matrices import MatrixBase
 
 class MatPow(MatrixExpr):
 
-    def __new__(cls, base, exp, evaluate=False, **options):
+    def __new__(cls, base, exp):
         base = _sympify(base)
         if not base.is_Matrix:
-            raise TypeError("MatPow base should be a matrix")
-        if not base.is_square:
-            raise NonSquareMatrixError("Power of non-square matrix %s" % base)
-
+            raise TypeError("Function parameter should be a matrix")
         exp = _sympify(exp)
-        obj = super().__new__(cls, base, exp)
-
-        if evaluate:
-            obj = obj.doit(deep=False)
-
-        return obj
+        return super(MatPow, cls).__new__(cls, base, exp)
 
     @property
     def base(self):

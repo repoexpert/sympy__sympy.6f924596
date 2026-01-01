@@ -33,28 +33,25 @@ class MatAdd(MatrixExpr, Add):
 
     identity = GenericZeroMatrix()
 
-    def __new__(cls, *args, evaluate=False, check=False, _sympify=True):
+    def __new__(cls, *args, **kwargs):
         if not args:
             return cls.identity
 
         # This must be removed aggressively in the constructor to avoid
         # TypeErrors from GenericZeroMatrix().shape
         args = list(filter(lambda i: cls.identity != i, args))
+        evaluate = kwargs.get('evaluate', False)
+        _sympify = kwargs.get('_sympify', True)
+        check = kwargs.get('check', False)
+
         if _sympify:
             args = list(map(sympify, args))
 
         obj = Basic.__new__(cls, *args)
-
         if check:
-            if all(not isinstance(i, MatrixExpr) for i in args):
-                return Add.fromiter(args)
             validate(*args)
-
         if evaluate:
-            if all(not isinstance(i, MatrixExpr) for i in args):
-                return Add(*args, evaluate=True)
-            obj = canonicalize(obj)
-
+            return canonicalize(obj)
         return obj
 
     @property

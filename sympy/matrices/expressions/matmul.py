@@ -34,15 +34,16 @@ class MatMul(MatrixExpr, Mul):
 
     identity = GenericIdentity()
 
-    def __new__(cls, *args, evaluate=False, check=True, _sympify=True):
+    def __new__(cls, *args, **kwargs):
+        check = kwargs.get('check', True)
+
         if not args:
             return cls.identity
 
         # This must be removed aggressively in the constructor to avoid
         # TypeErrors from GenericIdentity().shape
         args = list(filter(lambda i: cls.identity != i, args))
-        if _sympify:
-            args = list(map(sympify, args))
+        args = list(map(sympify, args))
         obj = Basic.__new__(cls, *args)
         factor, matrices = obj.as_coeff_matrices()
 
@@ -54,9 +55,6 @@ class MatMul(MatrixExpr, Mul):
             #
             # return Basic.__neq__(cls, factor, GenericIdentity()) ?
             return factor
-
-        if evaluate:
-            return canonicalize(obj)
 
         return obj
 
