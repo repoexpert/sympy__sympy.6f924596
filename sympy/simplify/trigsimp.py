@@ -1099,11 +1099,11 @@ def futrig(e, *, hyper=True, **kwargs):
         return e
 
     old = e
-    e = bottom_up(e, _futrig)
+    e = bottom_up(e, lambda x: _futrig(x, **kwargs))
 
     if hyper and e.has(HyperbolicFunction):
         e, f = hyper_as_trig(e)
-        e = f(bottom_up(e, _futrig))
+        e = f(_futrig(e))
 
     if e != old and e.is_Mul and e.args[0].is_Rational:
         # redistribute leading coeff on 2-arg Add
@@ -1111,7 +1111,7 @@ def futrig(e, *, hyper=True, **kwargs):
     return e
 
 
-def _futrig(e):
+def _futrig(e, **kwargs):
     """Helper for futrig."""
     from sympy.simplify.fu import (
         TR1, TR2, TR3, TR2i, TR10, L, TR10i,
