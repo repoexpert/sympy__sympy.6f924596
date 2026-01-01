@@ -11,7 +11,6 @@ from sympy import (Add, Basic, cacheit, Dummy, Expr, Function, I,
                    zeros)
 from sympy.printing.str import StrPrinter
 from sympy.utilities.iterables import has_dups
-from sympy.utilities import default_sort_key
 
 __all__ = [
     'Dagger',
@@ -1758,7 +1757,7 @@ class Commutator(Function):
         #
         # Canonical ordering of arguments
         #
-        if a.sort_key() > b.sort_key():
+        if a > b:
             return S.NegativeOne*cls(b, a)
 
     def doit(self, **hints):
@@ -2486,7 +2485,7 @@ def substitute_dummies(expr, new_indices=False, pretty_indices={}):
 
     dummies = expr.atoms(Dummy)
     if not new_indices:
-        dummies = sorted(dummies, key=default_sort_key)
+        dummies = sorted(dummies)
 
     # generate lists with the dummies we will insert
     a = i = p = 0
@@ -2979,7 +2978,7 @@ class PermutationOperator(Expr):
     is_commutative = True
 
     def __new__(cls, i, j):
-        i, j = sorted(map(sympify, (i, j)), key=default_sort_key)
+        i, j = sorted(map(sympify, (i, j)))
         obj = Basic.__new__(cls, i, j)
         return obj
 
@@ -3063,7 +3062,7 @@ def simplify_index_permutations(expr, permutation_operators):
 
     def _choose_one_to_keep(a, b, ind):
         # we keep the one where indices in ind are in order ind[0] < ind[1]
-        return min(a, b, key=lambda x: default_sort_key(_get_indices(x, ind)))
+        return min(a, b, key=lambda x: _get_indices(x, ind))
 
     expr = expr.expand()
     if isinstance(expr, Add):

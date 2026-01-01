@@ -1186,7 +1186,7 @@ def sample_iter(expr, condition=None, size=(), library='scipy',
     if not import_module(library):
         raise ValueError("Failed to import %s" % library)
 
-    if condition is not None:
+    if condition:
         ps = pspace(Tuple(expr, condition))
     else:
         ps = pspace(expr)
@@ -1216,7 +1216,7 @@ def sample_iter(expr, condition=None, size=(), library='scipy',
             d = ps.sample(size=size, library=library)  # a dictionary that maps RVs to values
             args = [d[rv] for rv in rvs]
 
-            if condition is not None:  # Check that these values satisfy the condition
+            if condition:  # Check that these values satisfy the condition
                 gd = given_fn(*args)
                 if gd != True and gd != False:
                     raise ValueError(
