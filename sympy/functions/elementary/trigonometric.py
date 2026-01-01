@@ -108,7 +108,6 @@ def _peeloff_pi(arg):
     (x, pi/2)
     >>> peel(x + 2*pi/3 + pi*y)
     (x + pi*y + pi/6, pi/2)
-
     """
     pi_coeff = S.Zero
     rest_terms = []
@@ -166,7 +165,6 @@ def _pi_coeff(arg, cycles=1):
     2
     >>> coeff(2*Dummy(even=True)*pi)
     0
-
     """
     arg = sympify(arg)
     if arg is S.Pi:
@@ -251,7 +249,6 @@ class sin(TrigonometricFunction):
     .. [2] http://dlmf.nist.gov/4.14
     .. [3] http://functions.wolfram.com/ElementaryFunctions/Sin
     .. [4] http://mathworld.wolfram.com/TrigonometryAngles.html
-
     """
 
     def period(self, symbol=None):
@@ -550,7 +547,6 @@ class cos(TrigonometricFunction):
     .. [1] https://en.wikipedia.org/wiki/Trigonometric_functions
     .. [2] http://dlmf.nist.gov/4.14
     .. [3] http://functions.wolfram.com/ElementaryFunctions/Cos
-
     """
 
     def period(self, symbol=None):
@@ -993,7 +989,6 @@ class tan(TrigonometricFunction):
     .. [1] https://en.wikipedia.org/wiki/Trigonometric_functions
     .. [2] http://dlmf.nist.gov/4.14
     .. [3] http://functions.wolfram.com/ElementaryFunctions/Tan
-
     """
 
     def period(self, symbol=None):
@@ -1331,7 +1326,6 @@ class cot(TrigonometricFunction):
     .. [1] https://en.wikipedia.org/wiki/Trigonometric_functions
     .. [2] http://dlmf.nist.gov/4.14
     .. [3] http://functions.wolfram.com/ElementaryFunctions/Cot
-
     """
 
     def period(self, symbol=None):
@@ -1757,7 +1751,6 @@ class sec(ReciprocalTrigonometricFunction):
     .. [1] https://en.wikipedia.org/wiki/Trigonometric_functions
     .. [2] http://dlmf.nist.gov/4.14
     .. [3] http://functions.wolfram.com/ElementaryFunctions/Sec
-
     """
 
     _reciprocal_of = cos
@@ -1852,7 +1845,6 @@ class csc(ReciprocalTrigonometricFunction):
     .. [1] https://en.wikipedia.org/wiki/Trigonometric_functions
     .. [2] http://dlmf.nist.gov/4.14
     .. [3] http://functions.wolfram.com/ElementaryFunctions/Csc
-
     """
 
     _reciprocal_of = sin
@@ -1907,16 +1899,7 @@ class csc(ReciprocalTrigonometricFunction):
 
 
 class sinc(Function):
-    r"""
-    Represents an unnormalized sinc function:
-
-    .. math::
-
-        \operatorname{sinc}(x) =
-        \begin{cases}
-          \frac{\sin x}{x} & \qquad x \neq 0 \\
-          1 & \qquad x = 0
-        \end{cases}
+    r"""Represents unnormalized sinc function
 
     Examples
     ========
@@ -2095,11 +2078,9 @@ class asin(InverseTrigonometricFunction):
     Explanation
     ===========
 
-    ``asin(x)`` will evaluate automatically in the cases ``oo``, ``-oo``,
-    ``0``, ``1``, ``-1`` and for some instances when the result is a rational
-    multiple of pi (see the eval class method).
-
-    A purely imaginary argument will lead to an asinh expression.
+    asin(x) will evaluate automatically in the cases oo, -oo, 0, 1,
+    -1 and for some instances when the result is a rational multiple
+    of pi (see the eval class method).
 
     Examples
     ========
@@ -2126,7 +2107,6 @@ class asin(InverseTrigonometricFunction):
     .. [1] https://en.wikipedia.org/wiki/Inverse_trigonometric_functions
     .. [2] http://dlmf.nist.gov/4.23
     .. [3] http://functions.wolfram.com/ElementaryFunctions/ArcSin
-
     """
 
     def fdiff(self, argindex=1):
@@ -2312,13 +2292,10 @@ class acos(InverseTrigonometricFunction):
     ========
 
     ``acos(x)`` will evaluate automatically in the cases
-    ``oo``, ``-oo``, ``0``, ``1``, ``-1`` and for some instances when
-    the result is a rational multiple of pi (see the eval class method).
+    ``oo``, ``-oo``, ``0``, ``1``, ``-1``.
 
     ``acos(zoo)`` evaluates to ``zoo``
-    (see note in :class:`sympy.functions.elementary.trigonometric.asec`)
-
-    A purely imaginary argument will be rewritten to asinh.
+    (see note in :py:class`sympy.functions.elementary.trigonometric.asec`)
 
     Examples
     ========
@@ -2343,7 +2320,6 @@ class acos(InverseTrigonometricFunction):
     .. [1] https://en.wikipedia.org/wiki/Inverse_trigonometric_functions
     .. [2] http://dlmf.nist.gov/4.23
     .. [3] http://functions.wolfram.com/ElementaryFunctions/ArcCos
-
     """
 
     def fdiff(self, argindex=1):
@@ -2385,10 +2361,6 @@ class acos(InverseTrigonometricFunction):
                 return pi/2 - asin_table[arg]
             elif -arg in asin_table:
                 return pi/2 + asin_table[-arg]
-
-        i_coeff = arg.as_coefficient(S.ImaginaryUnit)
-        if i_coeff is not None:
-            return pi/2 - asin(arg)
 
         if isinstance(arg, cos):
             ang = arg.args[0]
@@ -2526,9 +2498,8 @@ class atan(InverseTrigonometricFunction):
     Explanation
     ===========
 
-    ``atan(x)`` will evaluate automatically in the cases
-    ``oo``, ``-oo``, ``0``, ``1``, ``-1`` and for some instances when the
-    result is a rational multiple of pi (see the eval class method).
+    atan(x) will evaluate automatically in the cases
+    oo, -oo, 0, 1, -1.
 
     Examples
     ========
@@ -2553,7 +2524,6 @@ class atan(InverseTrigonometricFunction):
     .. [1] https://en.wikipedia.org/wiki/Inverse_trigonometric_functions
     .. [2] http://dlmf.nist.gov/4.23
     .. [3] http://functions.wolfram.com/ElementaryFunctions/ArcTan
-
     """
     _singularities = (S.ImaginaryUnit, -S.ImaginaryUnit)
 
@@ -2750,7 +2720,6 @@ class acot(InverseTrigonometricFunction):
 
     .. [1] http://dlmf.nist.gov/4.23
     .. [2] http://functions.wolfram.com/ElementaryFunctions/ArcCot
-
     """
     _singularities = (S.ImaginaryUnit, -S.ImaginaryUnit)
 
@@ -2929,18 +2898,18 @@ class asec(InverseTrigonometricFunction):
     it can be defined [4]_ as
 
     .. math::
-        \operatorname{sec^{-1}}(z) = -i\frac{\log\left(\sqrt{1 - z^2} + 1\right)}{z}
+        sec^{-1}(z) = -i*(log(\sqrt{1 - z^2} + 1) / z)
 
     At ``x = 0``, for positive branch cut, the limit evaluates to ``zoo``. For
     negative branch cut, the limit
 
     .. math::
-        \lim_{z \to 0}-i\frac{\log\left(-\sqrt{1 - z^2} + 1\right)}{z}
+        \lim_{z \to 0}-i*(log(-\sqrt{1 - z^2} + 1) / z)
 
-    simplifies to :math:`-i\log\left(z/2 + O\left(z^3\right)\right)` which
-    ultimately evaluates to ``zoo``.
+    simplifies to :math:`-i*log(z/2 + O(z^3))` which ultimately evaluates to
+    ``zoo``.
 
-    As ``acos(x)`` = ``asec(1/x)``, a similar argument can be given for
+    As ``asex(x)`` = ``asec(1/x)``, a similar argument can be given for
     ``acos(x)``.
 
     Examples
@@ -2969,7 +2938,6 @@ class asec(InverseTrigonometricFunction):
     .. [2] http://dlmf.nist.gov/4.23
     .. [3] http://functions.wolfram.com/ElementaryFunctions/ArcSec
     .. [4] http://reference.wolfram.com/language/ref/ArcSec.html
-
     """
 
     @classmethod
@@ -3103,9 +3071,8 @@ class acsc(InverseTrigonometricFunction):
     Explanation
     ===========
 
-    ``acsc(x)`` will evaluate automatically in the cases ``oo``, ``-oo``,
-    ``0``, ``1``, ``-1`` and for some instances when the result is a rational
-    multiple of pi (see the eval class method).
+    acsc(x) will evaluate automatically in the cases
+    oo, -oo, 0, 1, -1.
 
     Examples
     ========
@@ -3134,7 +3101,6 @@ class acsc(InverseTrigonometricFunction):
     .. [1] https://en.wikipedia.org/wiki/Inverse_trigonometric_functions
     .. [2] http://dlmf.nist.gov/4.23
     .. [3] http://functions.wolfram.com/ElementaryFunctions/ArcCsc
-
     """
 
     @classmethod
@@ -3282,13 +3248,6 @@ class atan2(InverseTrigonometricFunction):
     Attention: Note the role reversal of both arguments. The `y`-coordinate
     is the first argument and the `x`-coordinate the second.
 
-    If either `x` or `y` is complex:
-
-    .. math::
-
-        \operatorname{atan2}(y, x) =
-            -i\log\left(\frac{x + iy}{\sqrt{x**2 + y**2}}\right)
-
     Examples
     ========
 
@@ -3360,7 +3319,6 @@ class atan2(InverseTrigonometricFunction):
     .. [1] https://en.wikipedia.org/wiki/Inverse_trigonometric_functions
     .. [2] https://en.wikipedia.org/wiki/Atan2
     .. [3] http://functions.wolfram.com/ElementaryFunctions/ArcTan2
-
     """
 
     @classmethod
