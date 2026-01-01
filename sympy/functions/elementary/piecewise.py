@@ -782,24 +782,24 @@ class Piecewise(Function):
         return self.func(*[(e**s, c) for e, c in self.args])
 
     def _eval_subs(self, old, new):
-        # this is strictly not necessary, but we can keep track
-        # of whether True or False conditions arise and be
-        # somewhat more efficient by avoiding other substitutions
-        # and avoiding invalid conditions that appear after a
-        # True condition
+        from sympy import checksol, solve
         args = list(self.args)
-        args_exist = False
         for i, (e, c) in enumerate(args):
-            c = c._subs(old, new)
-            if c != False:
-                args_exist = True
-                e = e._subs(old, new)
-            args[i] = (e, c)
-            if c == True:
-                break
-        if not args_exist:
-            args = ((Undefined, True),)
-        return self.func(*args)
+            e = e._subs(old, new)
+
+            if isinstance(c, bool):
+                pass
+            else:
+                c = c._subs(old, new)
+                if old.is_symbol and c.is_Relational:
+                    try:
+                        c = checksol(c, old, solve(c, old))
+                    except NotImplementedError:
+                        pass
+
+            args[i] = e, c
+
+        return Piecewise(*args)
 
     def _eval_transpose(self):
         return self.func(*[(e.transpose(), c) for e, c in self.args])
