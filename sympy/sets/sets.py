@@ -1081,6 +1081,55 @@ class Interval(Set, EvalfMixin):
         d = Dummy()
         return self.as_relational(d).subs(d, other)
 
+    def _eval_imageset(self, f):
+        from sympy.functions.elementary.miscellaneous import Min, Max
+        from sympy.solvers import solve
+        from sympy.core.function import diff
+        from sympy.series import limit
+        from sympy.calculus.singularities import singularities
+        from sympy.core.symbol import Dummy
+
+        if len(f.variables) > 1:
+            return
+
+        var = f.variables[0]
+        expr = f.expr
+
+        if expr == var:
+            return self
+        if expr == -var:
+            return Interval(-self.end, -self.start,
+                            self.right_open, self.left_open)
+
+        # Try to compute the image of the endpoints
+        # XXX: This is not always correct, consider `imageset(x, 1/x, Interval(-1, 1))`
+        # which is `Union(Interval(-oo, -1), Interval(1, oo))`.
+        # This can be handled by using `calculus.util.function_range`
+        try:
+            _start = limit(expr, var, self.start,
+                           dir='+' if not self.left_open else '-')
+            _end = limit(expr, var, self.end,
+                         dir='-' if not self.right_open else '+')
+        except (NotImplementedError, ValueError):
+            return
+
+        if _start > _end:
+            _start, _end = _end, _start
+
+        # check for local extrema for continuous function
+        if self.is_open:
+            sing = singularities(expr, var).intersect(self)
+        else:
+            sing = singularities(expr, var).intersect(self.open(self.start, self.end))
+
+        if len(sing) == 0:
+            solns = solve(diff(expr, var), var)
+
+            extr = [_start, _end] + [f(x) for x in solns
+                                     if x.is_real and x in self]
+
+            return Interval(Min(*extr), Max(*extr))
+
     def as_relational(self, x):
         """Rewrite an interval in terms of inequalities and logic operators."""
         x = sympify(x)

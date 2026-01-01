@@ -401,79 +401,23 @@ class ImageSet(Set):
         return len(self.lamda.variables) > 1
 
     def _contains(self, other):
-        from sympy.solvers.solveset import _solveset_multi
+        from sympy.solvers import solve
+        L = self.lamda
+        if self._is_multivariate():
+            solns = solve([expr - val for val, expr in zip(other, L.expr)],
+                    L.variables)
+        else:
+            solns = solve(L.expr - other, L.variables[0])
 
-        def get_symsetmap(signature, base_sets):
-            '''Attempt to get a map of symbols to base_sets'''
-            queue = list(zip(signature, base_sets))
-            symsetmap = {}
-            for sig, base_set in queue:
-                if sig.is_symbol:
-                    symsetmap[sig] = base_set
-                elif base_set.is_ProductSet:
-                    sets = base_set.sets
-                    if len(sig) != len(sets):
-                        raise ValueError("Incompatible signature")
-                    # Recurse
-                    queue.extend(zip(sig, sets))
-                else:
-                    # If we get here then we have something like sig = (x, y) and
-                    # base_set = {(1, 2), (3, 4)}. For now we give up.
-                    return None
+        for soln in solns:
+            try:
+                if self.base_set.contains(soln):
+                    return True
+            except TypeError:
+                if soln in self.base_set:
+                    return True
 
-            return symsetmap
-
-        def get_equations(expr, candidate):
-            '''Find the equations relating symbols in expr and candidate.'''
-            queue = [(expr, candidate)]
-            for e, c in queue:
-                if not isinstance(e, Tuple):
-                    yield Eq(e, c)
-                elif not isinstance(c, Tuple) or len(e) != len(c):
-                    yield False
-                    return
-                else:
-                    queue.extend(zip(e, c))
-
-        # Get the basic objects together:
-        other = _sympify(other)
-        expr = self.lamda.expr
-        sig = self.lamda.signature
-        variables = self.lamda.variables
-        base_sets = self.base_sets
-
-        # Use dummy symbols for ImageSet parameters so they don't match
-        # anything in other
-        rep = {v: Dummy(v.name) for v in variables}
-        variables = [v.subs(rep) for v in variables]
-        sig = sig.subs(rep)
-        expr = expr.subs(rep)
-
-        # Map the parts of other to those in the Lambda expr
-        equations = []
-        for eq in get_equations(expr, other):
-            # Unsatisfiable equation?
-            if eq is False:
-                return False
-            equations.append(eq)
-
-        # Map the symbols in the signature to the corresponding domains
-        symsetmap = get_symsetmap(sig, base_sets)
-        if symsetmap is None:
-            # Can't factor the base sets to a ProductSet
-            return None
-
-        # Which of the variables in the Lambda signature need to be solved for?
-        symss = (eq.free_symbols for eq in equations)
-        variables = set(variables) & reduce(set.union, symss, set())
-
-        # Use internal multivariate solveset
-        variables = tuple(variables)
-        base_sets = [symsetmap[v] for v in variables]
-        solnset = _solveset_multi(equations, variables, base_sets)
-        if solnset is None:
-            return None
-        return fuzzy_not(solnset.is_empty)
+        return False
 
     @property
     def is_iterable(self):
