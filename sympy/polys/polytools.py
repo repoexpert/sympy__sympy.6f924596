@@ -1,8 +1,7 @@
 """User-friendly public interface to polynomial functions. """
 
 
-from functools import wraps, reduce
-from operator import mul
+from functools import wraps
 
 from sympy.core import (
     S, Basic, Expr, I, Integer, Add, Mul, Dummy, Tuple
@@ -5926,7 +5925,10 @@ def _symbolic_factor_list(expr, opt, method):
         if arg.is_Number or (isinstance(arg, Expr) and pure_complex(arg)):
             coeff *= arg
             continue
-        elif arg.is_Pow:
+        if arg.is_Mul:
+            args.extend(arg.args)
+            continue
+        if arg.is_Pow:
             base, exp = arg.args
             if base.is_Number and exp.is_Number:
                 coeff *= arg
@@ -5967,9 +5969,6 @@ def _symbolic_factor_list(expr, opt, method):
                         other.append((f, k))
 
                 factors.append((_factors_product(other), exp))
-    if method == 'sqf':
-        factors = [(reduce(mul, (f for f, _ in factors if _ == k)), k)
-                   for k in {i for _, i in factors}]
 
     return coeff, factors
 
