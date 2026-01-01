@@ -196,34 +196,18 @@ class DieDistribution(SingleFiniteDistribution):
 
     @staticmethod
     def check(sides):
-        _value_check((sides.is_positive, sides.is_integer),
+        _value_check(sides.is_positive and sides.is_integer,
                     "number of sides must be a positive integer.")
 
     @property
-    def is_symbolic(self):
-        return not self.sides.is_number
-
-    @property
-    def high(self):
-        return self.sides
-
-    @property
-    def low(self):
-        return S.One
-
-    @property
     def set(self):
-        if self.is_symbolic:
-            return Intersection(S.Naturals0, Interval(0, self.sides))
-        return set(map(Integer, list(range(1, self.sides + 1))))
+        return frozenset(map(Integer, list(range(1, self.sides + 1))))
 
-    def pmf(self, x):
-        x = sympify(x)
-        if not (x.is_number or x.is_Symbol or is_random(x)):
-            raise ValueError("'x' expected as an argument of type 'number' or 'Symbol' or , "
-                        "'RandomSymbol' not %s" % (type(x)))
-        cond = Ge(x, 1) & Le(x, self.sides) & Contains(x, S.Integers)
-        return Piecewise((S.One/self.sides, cond), (S.Zero, True))
+    def pdf(self, x):
+        if x > 0 and x <= self.sides and int(x) == x:
+            return S.One / self.sides
+        else:
+            return 0
 
 def Die(name, sides=6):
     r"""
