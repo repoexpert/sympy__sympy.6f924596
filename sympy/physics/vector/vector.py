@@ -130,10 +130,7 @@ class Vector(Printable, EvalfMixin):
 
         if other == 0:
             other = Vector(0)
-        try:
-            other = _check_vector(other)
-        except TypeError:
-            return False
+        other = _check_vector(other)
         if (self.args == []) and (other.args == []):
             return True
         elif (self.args == []) or (other.args == []):
