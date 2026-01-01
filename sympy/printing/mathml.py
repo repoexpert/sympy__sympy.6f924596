@@ -8,8 +8,7 @@ from sympy import sympify, S, Mul
 from sympy.core.compatibility import default_sort_key
 from sympy.core.function import _coeff_isneg
 from sympy.printing.conventions import split_super_sub, requires_partial
-from sympy.printing.precedence import \
-    precedence_traditional, PRECEDENCE, PRECEDENCE_TRADITIONAL
+from sympy.printing.precedence import precedence_traditional, PRECEDENCE
 from sympy.printing.pretty.pretty_symbology import greek_unicode
 from sympy.printing.printer import Printer, print_function
 
@@ -1303,36 +1302,28 @@ class MathMLPresentationPrinter(MathMLPrinterBase):
             mrow.appendChild(self._print(arg))
         return mrow
 
-    def _print_SetOp(self, expr, symbol, prec):
+    def _print_SetOp(self, expr, symbol):
         mrow = self.dom.createElement('mrow')
-        mrow.appendChild(self.parenthesize(expr.args[0], prec))
+        mrow.appendChild(self._print(expr.args[0]))
         for arg in expr.args[1:]:
             x = self.dom.createElement('mo')
             x.appendChild(self.dom.createTextNode(symbol))
-            y = self.parenthesize(arg, prec)
+            y = self._print(arg)
             mrow.appendChild(x)
             mrow.appendChild(y)
         return mrow
 
     def _print_Union(self, expr):
-        prec = PRECEDENCE_TRADITIONAL['Union']
-        return self._print_SetOp(expr, '&#x222A;', prec)
+        return self._print_SetOp(expr, '&#x222A;')
 
     def _print_Intersection(self, expr):
-        prec = PRECEDENCE_TRADITIONAL['Intersection']
-        return self._print_SetOp(expr, '&#x2229;', prec)
+        return self._print_SetOp(expr, '&#x2229;')
 
     def _print_Complement(self, expr):
-        prec = PRECEDENCE_TRADITIONAL['Complement']
-        return self._print_SetOp(expr, '&#x2216;', prec)
+        return self._print_SetOp(expr, '&#x2216;')
 
     def _print_SymmetricDifference(self, expr):
-        prec = PRECEDENCE_TRADITIONAL['SymmetricDifference']
-        return self._print_SetOp(expr, '&#x2206;', prec)
-
-    def _print_ProductSet(self, expr):
-        prec = PRECEDENCE_TRADITIONAL['ProductSet']
-        return self._print_SetOp(expr, '&#x00d7;', prec)
+        return self._print_SetOp(expr, '&#x2206;')
 
     def _print_FiniteSet(self, s):
         return self._print_set(s.args)
