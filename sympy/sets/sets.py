@@ -2395,7 +2395,7 @@ def simplify_intersection(args):
 
     # ===== Global Rules =====
     if not args:
-        return S.UniversalSet
+        return S.EmptySet
 
     for arg in args:
         if not isinstance(arg, Set):
