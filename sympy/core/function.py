@@ -790,7 +790,8 @@ class Function(Application, Expr):
                     return _derivative_dispatch(self, A)
 
         # See issue 4624 and issue 4719, 5600 and 8510
-        D = Dummy('xi_%i' % argindex, dummy_index=hash(A))
+        D = Dummy('xi_%i' % argindex)
+        D.dummy_index = hash(A)
         args = self.args[:ix] + (D,) + self.args[ix + 1:]
         return Subs(Derivative(self.func(*args), D), D, A)
 
