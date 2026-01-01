@@ -61,21 +61,12 @@ class AskNegativeHandler(CommonHandler):
         """
         if expr.is_number:
             return AskNegativeHandler._number(expr, assumptions)
-
-        r = ask(Q.real(expr), assumptions)
-        if r is not True:
-            return r
-
-        nonpos = 0
         for arg in expr.args:
-            if ask(Q.negative(arg), assumptions) is not True:
-                if ask(Q.positive(arg), assumptions) is False:
-                    nonpos += 1
-                else:
-                    break
+            if not ask(Q.negative(arg), assumptions):
+                break
         else:
-            if nonpos < len(expr.args):
-                return True
+            # if all argument's are negative
+            return True
 
     @staticmethod
     def Mul(expr, assumptions):
@@ -104,8 +95,7 @@ class AskNegativeHandler(CommonHandler):
             return AskNegativeHandler._number(expr, assumptions)
         if ask(Q.real(expr.base), assumptions):
             if ask(Q.positive(expr.base), assumptions):
-                if ask(Q.real(expr.exp), assumptions):
-                    return False
+                return False
             if ask(Q.even(expr.exp), assumptions):
                 return False
             if ask(Q.odd(expr.exp), assumptions):
@@ -268,29 +258,19 @@ class AskPositiveHandler(CommonHandler):
     def Add(expr, assumptions):
         if expr.is_number:
             return AskPositiveHandler._number(expr, assumptions)
-
-        r = ask(Q.real(expr), assumptions)
-        if r is not True:
-            return r
-
-        nonneg = 0
         for arg in expr.args:
             if ask(Q.positive(arg), assumptions) is not True:
-                if ask(Q.negative(arg), assumptions) is False:
-                    nonneg += 1
-                else:
-                    break
+                break
         else:
-            if nonneg < len(expr.args):
-                return True
+            # if all argument's are positive
+            return True
 
     @staticmethod
     def Pow(expr, assumptions):
         if expr.is_number:
-            return AskPositiveHandler._number(expr, assumptions)
+            return expr.evalf() > 0
         if ask(Q.positive(expr.base), assumptions):
-            if ask(Q.real(expr.exp), assumptions):
-                return True
+            return True
         if ask(Q.negative(expr.base), assumptions):
             if ask(Q.even(expr.exp), assumptions):
                 return True
