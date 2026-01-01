@@ -1,9 +1,6 @@
 from sympy import (Basic, sympify, symbols, Dummy, Lambda, summation,
-                   Piecewise, S, cacheit, Sum, exp, I, Ne, Eq, poly,
-                   series, factorial, And, lambdify, floor)
-
-from sympy.polys.polyerrors import PolynomialError
-from sympy.stats.crv import reduce_rational_inequalities_wrap
+                   Piecewise, S, cacheit, Sum, exp, I, oo)
+from sympy.solvers.solveset import solveset
 from sympy.stats.rv import (NamedArgsMixin, SinglePSpace, SingleDomain,
                             random_symbols, PSpace, ConditionalDomain, RandomDomain,
                             ProductDomain)
@@ -14,6 +11,8 @@ from sympy.sets.contains import Contains
 from sympy.utilities import filldedent
 from sympy.core.sympify import _sympify
 from sympy.external import import_module
+from sympy.functions.elementary.integers import floor
+import random
 
 
 class DiscreteDistribution(Basic):
@@ -149,25 +148,29 @@ class SingleDiscreteDistribution(DiscreteDistribution, NamedArgsMixin):
     def check(*args):
         pass
 
-    def sample(self, size=(), library='scipy'):
-        """ A random realization from the distribution"""
+    def sample(self):
+        """ A random realization from the distribution """
+        icdf = self._inverse_cdf_expression()
+        return floor(icdf(random.uniform(0, 1)))
 
-        libraries = ['scipy', 'numpy', 'pymc3']
-        if library not in libraries:
-            raise NotImplementedError("Sampling from %s is not supported yet."
-                                        % str(library))
-        if not import_module(library):
-            raise ValueError("Failed to import %s" % library)
 
-        samps = _get_sample_class_drv[library](self, size)
+    @cacheit
+    def _inverse_cdf_expression(self):
+        """
+        An expression for the inverse CDF of the distribution.
 
-        if samps is not None:
-            return samps
-        raise NotImplementedError(
-                "Sampling for %s is not currently implemented from %s"
-                % (self.__class__.__name__, library)
-                )
+        Used by sample
+        """
+        x, z = symbols('x, z', real=True, positive=True, cls=Dummy)
+        # Invert CDF
+        try:
+            inverse_cdf = list(solveset(self.cdf(x) - z, x))
+        except NotImplementedError:
+            inverse_cdf = None
+        if not inverse_cdf or len(inverse_cdf) != 1:
+            raise NotImplementedError("Could not invert CDF")
 
+        return Lambda(z, inverse_cdf[0])
 
     @cacheit
     def compute_cdf(self, **kwargs):
