@@ -877,68 +877,19 @@ class loggamma(Function):
     Examples
     ========
 
-    Several special values are known. For numerical integral
-    arguments we have:
+    >>> from sympy import S, I, pi, oo, loggamma
+    >>> from sympy.abc import x
 
-    >>> from sympy import loggamma
-    >>> loggamma(-2)
-    oo
-    >>> loggamma(0)
-    oo
-    >>> loggamma(1)
-    0
-    >>> loggamma(2)
-    0
-    >>> loggamma(3)
-    log(2)
-
-    And for symbolic values:
-
-    >>> from sympy import Symbol
-    >>> n = Symbol("n", integer=True, positive=True)
-    >>> loggamma(n)
-    log(gamma(n))
-    >>> loggamma(-n)
-    oo
-
-    For half-integral values:
-
-    >>> from sympy import S
-    >>> loggamma(S(5)/2)
-    log(3*sqrt(pi)/4)
-    >>> loggamma(n/2)
-    log(2**(1 - n)*sqrt(pi)*gamma(n)/gamma(n/2 + 1/2))
-
-    And general rational arguments:
-
-    >>> from sympy import expand_func
-    >>> L = loggamma(S(16)/3)
-    >>> expand_func(L).doit()
-    -5*log(3) + loggamma(1/3) + log(4) + log(7) + log(10) + log(13)
-    >>> L = loggamma(S(19)/4)
-    >>> expand_func(L).doit()
-    -4*log(4) + loggamma(3/4) + log(3) + log(7) + log(11) + log(15)
-    >>> L = loggamma(S(23)/7)
-    >>> expand_func(L).doit()
-    -3*log(7) + log(2) + loggamma(2/7) + log(9) + log(16)
-
-    The ``loggamma`` function has the following limits towards infinity:
-
-    >>> from sympy import oo
-    >>> loggamma(oo)
-    oo
-    >>> loggamma(-oo)
-    zoo
-
-    The ``loggamma`` function obeys the mirror symmetry
+    The loggamma function obeys the mirror symmetry
     if $x \in \mathbb{C} \setminus \{-\infty, 0\}$:
 
-    >>> from sympy.abc import x
     >>> from sympy import conjugate
     >>> conjugate(loggamma(x))
     loggamma(conjugate(x))
+    >>> conjugate(loggamma(-oo))
+    conjugate(loggamma(-oo))
 
-    Differentiation with respect to $x$ is supported:
+    Differentiation with respect to x is supported:
 
     >>> from sympy import diff
     >>> diff(loggamma(x), x)
@@ -950,10 +901,9 @@ class loggamma(Function):
     >>> series(loggamma(x), x, 0, 4).cancel()
     -log(x) - EulerGamma*x + pi**2*x**2/12 + x**3*polygamma(2, 1)/6 + O(x**4)
 
-    We can numerically evaluate the ``gamma`` function to arbitrary precision
+    We can numerically evaluate the gamma function to arbitrary precision
     on the whole complex plane:
 
-    >>> from sympy import I
     >>> loggamma(5).evalf(30)
     3.17805383034794561964694160130
     >>> loggamma(I).evalf(20)
@@ -979,50 +929,11 @@ class loggamma(Function):
     .. [4] http://functions.wolfram.com/GammaBetaErf/LogGamma/
 
     """
-    @classmethod
-    def eval(cls, z):
-        z = sympify(z)
+    nargs = 1  # there is no eval defined so we must define this
 
-        if z.is_integer:
-            if z.is_nonpositive:
-                return S.Infinity
-            elif z.is_positive:
-                return log(gamma(z))
-        elif z.is_rational:
-            p, q = z.as_numer_denom()
-            # Half-integral values:
-            if p.is_positive and q == 2:
-                return log(sqrt(S.Pi) * 2**(1 - p) * gamma(p) / gamma((p + 1)*S.Half))
+    # TODO: Implement various special known values
 
-        if z is S.Infinity:
-            return S.Infinity
-        elif abs(z) is S.Infinity:
-            return S.ComplexInfinity
-        if z is S.NaN:
-            return S.NaN
-
-    def _eval_expand_func(self, **hints):
-        from sympy import Sum
-        z = self.args[0]
-
-        if z.is_Rational:
-            p, q = z.as_numer_denom()
-            # General rational arguments (u + p/q)
-            # Split z as n + p/q with p < q
-            n = p // q
-            p = p - n*q
-            if p.is_positive and q.is_positive and p < q:
-                k = Dummy("k")
-                if n.is_positive:
-                    return loggamma(p / q) - n*log(q) + Sum(log((k - 1)*q + p), (k, 1, n))
-                elif n.is_negative:
-                    return loggamma(p / q) - n*log(q) + S.Pi*S.ImaginaryUnit*n - Sum(log(k*q - p), (k, 1, -n))
-                elif n.is_zero:
-                    return loggamma(p / q)
-
-        return self
-
-    def _eval_nseries(self, x, n, logx=None, cdir=0):
+    def _eval_nseries(self, x, n, logx=None):
         x0 = self.args[0].limit(x, 0)
         if x0.is_zero:
             f = self._eval_rewrite_as_intractable(*self.args)
