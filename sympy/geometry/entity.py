@@ -2,7 +2,7 @@
 all derived geometrical entities.
 
 Contains
-========
+---------
 
 GeometryEntity
 GeometricSet
@@ -315,7 +315,7 @@ class GeometryEntity(Basic):
         Returns a list of all of the intersections of self with o.
 
         Notes
-        =====
+        -----
 
         An entity is not required to implement this method.
 
@@ -324,9 +324,9 @@ class GeometryEntity(Basic):
         intersections with anything having a lower index.
 
         See Also
-        ========
-
-        sympy.geometry.util.intersection
+        --------
+        intersection function in geometry/util.py which computes the
+        intersection between more than 2 objects.
 
         """
         raise NotImplementedError()
@@ -338,7 +338,7 @@ class GeometryEntity(Basic):
         shrinking) of one of the entities will allow one to obtain the other.
 
         Notes
-        =====
+        -----
 
         This method is not intended to be used directly but rather
         through the `are_similar` function found in util.py.
@@ -418,13 +418,8 @@ class GeometryEntity(Basic):
 
         The default pt is the origin, Point(0, 0)
 
-        See Also
-        ========
-
-        scale, translate
-
-        Examples
-        ========
+        XXX geometry needs a modify_points method which operates
+        on only the points of the object
 
         >>> from sympy import Point, RegularPolygon, Polygon, pi
         >>> t = Polygon(*RegularPolygon(Point(0, 0), 1, 3).vertices)
@@ -448,14 +443,6 @@ class GeometryEntity(Basic):
         If pt is given, the scaling is done relative to that point; the
         object is shifted by -pt, scaled, and shifted by pt.
 
-        See Also
-        ========
-
-        rotate, translate
-
-        Examples
-        ========
-
         >>> from sympy import RegularPolygon, Point, Polygon
         >>> t = Polygon(*RegularPolygon(Point(0, 0), 1, 3).vertices)
         >>> t
@@ -474,14 +461,6 @@ class GeometryEntity(Basic):
 
     def translate(self, x=0, y=0):
         """Shift the object by adding to the x,y-coordinates the values x and y.
-
-        See Also
-        ========
-
-        rotate, scale
-
-        Examples
-        ========
 
         >>> from sympy import RegularPolygon, Point, Polygon
         >>> t = Polygon(*RegularPolygon(Point(0, 0), 1, 3).vertices)

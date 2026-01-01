@@ -1,7 +1,7 @@
 """Geometrical Points.
 
 Contains
-========
+---------
 Point
 Point2D
 Point3D
@@ -40,7 +40,7 @@ class Point(GeometryEntity):
     """A point in a n-dimensional Euclidean space.
 
     Parameters
-    ==========
+    ----------
 
     coords : sequence of n-coordinate values. In the special
         case where n=2 or 3, a Point2D or Point3D will be created
@@ -65,20 +65,15 @@ class Point(GeometryEntity):
         appropriately-dimensioned space.
 
     Raises
-    ======
+    ------
 
     TypeError : When instantiating with anything but a Point or sequence
     ValueError : when instantiating with a sequence with length < 2 or
         when trying to reduce dimensions if keyword `on_morph='error'` is
         set.
 
-    See Also
-    ========
-
-    sympy.geometry.line.Segment : Connects two Points
-
     Examples
-    ========
+    --------
 
     >>> from sympy.geometry import Point
     >>> from sympy.abc import x
@@ -385,7 +380,7 @@ class Point(GeometryEntity):
         """The Euclidean distance between self and another GeometricEntity.
 
         Returns
-        =======
+        -------
 
         distance : number or symbolic expression.
 
@@ -395,14 +390,8 @@ class Point(GeometryEntity):
         TypeError : if other is not recognized as a GeometricEntity or is a
                     GeometricEntity for which distance is not defined.
 
-        See Also
-        ========
-
-        sympy.geometry.line.Segment.length
-        sympy.geometry.point.Point.taxicab_distance
-
         Examples
-        ========
+        --------
 
         >>> from sympy.geometry import Point, Line
         >>> p1, p2 = Point(1, 1), Point(4, 5)
@@ -459,12 +448,12 @@ class Point(GeometryEntity):
         prec : int
 
         Returns
-        =======
+        -------
 
         point : Point
 
         Examples
-        ========
+        --------
 
         >>> from sympy import Point, Rational
         >>> p1 = Point(Rational(1, 2), Rational(3, 2))
@@ -481,23 +470,23 @@ class Point(GeometryEntity):
         """The intersection between this point and another GeometryEntity.
 
         Parameters
-        ==========
+        ----------
 
         other : GeometryEntity or sequence of coordinates
 
         Returns
-        =======
+        -------
 
         intersection : list of Points
 
         Notes
-        =====
+        -----
 
         The return value will either be an empty list if there is no
         intersection, otherwise it will contain this point.
 
         Examples
-        ========
+        --------
 
         >>> from sympy import Point
         >>> p1, p2, p3 = Point(0, 0), Point(1, 1), Point(0, 0)
@@ -524,22 +513,17 @@ class Point(GeometryEntity):
         A trivially True value is returned if no points are given.
 
         Parameters
-        ==========
+        ----------
 
         args : sequence of Points
 
         Returns
-        =======
+        -------
 
         is_collinear : boolean
 
-        See Also
-        ========
-
-        sympy.geometry.line.Line
-
         Examples
-        ========
+        --------
 
         >>> from sympy import Point
         >>> from sympy.abc import x
@@ -564,18 +548,18 @@ class Point(GeometryEntity):
         if there are fewer than 2 other points.
 
         Parameters
-        ==========
+        ----------
 
         args : sequence of Points
 
         Returns
-        =======
+        -------
 
         is_concyclic : boolean
 
 
         Examples
-        ========
+        --------
 
         >>> from sympy import Point
 
@@ -670,22 +654,17 @@ class Point(GeometryEntity):
         """The midpoint between self and point p.
 
         Parameters
-        ==========
+        ----------
 
         p : Point
 
         Returns
-        =======
+        -------
 
         midpoint : Point
 
-        See Also
-        ========
-
-        sympy.geometry.line.Segment.midpoint
-
         Examples
-        ========
+        --------
 
         >>> from sympy.geometry import Point
         >>> p1, p2 = Point(1, 1), Point(13, 5)

@@ -1,8 +1,9 @@
 """Elliptical geometrical entities.
 
 Contains
-* Ellipse
-* Circle
+--------
+Ellipse
+Circle
 
 """
 
@@ -37,8 +38,7 @@ class Ellipse(GeometrySet):
     """An elliptical GeometryEntity.
 
     Parameters
-    ==========
-
+    ----------
     center : Point, optional
         Default value is Point(0, 0)
     hradius : number or SymPy expression, optional
@@ -48,8 +48,7 @@ class Ellipse(GeometrySet):
         create an Ellipse. The third is derived from the two supplied.
 
     Attributes
-    ==========
-
+    ----------
     center
     hradius
     vradius
@@ -62,8 +61,7 @@ class Ellipse(GeometrySet):
     foci
 
     Raises
-    ======
-
+    ------
     GeometryError
         When `hradius`, `vradius` and `eccentricity` are incorrectly supplied
         as parameters.
@@ -71,9 +69,8 @@ class Ellipse(GeometrySet):
         When `center` is not a Point.
 
     See Also
-    ========
-
-    Circle
+    --------
+    Point
 
     Notes
     -----
@@ -87,8 +84,7 @@ class Ellipse(GeometrySet):
     rotation is necessary.
 
     Examples
-    ========
-
+    --------
     >>> from sympy import Ellipse, Point, Rational
     >>> e1 = Ellipse(Point(0, 0), 5, 1)
     >>> e1.hradius, e1.vradius
@@ -185,23 +181,16 @@ class Ellipse(GeometrySet):
 
     @property
     def apoapsis(self):
-        """The apoapsis of the ellipse.
+        """The periapsis of the ellipse.
 
         The greatest distance between the focus and the contour.
 
         Returns
-        =======
-
+        -------
         apoapsis : number
 
-        See Also
-        ========
-
-        periapsis : Returns shortest distance between foci and contour
-
         Examples
-        ========
-
+        --------
         >>> from sympy import Point, Ellipse
         >>> p1 = Point(0, 0)
         >>> e1 = Ellipse(p1, 3, 1)
@@ -215,30 +204,25 @@ class Ellipse(GeometrySet):
         """A parameterized point on the ellipse.
 
         Parameters
-        ==========
-
+        ----------
         parameter : str, optional
             Default value is 't'.
 
         Returns
-        =======
-
+        -------
         arbitrary_point : Point
 
         Raises
-        ======
-
+        ------
         ValueError
             When `parameter` already appears in the functions.
 
         See Also
-        ========
-
-        sympy.geometry.point.Point
+        --------
+        Point
 
         Examples
-        ========
-
+        --------
         >>> from sympy import Point, Ellipse
         >>> e1 = Ellipse(Point(0, 0), 3, 2)
         >>> e1.arbitrary_point()
@@ -257,13 +241,11 @@ class Ellipse(GeometrySet):
         """The area of the ellipse.
 
         Returns
-        =======
-
+        -------
         area : number
 
         Examples
-        ========
-
+        --------
         >>> from sympy import Point, Ellipse
         >>> p1 = Point(0, 0)
         >>> e1 = Ellipse(p1, 3, 1)
@@ -288,18 +270,11 @@ class Ellipse(GeometrySet):
         """The center of the ellipse.
 
         Returns
-        =======
-
+        -------
         center : number
 
-        See Also
-        ========
-
-        sympy.geometry.point.Point
-
         Examples
-        ========
-
+        --------
         >>> from sympy import Point, Ellipse
         >>> p1 = Point(0, 0)
         >>> e1 = Ellipse(p1, 3, 1)
@@ -314,8 +289,7 @@ class Ellipse(GeometrySet):
         """The circumference of the ellipse.
 
         Examples
-        ========
-
+        --------
         >>> from sympy import Point, Ellipse
         >>> p1 = Point(0, 0)
         >>> e1 = Ellipse(p1, 3, 1)
@@ -337,13 +311,11 @@ class Ellipse(GeometrySet):
         """The eccentricity of the ellipse.
 
         Returns
-        =======
-
+        -------
         eccentricity : number
 
         Examples
-        ========
-
+        --------
         >>> from sympy import Point, Ellipse, sqrt
         >>> p1 = Point(0, 0)
         >>> e1 = Ellipse(p1, 3, sqrt(2))
@@ -362,23 +334,15 @@ class Ellipse(GeometrySet):
         Being on the border of self is considered False.
 
         Parameters
-        ==========
-
+        ----------
         p : Point
 
         Returns
-        =======
-
+        -------
         encloses_point : True, False or None
 
-        See Also
-        ========
-
-        sympy.geometry.point.Point
-
         Examples
-        ========
-
+        --------
         >>> from sympy import Ellipse, S
         >>> from sympy.abc import t
         >>> e = Ellipse((0, 0), 3, 2)
@@ -413,8 +377,7 @@ class Ellipse(GeometrySet):
         with a major axis having that slope.
 
         Parameters
-        ==========
-
+        ----------
         x : str, optional
             Label for the x-axis. Default value is 'x'.
         y : str, optional
@@ -423,18 +386,11 @@ class Ellipse(GeometrySet):
                 The slope of the major axis. Ignored when 'None'.
 
         Returns
-        =======
-
+        -------
         equation : sympy expression
 
-        See Also
-        ========
-
-        arbitrary_point : Returns parameterized point on ellipse
-
         Examples
-        ========
-
+        --------
         >>> from sympy import Point, Ellipse, pi
         >>> from sympy.abc import x, y
         >>> e1 = Ellipse(Point(1, 0), 3, 2)
@@ -523,20 +479,16 @@ class Ellipse(GeometrySet):
         The foci can only be calculated if the major/minor axes are known.
 
         Raises
-        ======
-
+        ------
         ValueError
             When the major and minor axis cannot be determined.
 
         See Also
-        ========
-
-        sympy.geometry.point.Point
-        focus_distance : Returns the distance between focus and center
+        --------
+        Point
 
         Examples
-        ========
-
+        --------
         >>> from sympy import Point, Ellipse
         >>> p1 = Point(0, 0)
         >>> e1 = Ellipse(p1, 3, 1)
@@ -566,18 +518,11 @@ class Ellipse(GeometrySet):
         The distance between the center and one focus.
 
         Returns
-        =======
-
+        -------
         focus_distance : number
 
-        See Also
-        ========
-
-        foci
-
         Examples
-        ========
-
+        --------
         >>> from sympy import Point, Ellipse
         >>> p1 = Point(0, 0)
         >>> e1 = Ellipse(p1, 3, 1)
@@ -592,18 +537,11 @@ class Ellipse(GeometrySet):
         """The horizontal radius of the ellipse.
 
         Returns
-        =======
-
+        -------
         hradius : number
 
-        See Also
-        ========
-
-        vradius, major, minor
-
         Examples
-        ========
-
+        --------
         >>> from sympy import Point, Ellipse
         >>> p1 = Point(0, 0)
         >>> e1 = Ellipse(p1, 3, 1)
@@ -618,28 +556,20 @@ class Ellipse(GeometrySet):
         `o`.
 
         Parameters
-        ==========
-
+        ----------
         o : GeometryEntity
 
         Returns
-        =======
-
-        intersection : list of GeometryEntity objects
+        -------
+        intersection : list of GeometryEntities
 
         Notes
         -----
         Currently supports intersections with Point, Line, Segment, Ray,
         Circle and Ellipse types.
 
-        See Also
-        ========
-
-        sympy.geometry.entity.GeometryEntity
-
         Examples
-        ========
-
+        --------
         >>> from sympy import Ellipse, Point, Line
         >>> e = Ellipse(Point(0, 0), 5, 7)
         >>> e.intersection(Point(0, 0))
@@ -697,31 +627,22 @@ class Ellipse(GeometrySet):
         """Is `o` tangent to the ellipse?
 
         Parameters
-        ==========
-
+        ----------
         o : GeometryEntity
             An Ellipse, LinearEntity or Polygon
 
         Raises
-        ======
-
+        ------
         NotImplementedError
             When the wrong type of argument is supplied.
 
         Returns
-        =======
-
+        -------
         is_tangent: boolean
             True if o is tangent to the ellipse, False otherwise.
 
-        See Also
-        ========
-
-        tangent_lines
-
         Examples
-        ========
-
+        --------
         >>> from sympy import Point, Ellipse, Line
         >>> p0, p1, p2 = Point(0, 0), Point(3, 0), Point(3, 3)
         >>> e1 = Ellipse(p0, 3, 2)
@@ -779,18 +700,11 @@ class Ellipse(GeometrySet):
         """Longer axis of the ellipse (if it can be determined) else hradius.
 
         Returns
-        =======
-
+        -------
         major : number or expression
 
-        See Also
-        ========
-
-        hradius, vradius, minor
-
         Examples
-        ========
-
+        --------
         >>> from sympy import Point, Ellipse, Symbol
         >>> p1 = Point(0, 0)
         >>> e1 = Ellipse(p1, 3, 1)
@@ -826,18 +740,11 @@ class Ellipse(GeometrySet):
         """Shorter axis of the ellipse (if it can be determined) else vradius.
 
         Returns
-        =======
-
+        -------
         minor : number or expression
 
-        See Also
-        ========
-
-        hradius, vradius, major
-
         Examples
-        ========
-
+        --------
         >>> from sympy import Point, Ellipse, Symbol
         >>> p1 = Point(0, 0)
         >>> e1 = Ellipse(p1, 3, 1)
@@ -956,18 +863,11 @@ class Ellipse(GeometrySet):
         The shortest distance between the focus and the contour.
 
         Returns
-        =======
-
+        -------
         periapsis : number
 
-        See Also
-        ========
-
-        apoapsis : Returns greatest distance between focus and contour
-
         Examples
-        ========
-
+        --------
         >>> from sympy import Point, Ellipse
         >>> p1 = Point(0, 0)
         >>> e1 = Ellipse(p1, 3, 1)
@@ -1065,20 +965,17 @@ class Ellipse(GeometrySet):
         """The plot interval for the default geometric plot of the Ellipse.
 
         Parameters
-        ==========
-
+        ----------
         parameter : str, optional
             Default value is 't'.
 
         Returns
-        =======
-
+        -------
         plot_interval : list
             [parameter, lower_bound, upper_bound]
 
         Examples
-        ========
-
+        --------
         >>> from sympy import Point, Ellipse
         >>> e1 = Ellipse(Point(0, 0), 3, 2)
         >>> e1.plot_interval()
@@ -1092,43 +989,33 @@ class Ellipse(GeometrySet):
         """A random point on the ellipse.
 
         Returns
-        =======
-
+        -------
         point : Point
 
-        Examples
-        ========
+        See Also
+        --------
+        Point
 
+        Note
+        ----
+        A random point may not be what you expect: it is chosen by
+        generating a random value for the parameter in the arbitrary_point
+        method and is not uniform over the curve. If you need a uniform
+        distribution, you can use the `is_in` method of a random point in a
+        bounding box around the ellipse.
+
+        A separate issue is that the random point may not test as being on the
+        ellipse because of floating point rounding error.
+
+        Examples
+        --------
         >>> from sympy import Point, Ellipse
         >>> e1 = Ellipse(Point(0, 0), 3, 2)
-        >>> e1.random_point() # gives some random point
-        Point2D(...)
-        >>> p1 = e1.random_point(seed=0); p1.n(2)
-        Point2D(2.1, 1.4)
-
-        Notes
-        =====
-
-        When creating a random point, one may simply replace the
-        parameter with a random number. When doing so, however, the
-        random number should be made a Rational or else the point
-        may not test as being in the ellipse:
-
-        >>> from sympy.abc import t
-        >>> from sympy import Rational
-        >>> arb = e1.arbitrary_point(t); arb
-        Point2D(3*cos(t), 2*sin(t))
-        >>> arb.subs(t, .1) in e1
-        False
-        >>> arb.subs(t, Rational(.1)) in e1
+        >>> p1 = e1.random_point()
+        >>> p1 in e1 # might be False
         True
-        >>> arb.subs(t, Rational('.1')) in e1
-        True
-
-        See Also
-        ========
-        sympy.geometry.point.Point
-        arbitrary_point : Returns parameterized point on ellipse
+        >>> e1.random_point(seed=0)
+        Point2D(2.54653632565301, 1.29933643645832)
         """
         from sympy import sin, cos, Rational
         t = _symbol('t', real=True)
@@ -1243,29 +1130,25 @@ class Ellipse(GeometrySet):
         None if no tangent line is possible (e.g., `p` inside ellipse).
 
         Parameters
-        ==========
-
+        ----------
         p : Point
 
         Returns
-        =======
-
+        -------
         tangent_lines : list with 1 or 2 Lines
 
         Raises
-        ======
-
+        ------
         NotImplementedError
             Can only find tangent lines for a point, `p`, on the ellipse.
 
         See Also
-        ========
-
-        sympy.geometry.point.Point, sympy.geometry.line.Line
+        --------
+        Point
+        Line
 
         Examples
-        ========
-
+        --------
         >>> from sympy import Point, Ellipse
         >>> e1 = Ellipse(Point(0, 0), 3, 2)
         >>> e1.tangent_lines(Point(3, 0))
@@ -1319,18 +1202,11 @@ class Ellipse(GeometrySet):
         """The vertical radius of the ellipse.
 
         Returns
-        =======
-
+        -------
         vradius : number
 
-        See Also
-        ========
-
-        hradius, major, minor
-
         Examples
-        ========
-
+        --------
         >>> from sympy import Point, Ellipse
         >>> p1 = Point(0, 0)
         >>> e1 = Ellipse(p1, 3, 1)
@@ -1488,133 +1364,81 @@ class Ellipse(GeometrySet):
 class Circle(Ellipse):
     """A circle in space.
 
-    Constructed simply from a center and a radius, from three
-    non-collinear points, or the equation of a circle.
+    Constructed simply from a center and a radius, or from three
+    non-collinear points.
 
     Parameters
-    ==========
-
+    ----------
     center : Point
     radius : number or sympy expression
     points : sequence of three Points
-    equation : equation of a circle
 
     Attributes
-    ==========
-
+    ----------
     radius (synonymous with hradius, vradius, major and minor)
     circumference
     equation
 
     Raises
-    ======
-
+    ------
     GeometryError
-        When the given equation is not that of a circle.
+        When trying to construct circle from three collinear points.
         When trying to construct circle from incorrect parameters.
 
     See Also
-    ========
-
-    Ellipse, sympy.geometry.point.Point
+    --------
+    Point
 
     Examples
-    ========
-
-    >>> from sympy import Eq
+    --------
     >>> from sympy.geometry import Point, Circle
-    >>> from sympy.abc import x, y, a, b
-
-    A circle constructed from a center and radius:
-
+    >>> # a circle constructed from a center and radius
     >>> c1 = Circle(Point(0, 0), 5)
     >>> c1.hradius, c1.vradius, c1.radius
     (5, 5, 5)
 
-    A circle constructed from three points:
-
+    >>> # a circle constructed from three points
     >>> c2 = Circle(Point(0, 0), Point(1, 1), Point(1, 0))
     >>> c2.hradius, c2.vradius, c2.radius, c2.center
     (sqrt(2)/2, sqrt(2)/2, sqrt(2)/2, Point2D(1/2, 1/2))
-
-    A circle can be constructed from an equation in the form
-    `a*x**2 + by**2 + gx + hy + c = 0`, too:
-
-    >>> Circle(x**2 + y**2 - 25)
-    Circle(Point2D(0, 0), 5)
-
-    If the variables corresponding to x and y are named something
-    else, their name or symbol can be supplied:
-
-    >>> Circle(Eq(a**2 + b**2, 25), x='a', y=b)
-    Circle(Point2D(0, 0), 5)
     """
 
     def __new__(cls, *args, **kwargs):
-        from sympy.geometry.util import find
-        from .polygon import Triangle
-        evaluate = kwargs.get('evaluate', global_parameters.evaluate)
-        if len(args) == 1 and isinstance(args[0], (Expr, Eq)):
-            x = kwargs.get('x', 'x')
-            y = kwargs.get('y', 'y')
-            equation = args[0]
-            if isinstance(equation, Eq):
-                equation = equation.lhs - equation.rhs
-            x = find(x, equation)
-            y = find(y, equation)
+        c, r = None, None
+        if len(args) == 3:
+            from .polygon import Triangle
+            args = [Point(a, dim=2) for a in args]
+            t = Triangle(*args)
+            if not isinstance(t, Triangle):
+                return t
+            c = t.circumcenter
+            r = t.circumradius
+        elif len(args) == 2:
+            # Assume (center, radius) pair
+            c = Point(args[0], dim=2)
+            r = args[1]
+        elif len(args) == 1 and isinstance(args[0], Point):
+            # Assume center, radius of 0
+            c = args[0]
+            r = S.Zero
 
-            try:
-                a, b, c, d, e = linear_coeffs(equation, x**2, y**2, x, y)
-            except ValueError:
-                raise GeometryError("The given equation is not that of a circle.")
+        if not (c is None or r is None):
+            if r == 0:
+                return c
+            return GeometryEntity.__new__(cls, c, r, **kwargs)
 
-            if a == 0 or b == 0 or a != b:
-                raise GeometryError("The given equation is not that of a circle.")
-
-            center_x = -c/a/2
-            center_y = -d/b/2
-            r2 = (center_x**2) + (center_y**2) - e
-
-            return Circle((center_x, center_y), sqrt(r2), evaluate=evaluate)
-
-        else:
-            c, r = None, None
-            if len(args) == 3:
-                args = [Point(a, dim=2, evaluate=evaluate) for a in args]
-                t = Triangle(*args)
-                if not isinstance(t, Triangle):
-                    return t
-                c = t.circumcenter
-                r = t.circumradius
-            elif len(args) == 2:
-                # Assume (center, radius) pair
-                c = Point(args[0], dim=2, evaluate=evaluate)
-                r = args[1]
-                # this will prohibit imaginary radius
-                try:
-                    r = Point(r, 0, evaluate=evaluate).x
-                except ValueError:
-                    raise GeometryError("Circle with imaginary radius is not permitted")
-
-            if not (c is None or r is None):
-                if r == 0:
-                    return c
-                return GeometryEntity.__new__(cls, c, r, **kwargs)
-
-            raise GeometryError("Circle.__new__ received unknown arguments")
+        raise GeometryError("Circle.__new__ received unknown arguments")
 
     @property
     def circumference(self):
         """The circumference of the circle.
 
         Returns
-        =======
-
-        circumference : number or SymPy expression
+        -------
+        circumference : number or sympy expression
 
         Examples
-        ========
-
+        --------
         >>> from sympy import Point, Circle
         >>> c1 = Circle(Point(3, 4), 6)
         >>> c1.circumference
@@ -1627,21 +1451,18 @@ class Circle(Ellipse):
         """The equation of the circle.
 
         Parameters
-        ==========
-
+        ----------
         x : str or Symbol, optional
             Default value is 'x'.
         y : str or Symbol, optional
             Default value is 'y'.
 
         Returns
-        =======
-
-        equation : SymPy expression
+        -------
+        equation : sympy expression
 
         Examples
-        ========
-
+        --------
         >>> from sympy import Point, Circle
         >>> c1 = Circle(Point(0, 0), 5)
         >>> c1.equation()
@@ -1658,18 +1479,15 @@ class Circle(Ellipse):
         """The intersection of this circle with another geometrical entity.
 
         Parameters
-        ==========
-
+        ----------
         o : GeometryEntity
 
         Returns
-        =======
-
+        -------
         intersection : list of GeometryEntities
 
         Examples
-        ========
-
+        --------
         >>> from sympy import Point, Circle, Line, Ray
         >>> p1, p2, p3 = Point(0, 0), Point(5, 5), Point(6, 0)
         >>> p4 = Point(5, 0)
@@ -1691,18 +1509,11 @@ class Circle(Ellipse):
         """The radius of the circle.
 
         Returns
-        =======
-
+        -------
         radius : number or sympy expression
 
-        See Also
-        ========
-
-        Ellipse.major, Ellipse.minor, Ellipse.hradius, Ellipse.vradius
-
         Examples
-        ========
-
+        --------
         >>> from sympy import Point, Circle
         >>> c1 = Circle(Point(3, 4), 6)
         >>> c1.radius

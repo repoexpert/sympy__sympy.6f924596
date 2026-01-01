@@ -1,7 +1,7 @@
 """Line-like geometrical entities.
 
 Contains
-========
+---------
 LinearEntity
 Line
 Ray
@@ -46,7 +46,7 @@ class LinearEntity(GeometrySet):
     in n-dimensional Euclidean space.
 
     Attributes
-    ==========
+    ----------
 
     ambient_dimension
     direction
@@ -56,14 +56,13 @@ class LinearEntity(GeometrySet):
     points
 
     Notes
-    =====
+    -----
 
     This is an abstract class and is not meant to be instantiated.
+    Subclasses should implement the following methods:
 
-    See Also
-    ========
-
-    sympy.geometry.entity.GeometryEntity
+        * __eq__
+        * __contains__
 
     """
     def __new__(cls, p1, p2=None, **kwargs):
@@ -143,18 +142,18 @@ class LinearEntity(GeometrySet):
         of the linear entities.
 
         Parameters
-        ==========
+        ----------
 
         l1 : LinearEntity
         l2 : LinearEntity
 
         Returns
-        =======
+        -------
 
         angle : angle in radians
 
         Notes
-        =====
+        -----
 
         From the dot product of vectors v1 and v2 it is known that:
 
@@ -164,13 +163,8 @@ class LinearEntity(GeometrySet):
         get the directional vectors of the two lines and readily
         find the angle between the two using the above formula.
 
-        See Also
-        ========
-
-        is_perpendicular, Ray2D.closing_angle
-
         Examples
-        ========
+        --------
 
         >>> from sympy import Line
         >>> e = Line((0, 0), (1, 0))
@@ -244,7 +238,7 @@ class LinearEntity(GeometrySet):
         """A parameterized point on the Line.
 
         Parameters
-        ==========
+        ----------
 
         parameter : str, optional
             The name of the parameter which will be used for the parametric
@@ -253,23 +247,23 @@ class LinearEntity(GeometrySet):
             it is 1 the second point will be returned.
 
         Returns
-        =======
+        -------
 
         point : Point
 
         Raises
-        ======
+        ------
 
         ValueError
             When ``parameter`` already appears in the Line's definition.
 
         See Also
-        ========
+        --------
 
-        sympy.geometry.point.Point
+        Point
 
         Examples
-        ========
+        --------
 
         >>> from sympy import Point, Line
         >>> p1, p2 = Point(1, 0), Point(5, 3)
@@ -301,23 +295,27 @@ class LinearEntity(GeometrySet):
         intersect at a single point.
 
         Parameters
-        ==========
+        ----------
 
         lines : a sequence of linear entities.
 
         Returns
-        =======
+        -------
 
         True : if the set of linear entities intersect in one point
         False : otherwise.
 
-        See Also
-        ========
-
-        sympy.geometry.util.intersection
+        Notes
+        -----
+        Simply take the first two lines and find their intersection.
+        If there is no intersection, then the first two lines were
+        parallel and had no intersection so concurrency is impossible
+        and False is returned. Otherwise, check to see if the
+        intersection point of the first two lines is a member on
+        the rest of the lines. If so, the lines are concurrent.
 
         Examples
-        ========
+        --------
 
         >>> from sympy import Point, Line
         >>> p1, p2 = Point(0, 0), Point(3, 5)
@@ -388,22 +386,17 @@ class LinearEntity(GeometrySet):
         """The intersection with another geometrical entity.
 
         Parameters
-        ==========
+        ----------
 
         o : Point or LinearEntity
 
         Returns
-        =======
+        -------
 
         intersection : list of geometrical entities
 
-        See Also
-        ========
-
-        sympy.geometry.point.Point
-
         Examples
-        ========
+        --------
 
         >>> from sympy import Point, Line, Segment
         >>> p1, p2, p3 = Point(0, 0), Point(1, 1), Point(7, 7)
@@ -545,24 +538,19 @@ class LinearEntity(GeometrySet):
         """Are two linear entities parallel?
 
         Parameters
-        ==========
+        ----------
 
         l1 : LinearEntity
         l2 : LinearEntity
 
         Returns
-        =======
+        -------
 
         True : if l1 and l2 are parallel,
         False : otherwise.
 
-        See Also
-        ========
-
-        coefficients
-
         Examples
-        ========
+        --------
 
         >>> from sympy import Point, Line
         >>> p1, p2 = Point(0, 0), Point(1, 1)
@@ -595,24 +583,19 @@ class LinearEntity(GeometrySet):
         """Are two linear entities perpendicular?
 
         Parameters
-        ==========
+        ----------
 
         l1 : LinearEntity
         l2 : LinearEntity
 
         Returns
-        =======
+        -------
 
         True : if l1 and l2 are perpendicular,
         False : otherwise.
 
-        See Also
-        ========
-
-        coefficients
-
         Examples
-        ========
+        --------
 
         >>> from sympy import Point, Line
         >>> p1, p2, p3 = Point(0, 0), Point(1, 1), Point(-1, 1)
@@ -677,12 +660,11 @@ class LinearEntity(GeometrySet):
         """The first defining point of a linear entity.
 
         See Also
-        ========
-
-        sympy.geometry.point.Point
+        --------
+        Point
 
         Examples
-        ========
+        --------
 
         >>> from sympy import Point, Line
         >>> p1, p2 = Point(0, 0), Point(5, 3)
@@ -698,12 +680,11 @@ class LinearEntity(GeometrySet):
         """The second defining point of a linear entity.
 
         See Also
-        ========
-
-        sympy.geometry.point.Point
+        --------
+        Point
 
         Examples
-        ========
+        --------
 
         >>> from sympy import Point, Line
         >>> p1, p2 = Point(0, 0), Point(5, 3)
@@ -719,22 +700,17 @@ class LinearEntity(GeometrySet):
         through the point `p`.
 
         Parameters
-        ==========
+        ----------
 
         p : Point
 
         Returns
-        =======
+        -------
 
         line : Line
 
-        See Also
-        ========
-
-        is_parallel
-
         Examples
-        ========
+        --------
 
         >>> from sympy import Point, Line
         >>> p1, p2, p3 = Point(0, 0), Point(2, 3), Point(-2, 2)
@@ -762,22 +738,17 @@ class LinearEntity(GeometrySet):
         through the point `p`.
 
         Parameters
-        ==========
+        ----------
 
         p : Point
 
         Returns
-        =======
+        -------
 
         line : Line
 
-        See Also
-        ========
-
-        sympy.geometry.line.LinearEntity.is_perpendicular, perpendicular_segment
-
         Examples
-        ========
+        --------
 
         >>> from sympy import Point, Line
         >>> p1, p2, p3 = Point(0, 0), Point(2, 3), Point(-2, 2)
@@ -810,27 +781,22 @@ class LinearEntity(GeometrySet):
         not be in self.)
 
         Parameters
-        ==========
+        ----------
 
         p : Point
 
         Returns
-        =======
+        -------
 
         segment : Segment
 
         Notes
-        =====
+        -----
 
         Returns `p` itself if `p` is on this linear entity.
 
-        See Also
-        ========
-
-        perpendicular_line
-
         Examples
-        ========
+        --------
 
         >>> from sympy import Point, Line
         >>> p1, p2, p3 = Point(0, 0), Point(1, 1), Point(0, 2)
@@ -868,17 +834,16 @@ class LinearEntity(GeometrySet):
         """The two points used to define this linear entity.
 
         Returns
-        =======
+        -------
 
         points : tuple of Points
 
         See Also
-        ========
-
-        sympy.geometry.point.Point
+        --------
+        Point
 
         Examples
-        ========
+        --------
 
         >>> from sympy import Point, Line
         >>> p1, p2 = Point(0, 0), Point(5, 11)
@@ -893,24 +858,28 @@ class LinearEntity(GeometrySet):
         """Project a point, line, ray, or segment onto this linear entity.
 
         Parameters
-        ==========
+        ----------
 
         other : Point or LinearEntity (Line, Ray, Segment)
 
         Returns
-        =======
+        -------
 
         projection : Point or LinearEntity (Line, Ray, Segment)
             The return type matches the type of the parameter ``other``.
 
         Raises
-        ======
+        ------
 
         GeometryError
             When method is unable to perform projection.
 
+        See Also
+        --------
+        Point
+
         Notes
-        =====
+        -----
 
         A projection involves taking the two points that define
         the linear entity and projecting those points onto a
@@ -920,13 +889,8 @@ class LinearEntity(GeometrySet):
         on L that is closest to P. This point is the intersection
         of L and the line perpendicular to L that passes through P.
 
-        See Also
-        ========
-
-        sympy.geometry.point.Point, perpendicular_line
-
         Examples
-        ========
+        --------
 
         >>> from sympy import Point, Line, Segment, Rational
         >>> p1, p2, p3 = Point(0, 0), Point(1, 1), Point(Rational(1, 2), 0)
@@ -980,17 +944,16 @@ class LinearEntity(GeometrySet):
         """A random point on a LinearEntity.
 
         Returns
-        =======
+        -------
 
         point : Point
 
         See Also
-        ========
-
-        sympy.geometry.point.Point
+        --------
+        Point
 
         Examples
-        ========
+        --------
 
         >>> from sympy import Point, Line, Ray, Segment
         >>> p1, p2 = Point(0, 0), Point(5, 3)
@@ -1084,74 +1047,34 @@ class LinearEntity(GeometrySet):
 
 
 class Line(LinearEntity):
-    """An infinite line in space.
+    """An infinite line in 2D space.
 
-    A 2D line is declared with two distinct points, point and slope, or
-    an equation. A 3D line may be defined with a point and a direction ratio.
+    A line is declared with two distinct points or a point and slope
+    as defined using keyword `slope`.
+    Points can be defined only for 2D spaces.
 
     Parameters
-    ==========
-
+    ----------
     p1 : Point
-    p2 : Point
-    slope : sympy expression
-    direction_ratio : list
-    equation : equation of a line
-
-    Notes
-    =====
-
-    `Line` will automatically subclass to `Line2D` or `Line3D` based
-    on the dimension of `p1`.  The `slope` argument is only relevant
-    for `Line2D` and the `direction_ratio` argument is only relevant
-    for `Line3D`.
+    pt : Point
+    slope: sympy expression
 
     See Also
-    ========
-
-    sympy.geometry.point.Point
-    sympy.geometry.line.Line2D
-    sympy.geometry.line.Line3D
+    --------
+    Point
 
     Examples
-    ========
-
-    >>> from sympy import Point, Eq
-    >>> from sympy.geometry import Line, Segment
-    >>> from sympy.abc import x, y, a, b
-
+    --------
+    >>> import sympy
+    >>> from sympy import Point
+    >>> from sympy.abc import L
     >>> L = Line(Point(2,3), Point(3,5))
-    >>> L
-    Line2D(Point2D(2, 3), Point2D(3, 5))
     >>> L.points
-    (Point2D(2, 3), Point2D(3, 5))
+    (Point(2, 3), Point(3, 5))
     >>> L.equation()
     -2*x + y + 1
     >>> L.coefficients
     (-2, 1, 1)
-
-    Instantiate with keyword ``slope``:
-
-    >>> Line(Point(0, 0), slope=0)
-    Line2D(Point2D(0, 0), Point2D(1, 0))
-
-    Instantiate with another linear object
-
-    >>> s = Segment((0, 0), (0, 1))
-    >>> Line(s).equation()
-    x
-
-    The line corresponding to an equation in the for `ax + by + c = 0`,
-    can be entered:
-
-    >>> Line(3*x + y + 18)
-    Line2D(Point2D(0, -18), Point2D(1, -21))
-
-    If `x` or `y` has a different name, then they can be specified, too,
-    as a string (to match the name) or symbol:
-
-    >>> Line(Eq(3*a + b, -18), x='a', y=b)
-    Line2D(Point2D(0, -18), Point2D(1, -21))
     """
     def __new__(cls, *args, **kwargs):
         from sympy.geometry.util import find
@@ -1282,19 +1205,19 @@ class Line(LinearEntity):
         unit is the distance between the two points that define the line).
 
         Parameters
-        ==========
+        ----------
 
         parameter : str, optional
             Default value is 't'.
 
         Returns
-        =======
+        -------
 
         plot_interval : list (plot interval)
             [parameter, lower_bound, upper_bound]
 
         Examples
-        ========
+        --------
 
         >>> from sympy import Point, Line
         >>> p1, p2 = Point(0, 0), Point(5, 3)
@@ -1311,8 +1234,7 @@ class Ray(LinearEntity):
     """A Ray is a semi-line in the space with a source point and a direction.
 
     Parameters
-    ==========
-
+    ----------
     p1 : Point
         The source of the Ray
     p2 : Point or radian value
@@ -1321,29 +1243,25 @@ class Ray(LinearEntity):
         direction being ccw.
 
     Attributes
-    ==========
-
+    ----------
     source
+    xdirection
+    ydirection
 
     See Also
-    ========
-
-    sympy.geometry.line.Ray2D
-    sympy.geometry.line.Ray3D
-    sympy.geometry.point.Point
-    sympy.geometry.line.Line
+    --------
+    Point
 
     Notes
-    =====
-
-    `Ray` will automatically subclass to `Ray2D` or `Ray3D` based on the
-    dimension of `p1`.
+    -----
+    At the moment only rays in a 2D space can be declared, because
+    Points can be defined only for 2D spaces.
 
     Examples
-    ========
-
+    --------
+    >>> import sympy
     >>> from sympy import Point, pi
-    >>> from sympy.geometry import Ray
+    >>> from sympy.abc import r
     >>> r = Ray(Point(2, 3), Point(3, 5))
     >>> r
     Ray2D(Point2D(2, 3), Point2D(3, 5))
@@ -1496,19 +1414,19 @@ class Ray(LinearEntity):
         the distance between the two points that define the ray).
 
         Parameters
-        ==========
+        ----------
 
         parameter : str, optional
             Default value is 't'.
 
         Returns
-        =======
+        -------
 
         plot_interval : list
             [parameter, lower_bound, upper_bound]
 
         Examples
-        ========
+        --------
 
         >>> from sympy import Ray, pi
         >>> r = Ray((0, 0), angle=pi/4)
@@ -1523,13 +1441,8 @@ class Ray(LinearEntity):
     def source(self):
         """The point from which the ray emanates.
 
-        See Also
-        ========
-
-        sympy.geometry.point.Point
-
         Examples
-        ========
+        --------
 
         >>> from sympy import Point, Ray
         >>> p1, p2 = Point(0, 0), Point(4, 1)
@@ -1546,61 +1459,41 @@ class Ray(LinearEntity):
 
 
 class Segment(LinearEntity):
-    """A line segment in space.
+    """An undirected line segment in space.
 
     Parameters
-    ==========
-
+    ----------
     p1 : Point
     p2 : Point
 
     Attributes
-    ==========
-
+    ----------
     length : number or sympy expression
     midpoint : Point
 
     See Also
-    ========
-
-    sympy.geometry.line.Segment2D
-    sympy.geometry.line.Segment3D
-    sympy.geometry.point.Point
-    sympy.geometry.line.Line
+    --------
+    Point
 
     Notes
-    =====
-
-    If 2D or 3D points are used to define `Segment`, it will
-    be automatically subclassed to `Segment2D` or `Segment3D`.
+    -----
+    At the moment only segments in a 2D space can be declared, because
+    Points can be defined only for 2D spaces.
 
     Examples
-    ========
-
+    --------
+    >>> import sympy
     >>> from sympy import Point
-    >>> from sympy.geometry import Segment
-    >>> Segment((1, 0), (1, 1)) # tuples are interpreted as pts
-    Segment2D(Point2D(1, 0), Point2D(1, 1))
+    >>> from sympy.abc import s
     >>> s = Segment(Point(4, 3), Point(1, 1))
     >>> s.points
-    (Point2D(4, 3), Point2D(1, 1))
+    (Point(4, 3), Point(1, 1))
     >>> s.slope
     2/3
     >>> s.length
     sqrt(13)
     >>> s.midpoint
-    Point2D(5/2, 2)
-    >>> Segment((1, 0, 0), (1, 1, 1)) # tuples are interpreted as pts
-    Segment3D(Point3D(1, 0, 0), Point3D(1, 1, 1))
-    >>> s = Segment(Point(4, 3, 9), Point(1, 1, 7)); s
-    Segment3D(Point3D(4, 3, 9), Point3D(1, 1, 7))
-    >>> s.points
-    (Point3D(4, 3, 9), Point3D(1, 1, 7))
-    >>> s.length
-    sqrt(17)
-    >>> s.midpoint
-    Point3D(5/2, 2, 8)
-
+    Point(5/2, 2)
     """
     def __new__(cls, p1, p2, **kwargs):
         p1, p2 = Point._normalize_dimension(Point(p1), Point(p2))
@@ -1719,13 +1612,8 @@ class Segment(LinearEntity):
     def length(self):
         """The length of the line segment.
 
-        See Also
-        ========
-
-        sympy.geometry.point.Point.distance
-
         Examples
-        ========
+        --------
 
         >>> from sympy import Point, Segment
         >>> p1, p2 = Point(0, 0), Point(4, 3)
@@ -1745,13 +1633,8 @@ class Segment(LinearEntity):
     def midpoint(self):
         """The midpoint of the line segment.
 
-        See Also
-        ========
-
-        sympy.geometry.point.Point.midpoint
-
         Examples
-        ========
+        --------
 
         >>> from sympy import Point, Segment
         >>> p1, p2 = Point(0, 0), Point(4, 3)
@@ -1776,22 +1659,17 @@ class Segment(LinearEntity):
         intersection of the bisector and the segment.
 
         Parameters
-        ==========
+        ----------
 
         p : Point
 
         Returns
-        =======
+        -------
 
         bisector : Line or Segment
 
-        See Also
-        ========
-
-        LinearEntity.perpendicular_segment
-
         Examples
-        ========
+        --------
 
         >>> from sympy import Point, Segment
         >>> p1, p2, p3 = Point(0, 0), Point(6, 6), Point(5, 1)
@@ -1815,19 +1693,19 @@ class Segment(LinearEntity):
         values that will produce the full segment in a plot.
 
         Parameters
-        ==========
+        ----------
 
         parameter : str, optional
             Default value is 't'.
 
         Returns
-        =======
+        -------
 
         plot_interval : list
             [parameter, lower_bound, upper_bound]
 
         Examples
-        ========
+        --------
 
         >>> from sympy import Point, Segment
         >>> p1, p2 = Point(0, 0), Point(5, 3)
@@ -1880,22 +1758,21 @@ class LinearEntity2D(LinearEntity):
         through the point `p`.
 
         Parameters
-        ==========
+        ----------
 
         p : Point
 
         Returns
-        =======
+        -------
 
         line : Line
 
         See Also
         ========
-
-        sympy.geometry.line.LinearEntity.is_perpendicular, perpendicular_segment
+        is_perpendicular, perpendicular_segment
 
         Examples
-        ========
+        --------
 
         >>> from sympy import Point, Line
         >>> p1, p2, p3 = Point(0, 0), Point(2, 3), Point(-2, 2)
@@ -1917,17 +1794,12 @@ class LinearEntity2D(LinearEntity):
         """The slope of this linear entity, or infinity if vertical.
 
         Returns
-        =======
+        -------
 
         slope : number or sympy expression
 
-        See Also
-        ========
-
-        coefficients
-
         Examples
-        ========
+        --------
 
         >>> from sympy import Point, Line
         >>> p1, p2 = Point(0, 0), Point(3, 5)
@@ -2049,13 +1921,8 @@ class Line2D(LinearEntity2D, Line):
     def coefficients(self):
         """The coefficients (`a`, `b`, `c`) for `ax + by + c = 0`.
 
-        See Also
-        ========
-
-        sympy.geometry.line.Line2D.equation
-
         Examples
-        ========
+        --------
 
         >>> from sympy import Point, Line
         >>> from sympy.abc import x, y
@@ -2084,7 +1951,7 @@ class Line2D(LinearEntity2D, Line):
         """The equation of the line: ax + by + c.
 
         Parameters
-        ==========
+        ----------
 
         x : str, optional
             The name to use for the x-axis, default value is 'x'.
@@ -2092,17 +1959,12 @@ class Line2D(LinearEntity2D, Line):
             The name to use for the y-axis, default value is 'y'.
 
         Returns
-        =======
+        -------
 
         equation : sympy expression
 
-        See Also
-        ========
-
-        sympy.geometry.line.Line2D.coefficients
-
         Examples
-        ========
+        --------
 
         >>> from sympy import Point, Line
         >>> p1, p2 = Point(1, 0), Point(5, 3)
@@ -2223,13 +2085,8 @@ class Ray2D(LinearEntity2D, Ray):
         negative infinity if the ray points in the negative x direction,
         or 0 if the ray is vertical.
 
-        See Also
-        ========
-
-        ydirection
-
         Examples
-        ========
+        --------
 
         >>> from sympy import Point, Ray
         >>> p1, p2, p3 = Point(0, 0), Point(1, 1), Point(0, -1)
@@ -2255,13 +2112,8 @@ class Ray2D(LinearEntity2D, Ray):
         negative infinity if the ray points in the negative y direction,
         or 0 if the ray is horizontal.
 
-        See Also
-        ========
-
-        xdirection
-
         Examples
-        ========
+        --------
 
         >>> from sympy import Point, Ray
         >>> p1, p2, p3 = Point(0, 0), Point(-1, -1), Point(-1, 0)

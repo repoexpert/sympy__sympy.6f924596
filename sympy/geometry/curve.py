@@ -1,7 +1,7 @@
 """Curves in 2-dimensional Euclidean space.
 
 Contains
-========
+--------
 Curve
 
 """
@@ -23,29 +23,25 @@ class Curve(GeometrySet):
     parameter and the lower and upper bounds for the parameter value.
 
     Parameters
-    ==========
-
+    ----------
     function : list of functions
     limits : 3-tuple
         Function parameter and lower and upper bounds.
 
     Attributes
-    ==========
-
+    ----------
     functions
     parameter
     limits
 
     Raises
-    ======
-
+    ------
     ValueError
         When `functions` are specified incorrectly.
         When `limits` are specified incorrectly.
 
     Examples
-    ========
-
+    --------
     >>> from sympy import sin, cos, interpolate
     >>> from sympy.abc import t, a
     >>> from sympy.geometry import Curve
@@ -93,28 +89,23 @@ class Curve(GeometrySet):
         """A parameterized point on the curve.
 
         Parameters
-        ==========
-
+        ----------
         parameter : str or Symbol, optional
             Default value is 't'.
             The Curve's parameter is selected with None or self.parameter
             otherwise the provided symbol is used.
 
         Returns
-        =======
-
-        Point :
-            Returns a point in parametric form.
+        -------
+        arbitrary_point : Point
 
         Raises
-        ======
-
+        ------
         ValueError
             When `parameter` already appears in the functions.
 
         Examples
-        ========
-
+        --------
         >>> from sympy import Symbol
         >>> from sympy.abc import s
         >>> from sympy.geometry import Curve
@@ -129,9 +120,8 @@ class Curve(GeometrySet):
         Point2D(2*a, a**2)
 
         See Also
-        ========
-
-        sympy.geometry.point.Point
+        --------
+        Point
 
         """
         if parameter is None:
@@ -201,14 +191,11 @@ class Curve(GeometrySet):
         """The functions specifying the curve.
 
         Returns
-        =======
-
-        functions :
-            list of parameterized coordinate functions.
+        -------
+        functions : list of parameterized coordinate functions.
 
         Examples
-        ========
-
+        --------
         >>> from sympy.abc import t
         >>> from sympy.geometry import Curve
         >>> C = Curve((t, t**2), (t, 0, 2))
@@ -228,14 +215,12 @@ class Curve(GeometrySet):
         """The limits for the curve.
 
         Returns
-        =======
-
+        -------
         limits : tuple
             Contains parameter and lower and upper limits.
 
         Examples
-        ========
-
+        --------
         >>> from sympy.abc import t
         >>> from sympy.geometry import Curve
         >>> C = Curve([t, t**3], (t, -2, 2))
@@ -255,14 +240,11 @@ class Curve(GeometrySet):
         """The curve function variable.
 
         Returns
-        =======
-
-        Symbol :
-            returns a bound symbol.
+        -------
+        parameter : sympy symbol
 
         Examples
-        ========
-
+        --------
         >>> from sympy.abc import t
         >>> from sympy.geometry import Curve
         >>> C = Curve([t, t**2], (t, 0, 2))
@@ -297,22 +279,18 @@ class Curve(GeometrySet):
         """The plot interval for the default geometric plot of the curve.
 
         Parameters
-        ==========
-
+        ----------
         parameter : str or Symbol, optional
             Default value is 't';
             otherwise the provided symbol is used.
 
         Returns
-        =======
-
-        List :
-            the plot interval as below:
-                [parameter, lower_bound, upper_bound]
+        -------
+        plot_interval : list (plot interval)
+            [parameter, lower_bound, upper_bound]
 
         Examples
-        ========
-
+        --------
         >>> from sympy import Curve, sin
         >>> from sympy.abc import x, s
         >>> Curve((x, sin(x)), (x, 1, 2)).plot_interval()

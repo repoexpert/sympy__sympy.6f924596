@@ -1,7 +1,7 @@
 """Utility functions for geometrical entities.
 
 Contains
-========
+---------
 intersection
 convex_hull
 closest_points
@@ -117,34 +117,29 @@ def are_similar(e1, e2):
     Can one geometrical entity be uniformly scaled to the other?
 
     Parameters
-    ==========
+    ----------
 
     e1 : GeometryEntity
     e2 : GeometryEntity
 
     Returns
-    =======
+    -------
 
     are_similar : boolean
 
     Raises
-    ======
+    ------
 
     GeometryError
         When `e1` and `e2` cannot be compared.
 
     Notes
-    =====
+    -----
 
     If the two objects are equal then they are similar.
 
-    See Also
-    ========
-
-    sympy.geometry.entity.GeometryEntity.is_similar
-
     Examples
-    ========
+    --------
 
     >>> from sympy import Point, Circle, Triangle, are_similar
     >>> c1, c2 = Circle(Point(0, 0), 4), Circle(Point(1, 4), 3)
@@ -181,12 +176,6 @@ def centroid(*args):
 
     If there are no objects (or a mixture of objects) then None is returned.
 
-    See Also
-    ========
-
-    sympy.geometry.point.Point, sympy.geometry.line.Segment,
-    sympy.geometry.polygon.Polygon
-
     Examples
     ========
 
@@ -219,7 +208,6 @@ def centroid(*args):
 
     >>> centroid(p, p.translate(0, 1), p.translate(0, -1), q)
     Point2D(11/10, 1/2)
-
     """
 
     from sympy.geometry import Polygon, Segment, Point
@@ -334,7 +322,7 @@ def convex_hull(*args, polygon=True):
     """The convex hull surrounding the Points contained in the list of entities.
 
     Parameters
-    ==========
+    ----------
 
     args : a collection of Points, Segments and/or Polygons
 
@@ -345,19 +333,19 @@ def convex_hull(*args, polygon=True):
               Default is True.
 
     Returns
-    =======
+    -------
 
     convex_hull : Polygon if ``polygon`` is True else as a tuple `(U, L)` where
                   ``L`` and ``U`` are the lower and upper hulls, respectively.
 
     Notes
-    =====
+    -----
 
     This can only be performed on a set of points whose coordinates can
     be ordered on the number line.
 
     References
-    ==========
+    ----------
 
     [1] https://en.wikipedia.org/wiki/Graham_scan
 
@@ -367,12 +355,11 @@ def convex_hull(*args, polygon=True):
     http://geomalgorithms.com/a10-_hull-1.html
 
     See Also
-    ========
-
-    sympy.geometry.point.Point, sympy.geometry.polygon.Polygon
+    --------
+    Point
 
     Examples
-    ========
+    --------
 
     >>> from sympy.geometry import convex_hull
     >>> points = [(1, 1), (1, 2), (3, 1), (-5, 2), (15, 4)]
@@ -568,12 +555,6 @@ def idiff(eq, y, x, n=1):
     >>> idiff(x + a + y, [y, a], x)
     -Derivative(a, x) - 1
 
-    See Also
-    ========
-
-    sympy.core.function.Derivative: represents unevaluated derivatives
-    sympy.core.function.diff: explicitly differentiates wrt symbols
-
     """
     if is_sequence(y):
         dep = set(y)
@@ -608,21 +589,21 @@ def intersection(*entities, pairwise=False, **kwargs):
     """The intersection of a collection of GeometryEntity instances.
 
     Parameters
-    ==========
+    ----------
     entities : sequence of GeometryEntity
     pairwise (keyword argument) : Can be either True or False
 
     Returns
-    =======
+    -------
     intersection : list of GeometryEntity
 
     Raises
-    ======
+    ------
     NotImplementedError
         When unable to calculate intersection.
 
     Notes
-    =====
+    -----
     The intersection of any geometrical entity with itself should return
     a list with one item: the entity in question.
     An intersection requires two or more entities. If only a single
@@ -641,13 +622,8 @@ def intersection(*entities, pairwise=False, **kwargs):
     In this case, the functions returns a list intersections that occur
     between any pair of entities.
 
-    See Also
-    ========
-
-    sympy.geometry.entity.GeometryEntity.intersection
-
     Examples
-    ========
+    --------
 
     >>> from sympy.geometry import Ray, Circle, intersection
     >>> c = Circle((0, 1), 1)

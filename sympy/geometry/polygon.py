@@ -27,8 +27,7 @@ class Polygon(GeometrySet):
     or from a center, radius, number of sides and rotation angle.
 
     Parameters
-    ==========
-
+    ----------
     vertices : sequence of Points
 
     Optional parameters
@@ -38,8 +37,7 @@ class Polygon(GeometrySet):
         Default value is 0.
 
     Attributes
-    ==========
-
+    ----------
     area
     angles
     perimeter
@@ -48,19 +46,20 @@ class Polygon(GeometrySet):
     sides
 
     Raises
-    ======
-
+    ------
     GeometryError
         If all parameters are not Points.
 
-    See Also
-    ========
+        If the Polygon has intersecting sides.
 
-    sympy.geometry.point.Point, sympy.geometry.line.Segment, Triangle
+    See Also
+    --------
+    Point
+    Segment
+    Triangle
 
     Notes
-    =====
-
+    -----
     Polygons are treated as closed paths rather than 2D areas so
     some calculations can be be negative or positive (e.g., area)
     based on the orientation of the points.
@@ -73,8 +72,7 @@ class Polygon(GeometrySet):
     fewer points provided.
 
     Examples
-    ========
-
+    --------
     >>> from sympy import Polygon, pi
     >>> p1, p2, p3, p4, p5 = [(0, 0), (1, 0), (5, 1), (0, 1), (3, 0)]
     >>> Polygon(p1, p2, p3, p4)
@@ -162,19 +160,14 @@ class Polygon(GeometrySet):
         The area of the polygon.
 
         Notes
-        =====
+        -----
 
         The area calculation can be positive or negative based on the
         orientation of the points. If any side of the polygon crosses
         any other side, there will be areas having opposite signs.
 
-        See Also
-        ========
-
-        sympy.geometry.ellipse.Ellipse.area
-
         Examples
-        ========
+        --------
 
         >>> from sympy import Point, Polygon
         >>> p1, p2, p3, p4 = map(Point, [(0, 0), (1, 0), (5, 1), (0, 1)])
@@ -232,21 +225,18 @@ class Polygon(GeometrySet):
         """The internal angle at each vertex.
 
         Returns
-        =======
-
+        -------
         angles : dict
             A dictionary where each key is a vertex and each value is the
             internal angle at that vertex. The vertices are represented as
             Points.
 
         See Also
-        ========
-
-        sympy.geometry.point.Point, sympy.geometry.line.LinearEntity.angle_between
+        --------
+        Point
 
         Examples
-        ========
-
+        --------
         >>> from sympy import Point, Polygon
         >>> p1, p2, p3, p4 = map(Point, [(0, 0), (1, 0), (5, 1), (0, 1)])
         >>> poly = Polygon(p1, p2, p3, p4)
@@ -280,18 +270,11 @@ class Polygon(GeometrySet):
         """The perimeter of the polygon.
 
         Returns
-        =======
-
+        -------
         perimeter : number or Basic instance
 
-        See Also
-        ========
-
-        sympy.geometry.line.Segment.length
-
         Examples
-        ========
-
+        --------
         >>> from sympy import Point, Polygon
         >>> p1, p2, p3, p4 = map(Point, [(0, 0), (1, 0), (5, 1), (0, 1)])
         >>> poly = Polygon(p1, p2, p3, p4)
@@ -309,26 +292,22 @@ class Polygon(GeometrySet):
         """The vertices of the polygon.
 
         Returns
-        =======
+        -------
+        vertices : tuple of Points
 
-        vertices : list of Points
+        See Also
+        --------
+        Point
 
         Notes
-        =====
-
+        -----
         When iterating over the vertices, it is more efficient to index self
         rather than to request the vertices and index them. Only use the
         vertices when you want to process all of them at once. This is even
         more important with RegularPolygons that calculate each vertex.
 
-        See Also
-        ========
-
-        sympy.geometry.point.Point
-
         Examples
-        ========
-
+        --------
         >>> from sympy import Point, Polygon
         >>> p1, p2, p3, p4 = map(Point, [(0, 0), (1, 0), (5, 1), (0, 1)])
         >>> poly = Polygon(p1, p2, p3, p4)
@@ -345,18 +324,15 @@ class Polygon(GeometrySet):
         """The centroid of the polygon.
 
         Returns
-        =======
-
+        -------
         centroid : Point
 
         See Also
-        ========
-
-        sympy.geometry.point.Point, sympy.geometry.util.centroid
+        --------
+        Point
 
         Examples
-        ========
-
+        --------
         >>> from sympy import Point, Polygon
         >>> p1, p2, p3, p4 = map(Point, [(0, 0), (1, 0), (5, 1), (0, 1)])
         >>> poly = Polygon(p1, p2, p3, p4)
@@ -601,22 +577,25 @@ class Polygon(GeometrySet):
 
     @property
     def sides(self):
-        """The directed line segments that form the sides of the polygon.
+        """The line segments that form the sides of the polygon.
 
         Returns
-        =======
-
+        -------
         sides : list of sides
-            Each side is a directed Segment.
+            Each side is a Segment.
+
+        Notes
+        -----
+        The sides are given as a list of directed Segments, whose
+        direction is determined by the order of the vertices.
 
         See Also
-        ========
-
-        sympy.geometry.point.Point, sympy.geometry.line.Segment
+        --------
+        Point
+        Segment
 
         Examples
-        ========
-
+        --------
         >>> from sympy import Point, Polygon
         >>> p1, p2, p3, p4 = map(Point, [(0, 0), (1, 0), (5, 1), (0, 1)])
         >>> poly = Polygon(p1, p2, p3, p4)
@@ -648,22 +627,15 @@ class Polygon(GeometrySet):
         """Is the polygon convex?
 
         A polygon is convex if all its interior angles are less than 180
-        degrees and there are no intersections between sides.
+        degrees.
 
         Returns
-        =======
-
+        -------
         is_convex : boolean
             True if this polygon is convex, False otherwise.
 
-        See Also
-        ========
-
-        sympy.geometry.util.convex_hull
-
         Examples
-        ========
-
+        --------
         >>> from sympy import Point, Polygon
         >>> p1, p2, p3, p4 = map(Point, [(0, 0), (1, 0), (5, 1), (0, 1)])
         >>> poly = Polygon(p1, p2, p3, p4)
@@ -695,29 +667,21 @@ class Polygon(GeometrySet):
         Return True if p is enclosed by (is inside of) self.
 
         Notes
-        =====
-
+        -----
         Being on the border of self is considered False.
 
         Parameters
-        ==========
-
+        ----------
         p : Point
 
         Returns
-        =======
-
+        -------
         encloses_point : True, False or None
 
-        See Also
-        ========
-
-        sympy.geometry.point.Point, sympy.geometry.ellipse.Ellipse.encloses_point
-
         Examples
-        ========
-
+        --------
         >>> from sympy import Polygon, Point
+        >>> from sympy.abc import t
         >>> p = Polygon((0, 0), (4, 0), (4, 4))
         >>> p.encloses_point(Point(2, 1))
         True
@@ -727,9 +691,9 @@ class Polygon(GeometrySet):
         False
 
         References
-        ==========
-
-        [1] http://paulbourke.net/geometry/polygonmesh/#insidepoly
+        ----------
+        [1] http://www.ariel.com.au/a/python-point-int-poly.html
+        [2] http://local.wasp.uwa.edu.au/~pbourke/geometry/insidepoly/
 
         """
         p = Point(p, dim=2)
@@ -786,30 +750,25 @@ class Polygon(GeometrySet):
         that is 1/2 way around the polygon.
 
         Parameters
-        ==========
-
+        ----------
         parameter : str, optional
             Default value is 't'.
 
         Returns
-        =======
-
+        -------
         arbitrary_point : Point
 
         Raises
-        ======
-
+        ------
         ValueError
             When `parameter` already appears in the Polygon's definition.
 
         See Also
-        ========
-
-        sympy.geometry.point.Point
+        --------
+        Point
 
         Examples
-        ========
-
+        --------
         >>> from sympy import Polygon, Symbol
         >>> t = Symbol('t', real=True)
         >>> tri = Polygon((0, 0), (1, 0), (1, 1))
@@ -863,20 +822,17 @@ class Polygon(GeometrySet):
         """The plot interval for the default geometric plot of the polygon.
 
         Parameters
-        ==========
-
+        ----------
         parameter : str, optional
             Default value is 't'.
 
         Returns
-        =======
-
+        -------
         plot_interval : list (plot interval)
             [parameter, lower_bound, upper_bound]
 
         Examples
-        ========
-
+        --------
         >>> from sympy import Polygon
         >>> p = Polygon((0, 0), (1, 0), (1, 1))
         >>> p.plot_interval()
@@ -893,35 +849,27 @@ class Polygon(GeometrySet):
         complete Line Segments.
 
         Parameters
-        ==========
-
-        other: GeometryEntity
+        ----------
+        other: Polygon
 
         Returns
-        =======
-
+        -------
         intersection : list
             The list of Segments and Points
 
-        See Also
-        ========
-
-        sympy.geometry.point.Point, sympy.geometry.line.Segment
-
         Examples
-        ========
-
+        --------
         >>> from sympy import Point, Polygon, Line
         >>> p1, p2, p3, p4 = map(Point, [(0, 0), (1, 0), (5, 1), (0, 1)])
         >>> poly1 = Polygon(p1, p2, p3, p4)
         >>> p5, p6, p7 = map(Point, [(3, 2), (1, -1), (0, 2)])
         >>> poly2 = Polygon(p5, p6, p7)
         >>> poly1.intersection(poly2)
-        [Point2D(1/3, 1), Point2D(2/3, 0), Point2D(9/5, 1/5), Point2D(7/3, 1)]
+        [Point(1/3, 1), Point(2/3, 0), Point(9/5, 1/5), Point(7/3, 1)]
         >>> poly1.intersection(Line(p1, p2))
-        [Segment2D(Point2D(0, 0), Point2D(1, 0))]
+        [Segment(Point(0, 0), Point(1, 0))]
         >>> poly1.intersection(p1)
-        [Point2D(0, 0)]
+        [Point(0, 0)]
         """
         intersection_result = []
         k = o.sides if isinstance(o, Polygon) else [o]
@@ -1085,29 +1033,21 @@ class Polygon(GeometrySet):
         of the polygons as this is checked by Polygon.distance.
 
         Notes
-        =====
-
+        -----
             - Prints a warning if the two polygons possibly intersect as the return
               value will not be valid in such a case. For a more through test of
               intersection use intersection().
 
-        See Also
-        ========
-
-        sympy.geometry.point.Point.distance
-
         Examples
-        ========
-
-        >>> from sympy.geometry import Point, Polygon
-        >>> square = Polygon(Point(0, 0), Point(0, 1), Point(1, 1), Point(1, 0))
-        >>> triangle = Polygon(Point(1, 2), Point(2, 2), Point(2, 1))
-        >>> square._do_poly_distance(triangle)
-        sqrt(2)/2
+        -------
+            >>> from sympy.geometry import Point, Polygon
+            >>> square = Polygon(Point(0, 0), Point(0, 1), Point(1, 1), Point(1, 0))
+            >>> triangle = Polygon(Point(1, 2), Point(2, 2), Point(2, 1))
+            >>> square._do_poly_distance(triangle)
+            sqrt(2)/2
 
         Description of method used
-        ==========================
-
+        --------------------------
         Method:
         [1] http://cgm.cs.mcgill.ca/~orm/mind2p.html
         Uses rotating calipers:
@@ -1325,24 +1265,20 @@ class Polygon(GeometrySet):
         Return True if o is contained within the boundary lines of self.altitudes
 
         Parameters
-        ==========
-
+        ----------
         other : GeometryEntity
 
         Returns
-        =======
-
+        -------
         contained in : bool
             The points (and sides, if applicable) are contained in self.
 
         See Also
-        ========
-
-        sympy.geometry.entity.GeometryEntity.encloses
+        --------
+        encloses
 
         Examples
-        ========
-
+        --------
         >>> from sympy import Line, Segment, Point
         >>> p = Point(0, 0)
         >>> q = Point(1, 1)
@@ -1414,8 +1350,7 @@ class RegularPolygon(Polygon):
     Such a polygon has all internal angles equal and all sides the same length.
 
     Parameters
-    ==========
-
+    ----------
     center : Point
     radius : number or Basic instance
         The distance from the center to a vertex
@@ -1423,8 +1358,7 @@ class RegularPolygon(Polygon):
         The number of sides
 
     Attributes
-    ==========
-
+    ----------
     vertices
     center
     radius
@@ -1437,29 +1371,25 @@ class RegularPolygon(Polygon):
     angles
 
     Raises
-    ======
-
+    ------
     GeometryError
         If the `center` is not a Point, or the `radius` is not a number or Basic
         instance, or the number of sides, `n`, is less than three.
 
-    Notes
-    =====
+    See Also
+    --------
+    Point
 
+    Note
+    ----
     A RegularPolygon can be instantiated with Polygon with the kwarg n.
 
     Regular polygons are instantiated with a center, radius, number of sides
-    and a rotation angle. Whereas the arguments of a Polygon are vertices, the
-    vertices of the RegularPolygon must be obtained with the vertices method.
-
-    See Also
-    ========
-
-    sympy.geometry.point.Point, Polygon
+    and a rotation angle. They return a vertex when indexed rather than the
+    argument at that index.
 
     Examples
-    ========
-
+    --------
     >>> from sympy.geometry import RegularPolygon, Point
     >>> r = RegularPolygon(Point(0, 0), 5, 3)
     >>> r
@@ -1556,18 +1486,15 @@ class RegularPolygon(Polygon):
         This is also the center of the circumscribing circle.
 
         Returns
-        =======
-
+        -------
         center : Point
 
         See Also
-        ========
-
-        sympy.geometry.point.Point, sympy.geometry.ellipse.Ellipse.center
+        --------
+        Point
 
         Examples
-        ========
-
+        --------
         >>> from sympy.geometry import RegularPolygon, Point
         >>> rp = RegularPolygon(Point(0, 0), 5, 4)
         >>> rp.center
@@ -1599,18 +1526,11 @@ class RegularPolygon(Polygon):
         This is also the radius of the circumscribing circle.
 
         Returns
-        =======
-
+        -------
         radius : number or instance of Basic
 
-        See Also
-        ========
-
-        sympy.geometry.line.Segment.length, sympy.geometry.ellipse.Circle.radius
-
         Examples
-        ========
-
+        --------
         >>> from sympy import Symbol
         >>> from sympy.geometry import RegularPolygon, Point
         >>> radius = Symbol('r')
@@ -1643,13 +1563,11 @@ class RegularPolygon(Polygon):
         """CCW angle by which the RegularPolygon is rotated
 
         Returns
-        =======
-
+        -------
         rotation : number or instance of Basic
 
         Examples
-        ========
-
+        --------
         >>> from sympy import pi
         >>> from sympy.abc import a
         >>> from sympy.geometry import RegularPolygon, Point
@@ -1661,7 +1579,7 @@ class RegularPolygon(Polygon):
         >>> RegularPolygon(Point(0, 0), 3, 4, a).rotation
         a
         >>> RegularPolygon(Point(0, 0), 3, 4, pi).rotation
-        0
+        pi
 
         """
         return self._rot
@@ -1673,18 +1591,11 @@ class RegularPolygon(Polygon):
         The apothem/inradius is the radius of the inscribed circle.
 
         Returns
-        =======
-
+        -------
         apothem : number or instance of Basic
 
-        See Also
-        ========
-
-        sympy.geometry.line.Segment.length, sympy.geometry.ellipse.Circle.radius
-
         Examples
-        ========
-
+        --------
         >>> from sympy import Symbol
         >>> from sympy.geometry import RegularPolygon, Point
         >>> radius = Symbol('r')
@@ -1717,18 +1628,11 @@ class RegularPolygon(Polygon):
         """Measure of the interior angles.
 
         Returns
-        =======
-
+        -------
         interior_angle : number
 
-        See Also
-        ========
-
-        sympy.geometry.line.LinearEntity.angle_between
-
         Examples
-        ========
-
+        --------
         >>> from sympy.geometry import RegularPolygon, Point
         >>> rp = RegularPolygon(Point(0, 0), 4, 8)
         >>> rp.interior_angle
@@ -1742,18 +1646,11 @@ class RegularPolygon(Polygon):
         """Measure of the exterior angles.
 
         Returns
-        =======
-
+        -------
         exterior_angle : number
 
-        See Also
-        ========
-
-        sympy.geometry.line.LinearEntity.angle_between
-
         Examples
-        ========
-
+        --------
         >>> from sympy.geometry import RegularPolygon, Point
         >>> rp = RegularPolygon(Point(0, 0), 4, 8)
         >>> rp.exterior_angle
@@ -1767,18 +1664,15 @@ class RegularPolygon(Polygon):
         """The circumcircle of the RegularPolygon.
 
         Returns
-        =======
-
+        -------
         circumcircle : Circle
 
         See Also
-        ========
-
-        circumcenter, sympy.geometry.ellipse.Circle
+        --------
+        Circle
 
         Examples
-        ========
-
+        --------
         >>> from sympy.geometry import RegularPolygon, Point
         >>> rp = RegularPolygon(Point(0, 0), 4, 8)
         >>> rp.circumcircle
@@ -1792,18 +1686,15 @@ class RegularPolygon(Polygon):
         """The incircle of the RegularPolygon.
 
         Returns
-        =======
-
+        -------
         incircle : Circle
 
         See Also
-        ========
-
-        inradius, sympy.geometry.ellipse.Circle
+        --------
+        Circle
 
         Examples
-        ========
-
+        --------
         >>> from sympy.geometry import RegularPolygon, Point
         >>> rp = RegularPolygon(Point(0, 0), 4, 7)
         >>> rp.incircle
@@ -1839,8 +1730,7 @@ class RegularPolygon(Polygon):
         Return True if p is enclosed by (is inside of) self.
 
         Notes
-        =====
-
+        -----
         Being on the border of self is considered False.
 
         The general Polygon.encloses_point method is called only if
@@ -1848,23 +1738,15 @@ class RegularPolygon(Polygon):
         respectively.
 
         Parameters
-        ==========
-
+        ----------
         p : Point
 
         Returns
-        =======
-
+        -------
         encloses_point : True, False or None
 
-        See Also
-        ========
-
-        sympy.geometry.ellipse.Ellipse.encloses_point
-
         Examples
-        ========
-
+        --------
         >>> from sympy import RegularPolygon, S, Point, Symbol
         >>> p = RegularPolygon((0, 0), 3, 4)
         >>> p.encloses_point(Point(0, 0))
@@ -1902,14 +1784,8 @@ class RegularPolygon(Polygon):
         >>> r.vertices[0]
         Point2D(1, 0)
         >>> r.spin(pi/6)
-        >>> r.vertices[0]
-        Point2D(sqrt(3)/2, 1/2)
-
-        See Also
-        ========
-
-        rotation
-        rotate : Creates a copy of the RegularPolygon rotated about a Point
+        >>> r[0]
+        Point(sqrt(3)/2, 1/2)
 
         """
         self._rot += angle
@@ -1921,15 +1797,9 @@ class RegularPolygon(Polygon):
         >>> from sympy import Point, RegularPolygon, pi
         >>> t = RegularPolygon(Point(1, 0), 1, 3)
         >>> t.vertices[0] # vertex on x-axis
-        Point2D(2, 0)
+        Point(2, 0)
         >>> t.rotate(pi/2).vertices[0] # vertex on y axis now
-        Point2D(0, 2)
-
-        See Also
-        ========
-
-        rotation
-        spin : Rotates a RegularPolygon in place
+        Point(0, 2)
 
         """
 
@@ -1996,19 +1866,16 @@ class RegularPolygon(Polygon):
         """The vertices of the RegularPolygon.
 
         Returns
-        =======
-
+        -------
         vertices : list
             Each vertex is a Point.
 
         See Also
-        ========
-
-        sympy.geometry.point.Point
+        --------
+        Point
 
         Examples
-        ========
-
+        --------
         >>> from sympy.geometry import RegularPolygon, Point
         >>> rp = RegularPolygon(Point(0, 0), 5, 4)
         >>> rp.vertices
@@ -2039,14 +1906,12 @@ class Triangle(Polygon):
     A polygon with three vertices and three sides.
 
     Parameters
-    ==========
-
+    ----------
     points : sequence of Points
     keyword: asa, sas, or sss to specify sides/angles of the triangle
 
     Attributes
-    ==========
-
+    ----------
     vertices
     altitudes
     orthocenter
@@ -2061,20 +1926,17 @@ class Triangle(Polygon):
     nine_point_circle
 
     Raises
-    ======
-
+    ------
     GeometryError
         If the number of vertices is not equal to three, or one of the vertices
-        is not a Point, or a valid keyword is not given.
+        is not a Point.
 
     See Also
-    ========
-
-    sympy.geometry.point.Point, Polygon
+    --------
+    Point
 
     Examples
-    ========
-
+    --------
     >>> from sympy.geometry import Triangle, Point
     >>> Triangle(Point(0, 0), Point(4, 0), Point(4, 3))
     Triangle(Point2D(0, 0), Point2D(4, 0), Point2D(4, 3))
@@ -2139,19 +2001,16 @@ class Triangle(Polygon):
         """The triangle's vertices
 
         Returns
-        =======
-
+        -------
         vertices : tuple
             Each element in the tuple is a Point
 
         See Also
-        ========
-
-        sympy.geometry.point.Point
+        --------
+        Point
 
         Examples
-        ========
-
+        --------
         >>> from sympy.geometry import Triangle, Point
         >>> t = Triangle(Point(0, 0), Point(4, 0), Point(4, 3))
         >>> t.vertices
@@ -2166,23 +2025,15 @@ class Triangle(Polygon):
         Two triangles are similar if one can be uniformly scaled to the other.
 
         Parameters
-        ==========
-
+        ----------
         other: Triangle
 
         Returns
-        =======
-
+        -------
         is_similar : boolean
 
-        See Also
-        ========
-
-        sympy.geometry.entity.GeometryEntity.is_similar
-
         Examples
-        ========
-
+        --------
         >>> from sympy.geometry import Triangle, Point
         >>> t1 = Triangle(Point(0, 0), Point(4, 0), Point(4, 3))
         >>> t2 = Triangle(Point(0, 0), Point(-4, 0), Point(-4, -3))
@@ -2215,22 +2066,14 @@ class Triangle(Polygon):
             _are_similar(s1_3, s1_2, s1_1, *s2)
 
     def is_equilateral(self):
-        """Are all the sides the same length?
+        """Is the triangle equilateral
 
         Returns
-        =======
-
+        -------
         is_equilateral : boolean
 
-        See Also
-        ========
-
-        sympy.geometry.entity.GeometryEntity.is_similar, RegularPolygon
-        is_isosceles, is_right, is_scalene
-
         Examples
-        ========
-
+        --------
         >>> from sympy.geometry import Triangle, Point
         >>> t1 = Triangle(Point(0, 0), Point(4, 0), Point(4, 3))
         >>> t1.is_equilateral()
@@ -2296,19 +2139,11 @@ class Triangle(Polygon):
         """Is the triangle right-angled.
 
         Returns
-        =======
-
+        -------
         is_right : boolean
 
-        See Also
-        ========
-
-        sympy.geometry.line.LinearEntity.is_perpendicular
-        is_equilateral, is_isosceles, is_scalene
-
         Examples
-        ========
-
+        --------
         >>> from sympy.geometry import Triangle, Point
         >>> t1 = Triangle(Point(0, 0), Point(4, 0), Point(4, 3))
         >>> t1.is_right()
@@ -2325,24 +2160,21 @@ class Triangle(Polygon):
         """The altitudes of the triangle.
 
         An altitude of a triangle is a segment through a vertex,
-        perpendicular to the opposite side, with length being the
-        height of the vertex measured from the line containing the side.
+        perpendicular to the opposite side.
 
         Returns
-        =======
-
+        -------
         altitudes : dict
             The dictionary consists of keys which are vertices and values
             which are Segments.
 
         See Also
-        ========
-
-        sympy.geometry.point.Point, sympy.geometry.line.Segment.length
+        --------
+        Point
+        Segment
 
         Examples
-        ========
-
+        --------
         >>> from sympy.geometry import Point, Triangle
         >>> p1, p2, p3 = Point(0, 0), Point(1, 0), Point(0, 1)
         >>> t = Triangle(p1, p2, p3)
@@ -2364,18 +2196,15 @@ class Triangle(Polygon):
         It may lie inside, outside or on the triangle.
 
         Returns
-        =======
-
+        -------
         orthocenter : Point
 
         See Also
-        ========
-
-        sympy.geometry.point.Point
+        --------
+        Point
 
         Examples
-        ========
-
+        --------
         >>> from sympy.geometry import Point, Triangle
         >>> p1, p2, p3 = Point(0, 0), Point(1, 0), Point(0, 1)
         >>> t = Triangle(p1, p2, p3)
@@ -2394,18 +2223,15 @@ class Triangle(Polygon):
         The circumcenter is the center of the circumcircle.
 
         Returns
-        =======
-
+        -------
         circumcenter : Point
 
         See Also
-        ========
-
-        sympy.geometry.point.Point
+        --------
+        Point
 
         Examples
-        ========
-
+        --------
         >>> from sympy.geometry import Point, Triangle
         >>> p1, p2, p3 = Point(0, 0), Point(1, 0), Point(0, 1)
         >>> t = Triangle(p1, p2, p3)
@@ -2422,18 +2248,11 @@ class Triangle(Polygon):
         """The radius of the circumcircle of the triangle.
 
         Returns
-        =======
-
+        -------
         circumradius : number of Basic instance
 
-        See Also
-        ========
-
-        sympy.geometry.ellipse.Circle.radius
-
         Examples
-        ========
-
+        --------
         >>> from sympy import Symbol
         >>> from sympy.geometry import Point, Triangle
         >>> a = Symbol('a')
@@ -2449,18 +2268,15 @@ class Triangle(Polygon):
         """The circle which passes through the three vertices of the triangle.
 
         Returns
-        =======
-
+        -------
         circumcircle : Circle
 
         See Also
-        ========
-
-        sympy.geometry.ellipse.Circle
+        --------
+        Circle
 
         Examples
-        ========
-
+        --------
         >>> from sympy.geometry import Point, Triangle
         >>> p1, p2, p3 = Point(0, 0), Point(1, 0), Point(0, 1)
         >>> t = Triangle(p1, p2, p3)
@@ -2477,20 +2293,18 @@ class Triangle(Polygon):
         which cuts the corresponding angle in half.
 
         Returns
-        =======
-
+        -------
         bisectors : dict
             Each key is a vertex (Point) and each value is the corresponding
             bisector (Segment).
 
         See Also
-        ========
-
-        sympy.geometry.point.Point, sympy.geometry.line.Segment
+        --------
+        Point
+        Segment
 
         Examples
-        ========
-
+        --------
         >>> from sympy.geometry import Point, Triangle, Segment
         >>> p1, p2, p3 = Point(0, 0), Point(1, 0), Point(0, 1)
         >>> t = Triangle(p1, p2, p3)
@@ -2518,18 +2332,16 @@ class Triangle(Polygon):
         all three sides.
 
         Returns
-        =======
-
+        -------
         incenter : Point
 
         See Also
-        ========
-
-        incircle, sympy.geometry.point.Point
+        --------
+        incircle
+        Point
 
         Examples
-        ========
-
+        --------
         >>> from sympy.geometry import Point, Triangle
         >>> p1, p2, p3 = Point(0, 0), Point(1, 0), Point(0, 1)
         >>> t = Triangle(p1, p2, p3)
@@ -2550,18 +2362,15 @@ class Triangle(Polygon):
         """The radius of the incircle.
 
         Returns
-        =======
-
+        -------
         inradius : number of Basic instance
 
         See Also
-        ========
-
-        incircle, sympy.geometry.ellipse.Circle.radius
+        --------
+        incircle
 
         Examples
-        ========
-
+        --------
         >>> from sympy.geometry import Point, Triangle
         >>> p1, p2, p3 = Point(0, 0), Point(4, 0), Point(0, 3)
         >>> t = Triangle(p1, p2, p3)
@@ -2579,18 +2388,15 @@ class Triangle(Polygon):
         all three sides.
 
         Returns
-        =======
-
+        -------
         incircle : Circle
 
         See Also
-        ========
-
-        sympy.geometry.ellipse.Circle
+        --------
+        Circle
 
         Examples
-        ========
-
+        --------
         >>> from sympy.geometry import Point, Triangle
         >>> p1, p2, p3 = Point(0, 0), Point(2, 0), Point(0, 2)
         >>> t = Triangle(p1, p2, p3)
@@ -2722,20 +2528,18 @@ class Triangle(Polygon):
         equal areas.
 
         Returns
-        =======
-
+        -------
         medians : dict
             Each key is a vertex (Point) and each value is the median (Segment)
             at that point.
 
         See Also
-        ========
-
-        sympy.geometry.point.Point.midpoint, sympy.geometry.line.Segment.midpoint
+        --------
+        Point
+        Segment
 
         Examples
-        ========
-
+        --------
         >>> from sympy.geometry import Point, Triangle
         >>> p1, p2, p3 = Point(0, 0), Point(1, 0), Point(0, 1)
         >>> t = Triangle(p1, p2, p3)
@@ -2756,18 +2560,11 @@ class Triangle(Polygon):
         The triangle which is formed from the midpoints of the three sides.
 
         Returns
-        =======
-
+        -------
         medial : Triangle
 
-        See Also
-        ========
-
-        sympy.geometry.line.Segment.midpoint
-
         Examples
-        ========
-
+        --------
         >>> from sympy.geometry import Point, Triangle
         >>> p1, p2, p3 = Point(0, 0), Point(1, 0), Point(0, 1)
         >>> t = Triangle(p1, p2, p3)
