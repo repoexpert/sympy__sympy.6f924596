@@ -109,7 +109,7 @@ class Tuple(Basic):
         return tuple(a._to_mpmath(prec) for a in self.args)
 
     def __lt__(self, other):
-        return _sympify(self.args < other.args)
+        return self.args < other.args
 
     def __le__(self, other):
         return _sympify(self.args <= other.args)
@@ -141,12 +141,6 @@ class Tuple(Basic):
             return self.args.index(value, start)
         else:
             return self.args.index(value, start, stop)
-
-
-converter[tuple] = lambda tup: Tuple(*tup)
-
-
-
 
 
 def tuple_wrapper(method):
