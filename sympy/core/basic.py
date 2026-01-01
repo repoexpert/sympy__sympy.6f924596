@@ -660,25 +660,19 @@ class Basic(Printable, metaclass=ManagedProperties):
         1
 
         """
-        is_extended_real = self.is_extended_real
-        if is_extended_real is False:
+        is_real = self.is_real
+        is_number = self.is_number
+        if is_real is False:
             return False
-        if not self.is_number:
-            return False
-        # don't re-eval numbers that are already evaluated since
-        # this will create spurious precision
-        n, i = [p.evalf(2) if not p.is_Number else p
-            for p in self.as_real_imag()]
-        if not (i.is_Number and n.is_Number):
+        if is_real and is_number:
+            return True
+        n, i = self.evalf(2).as_real_imag()
+        if not i.is_Number or not n.is_Number:
             return False
         if i:
-            # if _prec = 1 we can't decide and if not,
-            # the answer is False because numbers with
-            # imaginary parts can't be compared
-            # so return False
-            return False
-        else:
-            return n._prec != 1
+            if i._prec != 1:
+                return False
+        return n._prec != 1
 
     @property
     def func(self):

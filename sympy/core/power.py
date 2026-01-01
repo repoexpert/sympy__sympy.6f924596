@@ -643,17 +643,10 @@ class Pow(Expr):
                     return False
             elif im_e and log(self.base).is_imaginary:
                 return True
-            elif self.exp.is_Add:
-                c, a = self.exp.as_coeff_Add()
-                if c and c.is_Integer:
-                    return Mul(
-                        self.base**c, self.base**a, evaluate=False).is_extended_real
             elif self.base in (-S.ImaginaryUnit, S.ImaginaryUnit):
                 if (self.exp/2).is_integer is False:
                     return False
         if real_b and im_e:
-            if self.base is S.NegativeOne:
-                return True
             c = self.exp.coeff(S.ImaginaryUnit)
             if c:
                 if self.base.is_rational and c.is_rational:
