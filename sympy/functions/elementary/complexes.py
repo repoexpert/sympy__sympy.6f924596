@@ -118,9 +118,6 @@ class re(Function):
             return -S.ImaginaryUnit \
                 * im(Derivative(self.args[0], x, evaluate=True))
 
-    def _eval_rewrite_as_im(self, arg, **kwargs):
-        return self.args[0] - S.ImaginaryUnit*im(self.args[0])
-
     def _eval_is_algebraic(self):
         return self.args[0].is_algebraic
 
@@ -244,9 +241,6 @@ class im(Function):
     def _sage_(self):
         import sage.all as sage
         return sage.imag_part(self.args[0]._sage_())
-
-    def _eval_rewrite_as_re(self, arg, **kwargs):
-        return -S.ImaginaryUnit*(self.args[0] - re(self.args[0]))
 
     def _eval_is_algebraic(self):
         return self.args[0].is_algebraic
@@ -553,31 +547,14 @@ class Abs(Function):
             known = Mul(*known)
             unk = cls(Mul(*unk), evaluate=False) if unk else S.One
             return known*unk
-        if arg is S.NaN:
-            return S.NaN
         if arg is S.ComplexInfinity:
             return S.Infinity
         if arg.is_Pow:
             base, exponent = arg.as_base_exp()
-            if base.is_extended_real:
-                if exponent.is_integer:
-                    if exponent.is_even:
-                        return arg
-                    if base is S.NegativeOne:
-                        return S.One
-                    return Abs(base)**exponent
-                if base.is_extended_nonnegative:
-                    return base**re(exponent)
-                if base.is_extended_negative:
-                    return (-base)**re(exponent)*exp(-S.Pi*im(exponent))
-                return
-            elif not base.has(Symbol): # complex base
-                # express base**exponent as exp(exponent*log(base))
-                a, b = log(base).as_real_imag()
-                z = a + I*b
-                return exp(re(exponent*z))
-        if isinstance(arg, exp):
-            return exp(re(arg.args[0]))
+            if exponent.is_even and base.is_real:
+                return arg
+            if exponent.is_integer and base is S.NegativeOne:
+                return S.One
         if isinstance(arg, AppliedUndef):
             return
         if arg.is_Add and arg.has(S.Infinity, S.NegativeInfinity):
@@ -640,12 +617,13 @@ class Abs(Function):
     def _eval_is_algebraic(self):
         return self.args[0].is_algebraic
 
-    def _eval_power(self, exponent):
-        if self.args[0].is_extended_real and exponent.is_integer:
-            if exponent.is_even:
-                return self.args[0]**exponent
-            elif exponent is not S.NegativeOne and exponent.is_Integer:
-                return self.args[0]**(exponent - 1)*self
+    def _eval_power(self, other):
+        if self.args[0].is_real and other.is_integer:
+            if other.is_even:
+                return self.args[0]**other
+            elif other is not S.NegativeOne and other.is_Integer:
+                e = other - sign(other)
+                return self.args[0]**e*self
         return
 
     def _eval_nseries(self, x, n, logx, cdir=0):
