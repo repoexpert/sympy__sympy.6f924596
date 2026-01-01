@@ -1330,7 +1330,7 @@ class expint(Function):
     _eval_rewrite_as_Chi = _eval_rewrite_as_Si
     _eval_rewrite_as_Shi = _eval_rewrite_as_Si
 
-    def _eval_nseries(self, x, n, logx, cdir=0):
+    def _eval_nseries(self, x, n, logx):
         if not self.args[0].has(x):
             nu = self.args[0]
             if nu == 1:
@@ -1339,7 +1339,7 @@ class expint(Function):
             elif nu.is_Integer and nu > 1:
                 f = self._eval_rewrite_as_Ei(*self.args)
                 return f._eval_nseries(x, n, logx)
-        return super()._eval_nseries(x, n, logx)
+        return super(expint, self)._eval_nseries(x, n, logx)
 
     def _sage_(self):
         import sage.all as sage
