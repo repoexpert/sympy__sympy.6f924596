@@ -943,7 +943,7 @@ class log(Function):
     def _eval_nseries(self, x, n, logx, cdir=0):
         # NOTE Please see the comment at the beginning of this file, labelled
         #      IMPORTANT.
-        from sympy import im, cancel, I, Order, logcombine
+        from sympy import im, cancel, I, Order
         from itertools import product
         if not logx:
             logx = log(x)
@@ -983,8 +983,6 @@ class log(Function):
                 s = arg.nseries(x, n=n, logx=logx)
         a, b = s.removeO().leadterm(x)
         p = cancel(s/(a*x**b) - 1).expand().powsimp()
-        if p.has(exp):
-            p = logcombine(p)
         if isinstance(p, Order):
             n = p.getn()
         _, d = coeff_exp(p, x)

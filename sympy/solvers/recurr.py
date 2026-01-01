@@ -818,9 +818,10 @@ def rsolve(f, y, init=None):
                 else:
                     raise ValueError("Integer or term expected, got '%s'" % k)
 
-            eq = solution.subs(n, i) - v
-            if eq.has(S.NaN):
+            try:
                 eq = solution.limit(n, i) - v
+            except NotImplementedError:
+                eq = solution.subs(n, i) - v
             equations.append(eq)
 
         result = solve(equations, *symbols)

@@ -1568,10 +1568,7 @@ class Pow(Expr):
             else:
                 raise NotImplementedError()
         if not d.is_positive:
-            g = (b - f).simplify()/f
-            _, d = g.leadterm(x)
-            if not d.is_positive:
-                raise NotImplementedError()
+            raise NotImplementedError()
 
         gpoly = g._eval_nseries(x, n=ceiling(maxpow), logx=logx, cdir=cdir).removeO()
         gterms = {}

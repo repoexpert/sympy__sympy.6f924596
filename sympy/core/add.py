@@ -881,53 +881,37 @@ class Add(Expr, AssocOp):
             im_part.append(im)
         return (self.func(*re_part), self.func(*im_part))
 
-    def _eval_as_leading_term(self, x, cdir=0):
-        from sympy import expand_mul, Order
+    def _eval_as_leading_term(self, x):
+        from sympy import expand_mul, factor_terms
 
         old = self
 
         expr = expand_mul(self)
         if not expr.is_Add:
-            return expr.as_leading_term(x, cdir=cdir)
+            return expr.as_leading_term(x)
 
         infinite = [t for t in expr.args if t.is_infinite]
 
-        leading_terms = [t.as_leading_term(x, cdir=cdir) for t in expr.args]
-
-        min, new_expr = Order(0), 0
-
-        try:
-            for term in leading_terms:
-                order = Order(term, x)
-                if not min or order not in min:
-                    min = order
-                    new_expr = term
-                elif min in order:
-                    new_expr += term
-
-        except TypeError:
-            return expr
-
-        new_expr=new_expr.together()
-        if new_expr.is_Add:
-            new_expr = new_expr.simplify()
-
-        if not new_expr:
-            # simple leading term analysis gave us cancelled terms but we have to send
+        expr = expr.func(*[t.as_leading_term(x) for t in expr.args]).removeO()
+        if not expr:
+            # simple leading term analysis gave us 0 but we have to send
             # back a term, so compute the leading term (via series)
-            n0 = min.getn()
-            res = Order(1)
-            incr = S.One
-            while res.is_Order:
-                res = old._eval_nseries(x, n=n0+incr, logx=None, cdir=cdir).cancel().powsimp().trigsimp()
-                incr *= 2
-            return res.as_leading_term(x, cdir=cdir)
-
-        elif new_expr is S.NaN:
+            return old.compute_leading_term(x)
+        elif expr is S.NaN:
             return old.func._from_args(infinite)
-
+        elif not expr.is_Add:
+            return expr
         else:
-            return new_expr
+            plain = expr.func(*[s for s, _ in expr.extract_leading_order(x)])
+            rv = factor_terms(plain, fraction=False)
+            rv_simplify = rv.simplify()
+            # if it simplifies to an x-free expression, return that;
+            # tests don't fail if we don't but it seems nicer to do this
+            if x not in rv_simplify.free_symbols:
+                if rv_simplify.is_zero and plain.is_zero is not True:
+                    return (expr - plain)._eval_as_leading_term(x)
+                return rv_simplify
+            return rv
 
     def _eval_adjoint(self):
         return self.func(*[t.adjoint() for t in self.args])
