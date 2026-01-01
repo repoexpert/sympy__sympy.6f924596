@@ -15,7 +15,7 @@ from sympy.core.power import Pow
 from sympy.core.relational import Eq
 from sympy.core.symbol import Dummy, Symbol, symbols
 from sympy.core.sympify import sympify
-from sympy.functions import exp, sqrt, im, cos, acos, Piecewise
+from sympy.functions import exp, sqrt, im, cos, Piecewise
 from sympy.functions.elementary.miscellaneous import root
 from sympy.ntheory import divisors, isprime, nextprime
 from sympy.polys.domains import EX
@@ -112,25 +112,8 @@ def roots_quadratic(f):
     return [r0, r1]
 
 
-def roots_cubic(f, trig=False):
-    """Returns a list of roots of a cubic polynomial.
-
-    References
-    ==========
-    [1] https://en.wikipedia.org/wiki/Cubic_function, General formula for roots,
-    (accessed November 17, 2014).
-    """
-    if trig:
-        a, b, c, d = f.all_coeffs()
-        p = (3*a*c - b**2)/3/a**2
-        q = (2*b**3 - 9*a*b*c + 27*a**2*d)/(27*a**3)
-        D = 18*a*b*c*d - 4*b**3*d + b**2*c**2 - 4*a*c**3 - 27*a**2*d**2
-        if (D > 0) == True:
-            rv = []
-            for k in range(3):
-                rv.append(2*sqrt(-p/3)*cos(acos(q/p*sqrt(-3/p)*Rational(3, 2))/3 - k*pi*Rational(2, 3)))
-            return [i - b/3/a for i in rv]
-
+def roots_cubic(f):
+    """Returns a list of roots of a cubic polynomial."""
     _, a, b, c = f.monic().all_coeffs()
 
     if c is S.Zero:
@@ -790,7 +773,6 @@ def preprocess_roots(poly):
 def roots(f, *gens,
         auto=True,
         cubics=True,
-        trig=False,
         quartics=True,
         quintics=False,
         multiple=False,
@@ -808,11 +790,7 @@ def roots(f, *gens,
     a complete set of roots use RootOf class or numerical methods
     instead. By default cubic and quartic formulas are used in
     the algorithm. To disable them because of unreadable output
-    set ``cubics=False`` or ``quartics=False`` respectively. If cubic
-    roots are real but are expressed in terms of complex numbers
-    (casus irreducibilis [1]) the ``trig`` flag can be set to True to
-    have the solutions returned in terms of cosine and inverse cosine
-    functions.
+    set ``cubics=False`` or ``quartics=False`` respectively.
 
     To get roots from a specific domain set the ``filter`` flag with
     one of the following specifiers: Z, Q, R, I, C. By default all
@@ -849,11 +827,6 @@ def roots(f, *gens,
     >>> roots([1, 0, -1])
     {-1: 1, 1: 1}
 
-
-    References
-    ==========
-
-    .. [1] https://en.wikipedia.org/wiki/Cubic_function#Trigonometric_.28and_hyperbolic.29_method
 
     """
     from sympy.polys.polytools import to_rational_coeffs
@@ -963,7 +936,7 @@ def roots(f, *gens,
         elif f.is_cyclotomic:
             result += roots_cyclotomic(f)
         elif n == 3 and cubics:
-            result += roots_cubic(f, trig=trig)
+            result += roots_cubic(f)
         elif n == 4 and quartics:
             result += roots_quartic(f)
         elif n == 5 and quintics:
