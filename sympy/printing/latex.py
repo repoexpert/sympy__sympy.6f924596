@@ -64,8 +64,6 @@ tex_greek_dictionary = {
     'Chi': 'X',
     'Psi': r'\Psi',
     'Omega': r'\Omega',
-    'lamda': r'\lambda',
-    'Lamda': r'\Lambda',
     'khi': r'\chi',
     'Khi': r'X',
     'varepsilon': r'\varepsilon',

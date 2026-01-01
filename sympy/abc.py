@@ -73,7 +73,7 @@ U, V, W, X, Y, Z = symbols('U, V, W, X, Y, Z')
 
 alpha, beta, gamma, delta = symbols('alpha, beta, gamma, delta')
 epsilon, zeta, eta, theta = symbols('epsilon, zeta, eta, theta')
-iota, kappa, lamda, mu = symbols('iota, kappa, lamda, mu')
+iota, kappa, mu = symbols('iota, kappa, mu')
 nu, xi, omicron, pi = symbols('nu, xi, omicron, pi')
 rho, sigma, tau, upsilon = symbols('rho, sigma, tau, upsilon')
 phi, chi, psi, omega = symbols('phi, chi, psi, omega')
@@ -86,10 +86,8 @@ phi, chi, psi, omega = symbols('phi, chi, psi, omega')
 
 _latin = list(string.ascii_letters)
 # OSINEQ should not be imported as they clash; gamma, pi and zeta clash, too
-_greek = list(greeks) # make a copy, so we can mutate it
-# Note: We import lamda since lambda is a reserved keyword in Python
-_greek.remove("lambda")
-_greek.append("lamda")
+_greek = 'alpha beta gamma delta epsilon zeta eta theta iota kappa '\
+   'mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega'.split(' ')
 
 ns = {}  # type: Dict[str, Any]
 exec('from sympy import *', ns)
