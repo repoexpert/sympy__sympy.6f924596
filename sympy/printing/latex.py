@@ -141,13 +141,11 @@ class LatexPrinter(Printer):
         "full_prec": False,
         "fold_frac_powers": False,
         "fold_func_brackets": False,
-        "fold_short_frac": None,
         "inv_trig_style": "abbreviated",
         "itex": False,
         "ln_notation": False,
-        "long_frac_ratio": None,
-        "mat_delim": "[",
-        "mat_str": None,
+        "long_frac_ratio": 2,
+        "mat_str": "smallmatrix",
         "mode": "plain",
         "mul_symbol": None,
         "order": None,
@@ -173,10 +171,6 @@ class LatexPrinter(Printer):
                 raise ValueError("'mode' must be one of 'inline', 'plain', "
                                  "'equation' or 'equation*'")
 
-        if self._settings['fold_short_frac'] is None and \
-                self._settings['mode'] == 'inline':
-            self._settings['fold_short_frac'] = True
-
         mul_symbol_table = {
             None: r" ",
             "ldot": r" \,.\, ",
@@ -201,7 +195,11 @@ class LatexPrinter(Printer):
                 self._settings['mul_symbol_latex_numbers'] = \
                     self._settings['mul_symbol']
 
-        self._delim_dict = {'(': ')', '[': ']'}
+        if 'mat_str' in self._settings:
+            if self._settings['mat_str'] == 'array':
+                self._settings['mat_delim'] = ""
+            else:
+                self._settings['mat_delim'] = "["
 
         imaginary_unit_table = {
             None: r"i",
@@ -295,35 +293,6 @@ class LatexPrinter(Printer):
                 return True
             else:
                 return False
-
-    def _needs_mul_brackets(self, expr, first=False, last=False):
-        """
-        Returns True if the expression needs to be wrapped in brackets when
-        printed as part of a Mul, False otherwise. This is True for Add,
-        but also for some container objects that would not need brackets
-        when appearing last in a Mul, e.g. an Integral. ``last=True``
-        specifies that this expr is the last to appear in a Mul.
-        ``first=True`` specifies that this expr is the first to appear in
-        a Mul.
-        """
-        from sympy import Integral, Product, Sum
-
-        if expr.is_Mul:
-            if not first and _coeff_isneg(expr):
-                return True
-        elif precedence_traditional(expr) < PRECEDENCE["Mul"]:
-            return True
-        elif expr.is_Relational:
-            return True
-        if expr.is_Piecewise:
-            return True
-        if any([expr.has(x) for x in (Mod,)]):
-            return True
-        if (not last and
-                any([expr.has(x) for x in (Integral, Product, Sum)])):
-            return True
-
-        return False
 
     def _needs_add_brackets(self, expr):
         """
@@ -496,11 +465,17 @@ class LatexPrinter(Printer):
         return r"\triangle %s" % self.parenthesize(func, PRECEDENCE['Mul'])
 
     def _print_Mul(self, expr):
-        from sympy.core.power import Pow
-        from sympy.physics.units import Quantity
+        coeff, tail = expr.as_coeff_Mul()
+
+        if not coeff.is_negative:
+            tex = ""
+        else:
+            coeff = -coeff
+            tex = "- "
+
         from sympy.simplify import fraction
+        numer, denom = fraction(tail, exact=True)
         separator = self._settings['mul_symbol_latex']
-        numbersep = self._settings['mul_symbol_latex_numbers']
 
         def convert(expr):
             if not expr.is_Mul:
@@ -509,108 +484,73 @@ class LatexPrinter(Printer):
                 if self.order not in ('old', 'none'):
                     args = expr.as_ordered_factors()
                 else:
-                    args = list(expr.args)
+                    args = expr.args
 
-                # If quantities are present append them at the back
-                args = sorted(args, key=lambda x: isinstance(x, Quantity) or
-                              (isinstance(x, Pow) and
-                               isinstance(x.base, Quantity)))
+                from sympy import Integral, Piecewise, Product, Sum
 
-                return convert_args(args)
-
-        def convert_args(args):
-                _tex = last_term_tex = ""
-
+                _tex = ""
                 for i, term in enumerate(args):
                     term_tex = self._print(term)
 
-                    if self._needs_mul_brackets(term, first=(i == 0),
-                                                last=(i == len(args) - 1)):
+                    if term.is_Add or (i != len(args) - 1 and
+                            isinstance(term, (Integral, Piecewise, Product, Sum))):
                         term_tex = r"\left(%s\right)" % term_tex
 
-                    if _between_two_numbers_p[0].search(last_term_tex) and \
-                            _between_two_numbers_p[1].match(term_tex):
-                        # between two numbers
-                        _tex += numbersep
-                    elif _tex:
-                        _tex += separator
+                    # between two digits, \times must always be used,
+                    # to avoid confusion
+                    if i != 0:
+                        if re.search("[0-9][} ]*$", _tex) and \
+                                re.match("[{ ]*[-+0-9]", term_tex):
+                            _tex += r" \times "
+                        else:
+                            _tex += separator
 
                     _tex += term_tex
-                    last_term_tex = term_tex
                 return _tex
 
-        # Check for unevaluated Mul. In this case we need to make sure the
-        # identities are visible, multiple Rational factors are not combined
-        # etc so we display in a straight-forward form that fully preserves all
-        # args and their order.
-        # XXX: _print_Pow calls this routine with instances of Pow...
-        if isinstance(expr, Mul):
-            args = expr.args
-            if args[0] is S.One or any(isinstance(arg, Number) for arg in args[1:]):
-                return convert_args(args)
-
-        include_parens = False
-        if _coeff_isneg(expr):
-            expr = -expr
-            tex = "- "
-            if expr.is_Add:
-                tex += "("
-                include_parens = True
-        else:
-            tex = ""
-
-        numer, denom = fraction(expr, exact=True)
-
-        if denom is S.One and Pow(1, -1, evaluate=False) not in expr.args:
-            # use the original expression here, since fraction() may have
-            # altered it when producing numer and denom
-            tex += convert(expr)
-
-        else:
-            snumer = convert(numer)
-            sdenom = convert(denom)
-            ldenom = len(sdenom.split())
-            ratio = self._settings['long_frac_ratio']
-            if self._settings['fold_short_frac'] and ldenom <= 2 and \
-                    "^" not in sdenom:
-                # handle short fractions
-                if self._needs_mul_brackets(numer, last=False):
-                    tex += r"\left(%s\right) / %s" % (snumer, sdenom)
-                else:
-                    tex += r"%s / %s" % (snumer, sdenom)
-            elif ratio is not None and \
-                    len(snumer.split()) > ratio*ldenom:
-                # handle long fractions
-                if self._needs_mul_brackets(numer, last=True):
-                    tex += r"\frac{1}{%s}%s\left(%s\right)" \
-                        % (sdenom, separator, snumer)
-                elif numer.is_Mul:
-                    # split a long numerator
-                    a = S.One
-                    b = S.One
-                    for x in numer.args:
-                        if self._needs_mul_brackets(x, last=False) or \
-                                len(convert(a*x).split()) > ratio*ldenom or \
-                                (b.is_commutative is x.is_commutative is False):
-                            b *= x
-                        else:
-                            a *= x
-                    if self._needs_mul_brackets(b, last=True):
-                        tex += r"\frac{%s}{%s}%s\left(%s\right)" \
-                            % (convert(a), sdenom, separator, convert(b))
-                    else:
-                        tex += r"\frac{%s}{%s}%s%s" \
-                            % (convert(a), sdenom, separator, convert(b))
-                else:
-                    tex += r"\frac{1}{%s}%s%s" % (sdenom, separator, snumer)
+        if denom is S.One:
+            if numer.is_Add:
+                _tex = r"\left(%s\right)" % convert(numer)
             else:
-                tex += r"\frac{%s}{%s}" % (snumer, sdenom)
+                _tex = r"%s" % convert(numer)
 
-        if include_parens:
-            tex += ")"
+            if coeff is not S.One:
+                tex += str(self._print(coeff))
+
+                # between two digits, \times must always be used, to avoid
+                # confusion
+                if separator == " " and re.search("[0-9][} ]*$", tex) and \
+                        re.match("[{ ]*[-+0-9]", _tex):
+                    tex += r" \times " + _tex
+                else:
+                    tex += separator + _tex
+            else:
+                tex += _tex
+
+        else:
+            if numer is S.One:
+                if coeff.is_Integer:
+                    numer *= coeff.p
+                elif coeff.is_Rational:
+                    if coeff.p != 1:
+                        numer *= coeff.p
+
+                    denom *= coeff.q
+                elif coeff is not S.One:
+                    tex += str(self._print(coeff)) + " "
+            else:
+                if coeff.is_Rational and coeff.p == 1:
+                    denom *= coeff.q
+                elif coeff is not S.One:
+                    tex += str(self._print(coeff)) + " "
+
+            tex += r"\frac{%s}{%s}" % \
+                (convert(numer), convert(denom))
+
         return tex
 
     def _print_Pow(self, expr):
+        from sympy.core.power import Pow
         # Treat x**Rational(1,n) as special case
         if expr.exp.is_Rational and abs(expr.exp.p) == 1 and expr.exp.q != 1 \
                 and self._settings['root_notation']:
@@ -639,13 +579,10 @@ class LatexPrinter(Printer):
             if expr.base.is_Function:
                 return self._print(expr.base, exp="%s/%s" % (p, q))
             return r"%s^{%s/%s}" % (base, p, q)
-        elif expr.exp.is_Rational and expr.exp.is_negative and \
-                expr.base.is_commutative:
-            # special case for 1^(-x), issue 9216
-            if expr.base == 1:
-                return r"%s^{%s}" % (expr.base, expr.exp)
-            # things like 1/x
-            return self._print_Mul(expr)
+        elif expr.exp.is_Rational and expr.exp.is_negative and expr.base.is_Function:
+            # Things like 1/x
+            return r"\frac{%s}{%s}" % \
+                (1, self._print(Pow(expr.base, -expr.exp)))
         else:
             if expr.base.is_Function:
                 return self._print(expr.base, exp=self._print(expr.exp))
@@ -1514,8 +1451,6 @@ class LatexPrinter(Printer):
             if expr.p < 0:
                 sign = "- "
                 p = -p
-            if self._settings['fold_short_frac']:
-                return r"%s%d / %d" % (sign, p, expr.q)
             return r"%s\frac{%d}{%d}" % (sign, p, expr.q)
         else:
             return self._print(expr.p)
@@ -2809,8 +2744,8 @@ def latex(expr, **settings):
     Examples
     ========
 
-    >>> from sympy import latex, pi, sin, asin, Integral, Matrix, Rational, log
-    >>> from sympy.abc import x, y, mu, r, tau
+    >>> from sympy import latex, sin, asin, Matrix, Rational
+    >>> from sympy.abc import x, y, mu, tau
 
     Basic usage:
 
@@ -2822,7 +2757,7 @@ def latex(expr, **settings):
     >>> print(latex((2*mu)**Rational(7,2), mode='plain'))
     8 \sqrt{2} \mu^{\frac{7}{2}}
     >>> print(latex((2*tau)**Rational(7,2), mode='inline'))
-    $8 \sqrt{2} \tau^{7 / 2}$
+    $8 \sqrt{2} \tau^{\frac{7}{2}}$
     >>> print(latex((2*mu)**Rational(7,2), mode='equation*'))
     \begin{equation*}8 \sqrt{2} \mu^{\frac{7}{2}}\end{equation*}
     >>> print(latex((2*mu)**Rational(7,2), mode='equation'))
@@ -2832,7 +2767,7 @@ def latex(expr, **settings):
     >>> print(latex((2*mu)**Rational(7,2), mode='plain'))
     8 \sqrt{2} \mu^{\frac{7}{2}}
     >>> print(latex((2*tau)**Rational(7,2), mode='inline'))
-    $8 \sqrt{2} \tau^{7 / 2}$
+    $8 \sqrt{2} \tau^{\frac{7}{2}}$
     >>> print(latex((2*mu)**Rational(7,2), mode='equation*'))
     \begin{equation*}8 \sqrt{2} \mu^{\frac{7}{2}}\end{equation*}
     >>> print(latex((2*mu)**Rational(7,2), mode='equation'))
@@ -2848,14 +2783,6 @@ def latex(expr, **settings):
     \left(2 \tau\right)^{\sin{\left(\frac{7}{2} \right)}}
     >>> print(latex((2*tau)**sin(Rational(7,2)), fold_func_brackets=True))
     \left(2 \tau\right)^{\sin {\frac{7}{2}}}
-    >>> print(latex(3*x**2/y))
-    \frac{3 x^{2}}{y}
-    >>> print(latex(3*x**2/y, fold_short_frac=True))
-    3 x^{2} / y
-    >>> print(latex(Integral(r, r)/2/pi, long_frac_ratio=2))
-    \frac{\int r\, dr}{2 \pi}
-    >>> print(latex(Integral(r, r)/2/pi, long_frac_ratio=0))
-    \frac{1}{2 \pi} \int r\, dr
 
     Multiplication options:
 
@@ -2874,9 +2801,9 @@ def latex(expr, **settings):
     Matrix options:
 
     >>> print(latex(Matrix(2, 1, [x, y])))
-    \left[\begin{matrix}x\\y\end{matrix}\right]
+    \begin{bmatrix}x\\y\end{bmatrix}
     >>> print(latex(Matrix(2, 1, [x, y]), mat_str = "array"))
-    \left[\begin{array}{c}x\\y\end{array}\right]
+    \begin{array}{c}x\\y\end{array}
     >>> print(latex(Matrix(2, 1, [x, y]), mat_delim="("))
     \left(\begin{matrix}x\\y\end{matrix}\right)
 
@@ -2896,7 +2823,7 @@ def latex(expr, **settings):
     :class:`tuple`, and :class:`dict`:
 
     >>> print(latex([2/x, y], mode='inline'))
-    $\left[ 2 / x, \  y\right]$
+    $\begin{bmatrix}\frac{2}{x}, & y\end{bmatrix}$
 
     Unsupported types are rendered as monospaced plaintext:
 
