@@ -2,7 +2,6 @@ from sympy.core.mul import Mul
 from sympy.core.singleton import S
 from sympy.concrete.expr_with_intlimits import ExprWithIntLimits
 from sympy.core.exprtools import factor_terms
-from sympy.functions.elementary.exponential import exp, log
 from sympy.polys import quo, roots
 from sympy.simplify import powsimp
 
@@ -187,10 +186,6 @@ class Product(ExprWithIntLimits):
     def __new__(cls, function, *symbols, **assumptions):
         obj = ExprWithIntLimits.__new__(cls, function, *symbols, **assumptions)
         return obj
-
-    def _eval_rewrite_as_Sum(self, *args, **kwargs):
-        from sympy.concrete.summations import Sum
-        return exp(Sum(log(self.function), *self.limits))
 
     @property
     def term(self):
@@ -448,6 +443,7 @@ class Product(ExprWithIntLimits):
         .. [1] https://en.wikipedia.org/wiki/Infinite_product
         """
         from sympy.concrete.summations import Sum
+        from sympy.functions.elementary.exponential import log
 
         sequence_term = self.function
         log_sum = log(sequence_term)

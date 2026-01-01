@@ -1184,15 +1184,6 @@ def hypsum(expr, n, start, prec):
         return v._mpf_
 
 
-def evalf_prod(expr, prec, options):
-    from sympy import Sum
-    if all((l[1] - l[2]).is_Integer for l in expr.limits):
-        re, im, re_acc, im_acc = evalf(expr.doit(), prec=prec, options=options)
-    else:
-        re, im, re_acc, im_acc = evalf(expr.rewrite(Sum), prec=prec, options=options)
-    return re, im, re_acc, im_acc
-
-
 def evalf_sum(expr, prec, options):
     from sympy import Float
     if 'subs' in options:
@@ -1311,7 +1302,6 @@ def _create_evalf_table():
 
         Integral: evalf_integral,
         Sum: evalf_sum,
-        Product: evalf_prod,
         Piecewise: evalf_piecewise,
 
         bernoulli: evalf_bernoulli,
