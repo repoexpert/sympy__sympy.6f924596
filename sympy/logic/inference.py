@@ -13,6 +13,7 @@ def literal_symbol(literal):
     Examples
     ========
 
+    >>> from sympy import Symbol
     >>> from sympy.abc import A
     >>> from sympy.logic.inference import literal_symbol
     >>> literal_symbol(A)
@@ -35,15 +36,11 @@ def literal_symbol(literal):
         raise ValueError("Argument must be a boolean literal.")
 
 
-def satisfiable(expr, algorithm=None, all_models=False):
+def satisfiable(expr, algorithm="dpll2"):
     """
     Check satisfiability of a propositional sentence.
     Returns a model when it succeeds.
     Returns {true: true} for trivially true expressions.
-
-    On setting all_models to True, if given expr is satisfiable then
-    returns a generator of models. However, if expr is unsatisfiable
-    then returns a generator containing the single element False.
 
     Examples
     ========
@@ -56,25 +53,6 @@ def satisfiable(expr, algorithm=None, all_models=False):
     False
     >>> satisfiable(True)
     {True: True}
-    >>> next(satisfiable(A & ~A, all_models=True))
-    False
-    >>> models = satisfiable((A >> B) & B, all_models=True)
-    >>> next(models)
-    {A: False, B: True}
-    >>> next(models)
-    {A: True, B: True}
-    >>> def use_models(models):
-    ...     for model in models:
-    ...         if model:
-    ...             # Do something with the model.
-    ...             print(model)
-    ...         else:
-    ...             # Given expr is unsatisfiable.
-    ...             print("UNSAT")
-    >>> use_models(satisfiable(A >> ~A, all_models=True))
-    {A: False}
-    >>> use_models(satisfiable(A ^ A, all_models=True))
-    UNSAT
 
     """
     if algorithm is None or algorithm == "pycosat":
@@ -93,10 +71,10 @@ def satisfiable(expr, algorithm=None, all_models=False):
         return dpll_satisfiable(expr)
     elif algorithm == "dpll2":
         from sympy.logic.algorithms.dpll2 import dpll_satisfiable
-        return dpll_satisfiable(expr, all_models)
+        return dpll_satisfiable(expr)
     elif algorithm == "pycosat":
         from sympy.logic.algorithms.pycosat_wrapper import pycosat_satisfiable
-        return pycosat_satisfiable(expr, all_models)
+        return pycosat_satisfiable(expr)
     raise NotImplementedError
 
 
