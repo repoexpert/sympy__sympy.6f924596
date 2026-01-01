@@ -1919,7 +1919,7 @@ class LatexPrinter(Printer):
                 r"; \  ".join([self._print(i) for i in expr])
         elif self._settings['decimal_separator'] == 'period':
             return r"\left[ %s\right]" % \
-                r", \  ".join([self._print(i) for i in expr])
+                r", \quad ".join([self._print(i) for i in expr])
         else:
             raise ValueError('Unknown Decimal Separator')
 
@@ -1932,7 +1932,7 @@ class LatexPrinter(Printer):
             val = d[key]
             items.append("%s : %s" % (self._print(key), self._print(val)))
 
-        return r"\left\{ %s\right\}" % r", \  ".join(items)
+        return r"\left\{ %s\right\}" % r", \quad ".join(items)
 
     def _print_Dict(self, expr):
         return self._print_dict(expr)
@@ -2896,7 +2896,7 @@ def latex(expr, **settings):
     :class:`tuple`, and :class:`dict`:
 
     >>> print(latex([2/x, y], mode='inline'))
-    $\left[ 2 / x, \  y\right]$
+    $\left[ 2 / x, \quad y\right]$
 
     Unsupported types are rendered as monospaced plaintext:
 
