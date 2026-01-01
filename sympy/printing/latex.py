@@ -1818,7 +1818,7 @@ class LatexPrinter(Printer):
                     out_str += "{}^{"
                 else:
                     out_str += "{}_{"
-            out_str += self._print(index.args[0])
+            out_str += self._print(index)
             if index in index_map:
                 out_str += "="
                 out_str += self._print(index_map[index])
@@ -1859,10 +1859,7 @@ class LatexPrinter(Printer):
         return s
 
     def _print_TensorIndex(self, expr):
-        return "{}%s{%s}" % (
-            "^" if expr.is_up else "_",
-            self._print(expr.args[0])
-        )
+        return self._print(expr.args[0])
 
     def _print_PartialDerivative(self, expr):
         if len(expr.variables) == 1:
