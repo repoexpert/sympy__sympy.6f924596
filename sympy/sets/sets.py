@@ -1050,16 +1050,11 @@ class Interval(Set, EvalfMixin):
         return self.measure.is_zero
 
     def _complement(self, other):
-        if other == S.Reals:
+        if other is S.Reals:
             a = Interval(S.NegativeInfinity, self.start,
                          True, not self.left_open)
             b = Interval(self.end, S.Infinity, not self.right_open, True)
             return Union(a, b)
-
-        if isinstance(other, FiniteSet):
-            nums = [m for m in other.args if m.is_number]
-            if nums == []:
-                return None
 
         return Set._complement(self, other)
 
@@ -1795,51 +1790,23 @@ class FiniteSet(Set, EvalfMixin):
         return iter(self.args)
 
     def _complement(self, other):
-        if isinstance(other, Interval):
-            # Splitting in sub-intervals is only done for S.Reals;
-            # other cases that need splitting will first pass through
-            # Set._complement().
-            nums, syms = [], []
-            for m in self.args:
-                if m.is_number and m.is_real:
-                    nums.append(m)
-                elif m.is_real == False:
-                    pass  # drop non-reals
-                else:
-                    syms.append(m)  # various symbolic expressions
-            if other == S.Reals and nums != []:
-                nums.sort()
-                intervals = []  # Build up a list of intervals between the elements
+        if other is S.Reals:
+            nums = sorted(m for m in self.args if m.is_number)
+            syms = [m for m in self.args if m.is_Symbol]
+            # Reals cannot contain elements other than numbers and symbols.
+
+            intervals = []  # Build up a list of intervals between the elements
+            if nums != []:
                 intervals += [Interval(S.NegativeInfinity, nums[0], True, True)]
                 for a, b in zip(nums[:-1], nums[1:]):
                     intervals.append(Interval(a, b, True, True))  # both open
                 intervals.append(Interval(nums[-1], S.Infinity, True, True))
-                if syms != []:
-                    return Complement(Union(*intervals, evaluate=False),
-                            FiniteSet(*syms), evaluate=False)
-                else:
-                    return Union(*intervals, evaluate=False)
-            elif nums == []:  # no splitting necessary or possible:
-                if syms:
-                    return Complement(other, FiniteSet(*syms), evaluate=False)
-                else:
-                    return other
 
-        elif isinstance(other, FiniteSet):
-            unk = []
-            for i in self:
-                c = sympify(other.contains(i))
-                if c is not S.true and c is not S.false:
-                    unk.append(i)
-            unk = FiniteSet(*unk)
-            if unk == self:
-                return
-            not_true = []
-            for i in other:
-                c = sympify(self.contains(i))
-                if c is not S.true:
-                    not_true.append(i)
-            return Complement(FiniteSet(*not_true), unk)
+            if syms != []:
+                return Complement(Union(intervals, evaluate=False),
+                    FiniteSet(*syms), evaluate=False)
+            else:
+                return Union(intervals, evaluate=False)
 
         return Set._complement(self, other)
 
