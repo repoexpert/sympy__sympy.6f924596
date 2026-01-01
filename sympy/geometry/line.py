@@ -26,7 +26,7 @@ from sympy.core.numbers import Rational, oo
 from sympy.core.relational import Eq
 from sympy.core.symbol import _symbol, Dummy
 from sympy.functions.elementary.piecewise import Piecewise
-from sympy.functions.elementary.trigonometric import (_pi_coeff as pi_coeff, acos, tan, atan2)
+from sympy.functions.elementary.trigonometric import (_pi_coeff as pi_coeff, acos, tan)
 from sympy.geometry.exceptions import GeometryError
 from sympy.geometry.util import intersection
 from sympy.logic.boolalg import And
