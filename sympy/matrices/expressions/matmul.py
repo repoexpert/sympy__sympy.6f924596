@@ -1,4 +1,3 @@
-from sympy import Number
 from sympy.core import Mul, Basic, sympify, S
 from sympy.core.mul import mul
 from sympy.functions import adjoint
@@ -147,8 +146,8 @@ class MatMul(MatrixExpr, Mul):
     def _eval_trace(self):
         factor, mmul = self.as_coeff_mmul()
         if factor != 1:
-            from .trace import trace
-            return factor * trace(mmul.doit())
+            from .trace import Trace
+            return factor * Trace(mmul)
         else:
             raise NotImplementedError("Can't simplify any further")
 
@@ -264,7 +263,7 @@ def merge_explicit(matmul):
     newargs = []
     last = matmul.args[0]
     for arg in matmul.args[1:]:
-        if isinstance(arg, (MatrixBase, Number)) and isinstance(last, (MatrixBase, Number)):
+        if isinstance(arg, MatrixBase) and isinstance(last, MatrixBase):
             last = last * arg
         else:
             newargs.append(last)
