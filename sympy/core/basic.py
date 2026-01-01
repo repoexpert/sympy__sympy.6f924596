@@ -900,7 +900,7 @@ class Basic(Printable, metaclass=ManagedProperties):
                 # when old is a string we prefer Symbol
                 s = Symbol(s[0]), s[1]
             try:
-                s = [sympify(_, strict=not isinstance(_, (str, type)))
+                s = [sympify(_, strict=not isinstance(_, str))
                      for _ in s]
             except SympifyError:
                 # if it can't be sympified, skip it
@@ -1217,11 +1217,11 @@ class Basic(Printable, metaclass=ManagedProperties):
             return any(f.func == pattern or f == pattern
             for f in self.atoms(Function, UndefinedFunction))
 
-        if isinstance(pattern, BasicMeta):
-            subtrees = preorder_traversal(self)
-            return any(isinstance(arg, pattern) for arg in subtrees)
-
         pattern = _sympify(pattern)
+
+        if isinstance(pattern, BasicMeta):
+            return any(isinstance(arg, pattern)
+            for arg in preorder_traversal(self))
 
         _has_matcher = getattr(pattern, '_has_matcher', None)
         if _has_matcher is not None:
