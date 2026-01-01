@@ -12,7 +12,7 @@ from sympy.core.symbol import Dummy, symbols, Symbol
 from sympy.core.sympify import _sympify, sympify, converter
 from sympy.logic.boolalg import And
 from sympy.sets.sets import (Set, Interval, Union, FiniteSet,
-    ProductSet)
+    ProductSet, Intersection)
 from sympy.utilities.misc import filldedent
 from sympy.utilities.iterables import cartes
 
@@ -96,16 +96,21 @@ class Naturals(Set, metaclass=Singleton):
     is_iterable = True
     _inf = S.One
     _sup = S.Infinity
+
+    def _intersect(self, other):
+        if other.is_Interval:
+            return Intersection(
+                S.Integers, other, Interval(self._inf, S.Infinity))
+        return None
+
     is_empty = False
     is_finite_set = False
 
     def _contains(self, other):
-        if not isinstance(other, Expr):
-            return False
-        elif other.is_positive and other.is_integer:
+        from sympy.assumptions.ask import ask, Q
+        if ask(Q.positive(other)) and ask(Q.integer(other)):
             return True
-        elif other.is_integer is False or other.is_positive is False:
-            return False
+        return False
 
     def _eval_is_subset(self, other):
         return Range(1, oo).is_subset(other)
@@ -187,13 +192,22 @@ class Integers(Set, metaclass=Singleton):
     """
 
     is_iterable = True
+
+    def _intersect(self, other):
+        from sympy.functions.elementary.integers import floor, ceiling
+        if other.is_Interval and other.measure < S.Infinity:
+            s = Range(ceiling(other.left), floor(other.right) + 1)
+            return s.intersect(other)  # take out endpoints if open interval
+        return None
+
     is_empty = False
     is_finite_set = False
 
     def _contains(self, other):
-        if not isinstance(other, Expr):
-            return S.false
-        return other.is_integer
+        from sympy.assumptions.ask import ask, Q
+        if ask(Q.integer(other)):
+            return True
+        return False
 
     def __iter__(self):
         yield S.Zero
@@ -644,6 +658,37 @@ class Range(Set):
     stop = property(lambda self: self.args[1])
     step = property(lambda self: self.args[2])
 
+    def _intersect(self, other):
+        from sympy.functions.elementary.integers import floor, ceiling
+        from sympy.functions.elementary.miscellaneous import Min, Max
+        if other.is_Interval:
+            osup = other.sup
+            oinf = other.inf
+            # if other is [0, 10) we can only go up to 9
+            if osup.is_integer and other.right_open:
+                osup -= 1
+            if oinf.is_integer and other.left_open:
+                oinf += 1
+
+            # Take the most restrictive of the bounds set by the two sets
+            # round inwards
+            inf = ceiling(Max(self.inf, oinf))
+            sup = floor(Min(self.sup, osup))
+            # if we are off the sequence, get back on
+            off = (inf - self.inf) % self.step
+            if off:
+                inf += self.step - off
+
+            return Range(inf, sup + 1, self.step)
+
+        if other == S.Naturals:
+            return self._intersect(Interval(1, S.Infinity))
+
+        if other == S.Integers:
+            return self
+
+        return None
+
     @property
     def reversed(self):
         """Return an equivalent Range in the opposite order.
@@ -663,32 +708,9 @@ class Range(Set):
             self.stop - self.step, self.start - self.step, -self.step)
 
     def _contains(self, other):
-        if not self:
-            return S.false
-        if other.is_infinite:
-            return S.false
-        if not other.is_integer:
-            return other.is_integer
-        if self.has(Symbol):
-            try:
-                _ = self.size  # validate
-            except ValueError:
-                return
-        if self.start.is_finite:
-            ref = self.start
-        elif self.stop.is_finite:
-            ref = self.stop
-        else:  # both infinite; step is +/- 1 (enforced by __new__)
-            return S.true
-        if self.size == 1:
-            return Eq(other, self[0])
-        res = (ref - other) % self.step
-        if res == S.Zero:
-            return And(other >= self.inf, other <= self.sup)
-        elif res.is_Integer:  # off sequence
-            return S.false
-        else:  # symbolic/unsimplified residue modulo step
-            return None
+        from sympy.assumptions.ask import ask, Q
+        return (other >= self.inf and other <= self.sup and
+                ask(Q.integer((self.start - other)/self.step)))
 
     def __iter__(self):
         if self.has(Symbol):
