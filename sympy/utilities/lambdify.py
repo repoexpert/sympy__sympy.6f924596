@@ -856,9 +856,6 @@ def lambdify(args: Iterable, expr, modules=None, printer=None, use_imps=True,
                     exec(ln, {}, namespace)
                 imp_mod_lines.append(ln)
 
-    # Provide lambda expression with builtins, and compatible implementation of range
-    namespace.update({'builtins':builtins, 'range':range})
-
     funclocals = {} # type: Dict[str, Any]
     global _lambdify_generated_counter
     filename = '<lambdifygenerated-%s>' % _lambdify_generated_counter
