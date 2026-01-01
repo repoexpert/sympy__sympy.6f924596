@@ -153,9 +153,6 @@ class CoordSys3D(Basic):
             lambda_lame = CoordSys3D._get_lame_coeff(trname)
             lambda_inverse = CoordSys3D._set_inv_trans_equations(trname)
         elif isinstance(transformation, Lambda):
-            if not CoordSys3D._check_orthogonality(transformation):
-                raise ValueError("The transformation equation does not "
-                                 "create orthogonal coordinate system")
             lambda_transformation = transformation
             lambda_lame = CoordSys3D._calculate_lame_coeff(lambda_transformation)
             lambda_inverse = None
@@ -259,41 +256,6 @@ class CoordSys3D(Basic):
 
     def __iter__(self):
         return iter(self.base_vectors())
-
-    @staticmethod
-    def _check_orthogonality(equations):
-        """
-        Helper method for _connect_to_cartesian. It checks if
-        set of transformation equations create orthogonal curvilinear
-        coordinate system
-
-        Parameters
-        ==========
-
-        equations : Lambda
-            Lambda of transformation equations
-
-        """
-
-        x1, x2, x3 = symbols("x1, x2, x3", cls=Dummy)
-        equations = equations(x1, x2, x3)
-        v1 = Matrix([diff(equations[0], x1),
-                     diff(equations[1], x1), diff(equations[2], x1)])
-
-        v2 = Matrix([diff(equations[0], x2),
-                     diff(equations[1], x2), diff(equations[2], x2)])
-
-        v3 = Matrix([diff(equations[0], x3),
-                     diff(equations[1], x3), diff(equations[2], x3)])
-
-        if any(simplify(i[0] + i[1] + i[2]) == 0 for i in (v1, v2, v3)):
-            return False
-        else:
-            if simplify(v1.dot(v2)) == 0 and simplify(v2.dot(v3)) == 0 \
-                and simplify(v3.dot(v1)) == 0:
-                return True
-            else:
-                return False
 
     @staticmethod
     def _set_inv_trans_equations(curv_coord_name):
