@@ -197,7 +197,7 @@ from sympy.core.facts import FactRules, FactKB
 from sympy.core.core import BasicMeta
 from sympy.core.sympify import sympify
 
-from random import shuffle
+
 
 
 _assume_rules = FactRules([
@@ -504,9 +504,7 @@ def _ask(fact, obj):
             return a
 
     # Try assumption's prerequisites
-    prereq = list(_assume_rules.prereq[fact])
-    shuffle(prereq)
-    for pk in prereq:
+    for pk in _assume_rules.prereq[fact]:
         if pk in assumptions:
             continue
         if pk in handler_map:
