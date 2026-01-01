@@ -98,7 +98,7 @@ class QExpr(Expr):
     def free_symbols(self):
         return {self}
 
-    def __new__(cls, *args, **kwargs):
+    def __new__(cls, *args, **old_assumptions):
         """Construct a new quantum object.
 
         Parameters
@@ -127,10 +127,10 @@ class QExpr(Expr):
         """
 
         # First compute args and call Expr.__new__ to create the instance
-        args = cls._eval_args(args, **kwargs)
+        args = cls._eval_args(args)
         if len(args) == 0:
-            args = cls._eval_args(tuple(cls.default_args()), **kwargs)
-        inst = Expr.__new__(cls, *args)
+            args = cls._eval_args(tuple(cls.default_args()))
+        inst = Expr.__new__(cls, *args, **old_assumptions)
         # Now set the slots on the instance
         inst.hilbert_space = cls._eval_hilbert_space(args)
         return inst
