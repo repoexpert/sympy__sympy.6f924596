@@ -33,7 +33,7 @@ To express the above matrix element example you would write:
 
 >>> from sympy import symbols, IndexedBase, Idx
 >>> M = IndexedBase('M')
->>> i, j = symbols('i j', cls=Idx)
+>>> i, j = map(Idx, ['i', 'j'])
 >>> M[i, j]
 M[i, j]
 
@@ -124,7 +124,7 @@ class Indexed(Expr):
     """Represents a mathematical object with indices.
 
     >>> from sympy import Indexed, IndexedBase, Idx, symbols
-    >>> i, j = symbols('i j', cls=Idx)
+    >>> i, j = map(Idx, ['i', 'j'])
     >>> Indexed('A', i, j)
     A[i, j]
 
@@ -158,7 +158,6 @@ class Indexed(Expr):
                 IndexedBase or an object with a method for getting
                 items (i.e. an object with a `__getitem__` method).
                 """))
-        args = list(map(sympify, args))
         if isinstance(base, (NDimArray, Iterable, Tuple, MatrixBase)) and all([i.is_number for i in args]):
             if len(args) == 1:
                 return base[args[0]]
@@ -216,8 +215,8 @@ class Indexed(Expr):
         Examples
         ========
 
-        >>> from sympy import Indexed, IndexedBase, Idx, symbols
-        >>> i, j = symbols('i j', cls=Idx)
+        >>> from sympy.tensor import Indexed, IndexedBase, Idx
+        >>> i, j = map(Idx, ['i', 'j'])
         >>> Indexed('A', i, j).base
         A
         >>> B = IndexedBase('B')
@@ -235,8 +234,8 @@ class Indexed(Expr):
         Examples
         ========
 
-        >>> from sympy import Indexed, Idx, symbols
-        >>> i, j = symbols('i j', cls=Idx)
+        >>> from sympy.tensor import Indexed, Idx
+        >>> i, j = map(Idx, ['i', 'j'])
         >>> Indexed('A', i, j).indices
         (i, j)
 
@@ -251,8 +250,8 @@ class Indexed(Expr):
         Examples
         ========
 
-        >>> from sympy import Indexed, Idx, symbols
-        >>> i, j, k, l, m = symbols('i:m', cls=Idx)
+        >>> from sympy.tensor import Indexed, Idx
+        >>> i, j, k, l, m = map(Idx, ['i', 'j', 'k', 'l', 'm'])
         >>> Indexed('A', i, j).rank
         2
         >>> q = Indexed('A', i, j, k, l, m)
@@ -381,7 +380,7 @@ class IndexedBase(Expr, NotIterable):
     >>> type(A)
     <class 'sympy.tensor.indexed.IndexedBase'>
 
-    When an IndexedBase object receives indices, it returns an array with named
+    When an IndexedBase object recieves indices, it returns an array with named
     axes, represented by an Indexed object:
 
     >>> i, j = symbols('i j', integer=True)

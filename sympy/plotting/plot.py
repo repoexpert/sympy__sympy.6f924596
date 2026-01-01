@@ -1719,7 +1719,7 @@ def plot(*args, show=True, **kwargs):
     Plot, LineOver1DRangeSeries
 
     """
-    args = list(map(sympify, args))
+    args = sympify([arg for arg in args])
     free = set()
     for a in args:
         if isinstance(a, Expr):
@@ -1924,7 +1924,7 @@ def plot_parametric(*args, show=True, **kwargs):
 
     Plot, Parametric2DLineSeries
     """
-    args = list(map(sympify, args))
+    args = sympify([arg for arg in args])
     series = []
     plot_expr = check_arguments(args, 2, 1)
     series = [Parametric2DLineSeries(*arg, **kwargs) for arg in plot_expr]
@@ -2042,7 +2042,7 @@ def plot3d_parametric_line(*args, show=True, **kwargs):
     Plot, Parametric3DLineSeries
 
     """
-    args = list(map(sympify, args))
+    args = sympify([arg for arg in args])
     series = []
     plot_expr = check_arguments(args, 3, 1)
     series = [Parametric3DLineSeries(*arg, **kwargs) for arg in plot_expr]
@@ -2177,7 +2177,7 @@ def plot3d(*args, show=True, **kwargs):
 
     """
 
-    args = list(map(sympify, args))
+    args = sympify([arg for arg in args])
     series = []
     plot_expr = check_arguments(args, 1, 2)
     series = [SurfaceOver2DRangeSeries(*arg, **kwargs) for arg in plot_expr]
@@ -2285,7 +2285,7 @@ def plot3d_parametric_surface(*args, show=True, **kwargs):
 
     """
 
-    args = list(map(sympify, args))
+    args = sympify([arg for arg in args])
     series = []
     plot_expr = check_arguments(args, 3, 2)
     series = [ParametricSurfaceSeries(*arg, **kwargs) for arg in plot_expr]
