@@ -2845,10 +2845,6 @@ class Infinity(Number, metaclass=Singleton):
     def _latex(self, printer):
         return r"\infty"
 
-    def _eval_subs(self, old, new):
-        if self == old:
-            return new
-
     def _eval_evalf(self, prec=None):
         return Float('inf')
 
@@ -3010,10 +3006,6 @@ class NegativeInfinity(Number, metaclass=Singleton):
 
     def _latex(self, printer):
         return r"-\infty"
-
-    def _eval_subs(self, old, new):
-        if self == old:
-            return new
 
     def _eval_evalf(self, prec=None):
         return Float('-inf')
