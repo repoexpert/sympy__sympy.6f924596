@@ -263,8 +263,8 @@ class factorial(CombinatorialFunction):
             return (x - 3).is_nonnegative
 
     def _eval_is_real(self):
-        x = self.args[0]
-        if x.is_nonnegative or x.is_noninteger:
+        if ((self.args[0].is_negative and self.args[0].is_noninteger) or
+           self.args[0].is_nonnegative):
             return True
 
     def _eval_as_leading_term(self, x, cdir=0):
