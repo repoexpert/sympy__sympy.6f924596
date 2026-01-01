@@ -302,8 +302,7 @@ class AskPositiveHandler(CommonHandler):
         if ask(Q.real(expr.args[0]), assumptions):
             return True
         if ask(Q.imaginary(expr.args[0]), assumptions):
-            from sympy import pi, I
-            return ask(Q.even(expr.args[0]/(I*pi)), assumptions)
+            return False
 
     @staticmethod
     def log(expr, assumptions):
