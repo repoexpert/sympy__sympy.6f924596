@@ -166,12 +166,9 @@ def finite_diff_weights(order, x_list, x0=S.One):
             (1988); 699-706; doi:10.1090/S0025-5718-1988-0935077-0
 
     """
-    # The notation below closely corresponds to the one used in the paper.
-    order = S(order)
-    if not order.is_number:
-        raise ValueError("Cannot handle symbolic order.")
+    # The notation below colosely corresponds that used in the paper.
     if order < 0:
-        raise ValueError("Negative derivative order illegal.")
+        raise ValueError("Negtive derivative order illegal.")
     if int(order) != order:
         raise ValueError("Non-integer order illegal")
     M = order
