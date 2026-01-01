@@ -95,7 +95,7 @@ class Sum(AddWithLimits, ExprWithIntLimits):
     >>> Sum(x**k, (k, 0, oo))
     Sum(x**k, (k, 0, oo))
     >>> Sum(x**k, (k, 0, oo)).doit()
-    Piecewise((1/(1 - x), Abs(x) < 1), (Sum(x**k, (k, 0, oo)), True))
+    (-x**oo + 1)/(-x + 1)
     >>> Sum(x**k/factorial(k), (k, 0, oo)).doit()
     exp(x)
 
@@ -193,6 +193,8 @@ class Sum(AddWithLimits, ExprWithIntLimits):
             return True
 
     def doit(self, **hints):
+        #if not hints.get('sums', True):
+        #    return self
         if hints.get('deep', True):
             f = self.function.doit(**hints)
         else:
@@ -245,13 +247,9 @@ class Sum(AddWithLimits, ExprWithIntLimits):
             f = newf
 
         if hints.get('deep', True):
-            # eval_sum could return partially unevaluated
-            # result with Piecewise.  In this case we won't
-            # doit() recursively.
-            if not isinstance(f, Piecewise):
-                return f.doit(**hints)
-
-        return f
+            return f.doit(**hints)
+        else:
+            return f
 
     def eval_zeta_function(self, f, limits):
         """
@@ -1167,32 +1165,23 @@ def eval_sum_symbolic(f, limits):
                 else:
                     return harmonic(b, abs(n)) - harmonic(a - 1, abs(n))
 
+    # Geometric terms
+    c1 = Wild('c1', exclude=[i])
+    c2 = Wild('c2', exclude=[i])
+    c3 = Wild('c3', exclude=[i])
+
+    e = f.match(c1**(c2*i + c3))
+
+    if e is not None:
+        c1 = c1.subs(e)
+        c2 = c2.subs(e)
+        c3 = c3.subs(e)
+
+        # TODO: more general limit handling
+        return c1**c3 * (c1**(a*c2) - c1**(c2 + b*c2)) / (1 - c1**c2)
+
     if not (a.has(S.Infinity, S.NegativeInfinity) or
             b.has(S.Infinity, S.NegativeInfinity)):
-        # Geometric terms
-        c1 = Wild('c1', exclude=[i])
-        c2 = Wild('c2', exclude=[i])
-        c3 = Wild('c3', exclude=[i])
-        wexp = Wild('wexp')
-
-        # Here we first attempt powsimp on f for easier matching with the
-        # exponential pattern, and attempt expansion on the exponent for easier
-        # matching with the linear pattern.
-        e = f.powsimp().match(c1 ** wexp)
-        if e is not None:
-            e_exp = e.pop(wexp).expand().match(c2*i + c3)
-            if e_exp is not None:
-                e.update(e_exp)
-
-        if e is not None:
-            p = (c1**c3).subs(e)
-            q = (c1**c2).subs(e)
-
-            r = p*(q**a - q**(b + 1))/(1 - q)
-            l = p*(b - a + 1)
-
-            return Piecewise((l, Eq(q, S.One)), (r, True))
-
         r = gosper_sum(f, (i, a, b))
 
         if isinstance(r, (Mul,Add)):
@@ -1322,16 +1311,7 @@ def eval_sum_hyper(f, i_a_b):
     # Now b == oo, a != -oo
     res = _eval_sum_hyper(f, i, a)
     if res is not None:
-        r, c = res
-        if c == False:
-            if r.is_number:
-                f = f.subs(i, Dummy('i', integer=True, positive=True) + a)
-                if f.is_positive or f.is_zero:
-                    return S.Infinity
-                elif f.is_negative:
-                    return S.NegativeInfinity
-            return None
-        return Piecewise(res, (old_sum, True))
+        return Piecewise(res, (Sum(f, (i, a, b)), True))
 
 
 def _eval_matrix_sum(expression):
