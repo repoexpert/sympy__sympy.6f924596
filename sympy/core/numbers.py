@@ -15,7 +15,7 @@ from .decorators import _sympifyit
 from .cache import cacheit, clear_cache
 from .logic import fuzzy_not
 from sympy.core.compatibility import (as_int, HAS_GMPY, SYMPY_INTS,
-    gmpy)
+    gmpy, int_info)
 from sympy.core.cache import lru_cache
 from sympy.multipledispatch import dispatch
 import mpmath
@@ -1159,7 +1159,7 @@ class Float(Number):
                 # of a shim for int on Python 3, see issue #13470.
                 if num[1].endswith('L'):
                     num[1] = num[1][:-1]
-                num[1] = MPZ(num[1], 16)
+                num[1] = long(num[1], 16)
                 _mpf_ = tuple(num)
             else:
                 if len(num) == 4:
