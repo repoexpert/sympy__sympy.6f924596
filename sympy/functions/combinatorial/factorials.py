@@ -3,7 +3,7 @@ from functools import reduce
 
 from sympy.core import S, sympify, Dummy, Mod
 from sympy.core.cache import cacheit
-from sympy.core.compatibility import HAS_GMPY
+from sympy.core.compatibility import HAS_GMPY, as_int
 from sympy.core.function import Function, ArgumentIndexError
 from sympy.core.logic import fuzzy_and
 from sympy.core.numbers import Integer, pi
@@ -50,6 +50,7 @@ class factorial(CombinatorialFunction):
        small arguments a precomputed look up table is used. However for bigger
        input algorithm Prime-Swing is used. It is the fastest algorithm
        known and computes `n!` via prime factorization of special class
+
        of numbers, called here the 'Swing Numbers'.
 
        Examples
@@ -297,23 +298,13 @@ class subfactorial(CombinatorialFunction):
     .. math:: !n = \begin{cases} 1 & n = 0 \\ 0 & n = 1 \\
                     (n-1)(!(n-1) + !(n-2)) & n > 1 \end{cases}
 
-    It can also be written as ``int(round(n!/exp(1)))`` but the
-    recursive definition with caching is implemented for this function.
-
-    An interesting analytic expression is the following [2]_
-
-    .. math:: !x = \Gamma(x + 1, -1)/e
-
-    which is valid for non-negative integers `x`. The above formula
-    is not very useful incase of non-integers. :math:`\Gamma(x + 1, -1)` is
-    single-valued only for integral arguments `x`, elsewhere on the positive
-    real axis it has an infinite number of branches none of which are real.
+    It can also be written as int(round(n!/exp(1))) but the recursive
+    definition with caching is implemented for this function.
 
     References
     ==========
 
     .. [1] https://en.wikipedia.org/wiki/Subfactorial
-    .. [2] http://mathworld.wolfram.com/Subfactorial.html
 
     Examples
     ========
@@ -328,41 +319,36 @@ class subfactorial(CombinatorialFunction):
     See Also
     ========
 
-    sympy.functions.combinatorial.factorials.factorial,
-    sympy.utilities.iterables.generate_derangements,
-    sympy.functions.special.gamma_functions.uppergamma
+    factorial, sympy.utilities.iterables.generate_derangements
     """
 
     @classmethod
     @cacheit
     def _eval(self, n):
         if not n:
-            return S.One
+            return 1
         elif n == 1:
-            return S.Zero
-        else:
-            z1, z2 = 1, 0
-            for i in range(2, n + 1):
-                z1, z2 = z2, (i - 1)*(z2 + z1)
-            return z2
+            return 0
+        return (n - 1)*(self._eval(n - 1) + self._eval(n - 2))
 
     @classmethod
     def eval(cls, arg):
-        if arg.is_Number:
-            if arg.is_Integer and arg.is_nonnegative:
-                return cls._eval(arg)
-            elif arg is S.NaN:
-                return S.NaN
-            elif arg is S.Infinity:
-                return S.Infinity
+        try:
+            arg = as_int(arg)
+            if arg < 0:
+                raise ValueError
+            return S.Integer(cls._eval(arg))
+        except ValueError:
+            if sympify(arg).is_Number:
+                raise ValueError("argument must be a nonnegative integer")
 
     def _eval_is_even(self):
         if self.args[0].is_odd and self.args[0].is_nonnegative:
             return True
 
     def _eval_is_integer(self):
-        if self.args[0].is_integer and self.args[0].is_nonnegative:
-            return True
+        return fuzzy_and((self.args[0].is_integer,
+                          self.args[0].is_nonnegative))
 
     def _eval_rewrite_as_factorial(self, arg, **kwargs):
         from sympy import summation
@@ -373,10 +359,6 @@ class subfactorial(CombinatorialFunction):
     def _eval_rewrite_as_gamma(self, arg, piecewise=True, **kwargs):
         from sympy import exp, gamma, I, lowergamma
         return ((-1)**(arg + 1)*exp(-I*pi*arg)*lowergamma(arg + 1, -1) + gamma(arg + 1))*exp(-1)
-
-    def _eval_rewrite_as_uppergamma(self, arg, **kwargs):
-        from sympy import uppergamma
-        return uppergamma(arg + 1, -1)/S.Exp1
 
     def _eval_is_nonnegative(self):
         if self.args[0].is_integer and self.args[0].is_nonnegative:
