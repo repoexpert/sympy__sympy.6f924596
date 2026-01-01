@@ -16,8 +16,8 @@ from sympy.utilities import default_sort_key
 from sympy.utilities.iterables import has_variety
 from sympy.utilities.exceptions import SymPyDeprecationWarning
 
-from sympy.printing.pretty.stringpict import prettyForm, stringPict
-from sympy.printing.pretty.pretty_symbology import hobj, vobj, xobj, \
+from .stringpict import prettyForm, stringPict
+from .pretty_symbology import xstr, hobj, vobj, xobj, \
     xsym, pretty_symbol, pretty_atom, pretty_use_unicode, greek_unicode, U, \
     pretty_try_use_unicode,  annotated
 
@@ -37,7 +37,6 @@ class PrettyPrinter(Printer):
         "wrap_line": True,
         "num_columns": None,
         "use_unicode_sqrt_char": True,
-        "root_notation": True,
         "mat_symbol_style": "plain",
         "imaginary_unit": "i",
         "perm_cyclic": True
@@ -1954,7 +1953,7 @@ class PrettyPrinter(Printer):
             if e is S.NegativeOne:
                 return prettyForm("1")/self._print(b)
             n, d = fraction(e)
-            if n is S.One and d.is_Atom and not e.is_Integer and self._settings['root_notation']:
+            if n is S.One and d.is_Atom and not e.is_Integer:
                 return self._print_nth_root(b, e)
             if e.is_Rational and e < 0:
                 return prettyForm("1")/self._print(Pow(b, -e, evaluate=False))
@@ -2763,10 +2762,6 @@ def pretty_print(expr, **kwargs):
 
     use_unicode_sqrt_char : bool, optional (default=True)
         Use compact single-character square root symbol (when unambiguous).
-
-    root_notation : bool, optional (default=True)
-        Set to 'False' for printing exponents of the form 1/n in fractional form.
-        By default exponent is printed in root form.
 
     mat_symbol_style : string, optional (default="plain")
         Set to "bold" for printing MatrixSymbols using a bold mathematical symbol face.

@@ -16,9 +16,9 @@ from sympy.logic.boolalg import true
 
 # sympy.printing imports
 from sympy.printing.precedence import precedence_traditional
-from sympy.printing.printer import Printer, print_function
-from sympy.printing.conventions import split_super_sub, requires_partial
-from sympy.printing.precedence import precedence, PRECEDENCE
+from .printer import Printer, print_function
+from .conventions import split_super_sub, requires_partial
+from .precedence import precedence, PRECEDENCE
 
 import mpmath.libmp as mlib
 from mpmath.libmp import prec_to_dps
@@ -152,7 +152,6 @@ class LatexPrinter(Printer):
         "mul_symbol": None,
         "order": None,
         "symbol_names": {},
-        "root_notation": True,
         "mat_symbol_style": "plain",
         "imaginary_unit": "i",
         "gothic_re_im": False,
@@ -612,8 +611,7 @@ class LatexPrinter(Printer):
 
     def _print_Pow(self, expr):
         # Treat x**Rational(1,n) as special case
-        if expr.exp.is_Rational and abs(expr.exp.p) == 1 and expr.exp.q != 1 \
-                and self._settings['root_notation']:
+        if expr.exp.is_Rational and abs(expr.exp.p) == 1 and expr.exp.q != 1:
             base = self._print(expr.base)
             expq = expr.exp.q
 
@@ -2764,9 +2762,6 @@ def latex(expr, **settings):
         ``order`` keyword to ``none`` if speed is a concern.
     symbol_names : dictionary of strings mapped to symbols, optional
         Dictionary of symbols and the custom strings they should be emitted as.
-    root_notation : boolean, optional
-        If set to ``False``, exponents of the form 1/n are printed in fractonal
-        form. Default is ``True``, to print exponent in root form.
     mat_symbol_style : string, optional
         Can be either ``plain`` (default) or ``bold``. If set to ``bold``,
         a MatrixSymbol A will be printed as ``\mathbf{A}``, otherwise as ``A``.
