@@ -671,7 +671,7 @@ class LatexPrinter(Printer):
     def _print_UnevaluatedExpr(self, expr):
         return self._print(expr.args[0])
 
-    def _print_Sum(self, expr):
+    def _print_Sum(self, expr, order=None):
         if len(expr.limits) == 1:
             tex = r"\sum_{%s=%s}^{%s} " % \
                 tuple([self._print(i) for i in expr.limits[0]])
@@ -681,25 +681,6 @@ class LatexPrinter(Printer):
                     tuple([self._print(s) for s in (l[1], l[0], l[2])])
 
             tex = r"\sum_{\substack{%s}} " % \
-                str.join('\\\\', [_format_ineq(l) for l in expr.limits])
-
-        if isinstance(expr.function, Add):
-            tex += r"\left(%s\right)" % self._print(expr.function)
-        else:
-            tex += self._print(expr.function)
-
-        return tex
-
-    def _print_Product(self, expr):
-        if len(expr.limits) == 1:
-            tex = r"\prod_{%s=%s}^{%s} " % \
-                tuple([self._print(i) for i in expr.limits[0]])
-        else:
-            def _format_ineq(l):
-                return r"%s \leq %s \leq %s" % \
-                    tuple([self._print(s) for s in (l[1], l[0], l[2])])
-
-            tex = r"\prod_{\substack{%s}} " % \
                 str.join('\\\\', [_format_ineq(l) for l in expr.limits])
 
         if isinstance(expr.function, Add):
@@ -749,6 +730,7 @@ class LatexPrinter(Printer):
         return self._print(expr.label)
 
     def _print_Derivative(self, expr):
+        dim = len(expr.variables)
         if requires_partial(expr.expr):
             diff_symbol = r'\partial'
         else:
@@ -2206,7 +2188,7 @@ class LatexPrinter(Printer):
     def _print_FourierSeries(self, s):
         return self._print_Add(s.truncate()) + r' + \ldots'
 
-    def _print_FormalPowerSeries(self, s):
+    def _print_FormalPowerSeries(selfs):
         return self._print_Add(s.infinite)
 
     def _print_FiniteField(self, expr):
@@ -2593,7 +2575,7 @@ class LatexPrinter(Printer):
         string = field._coord_sys.symbols[field._index].name
         return r'\mathbf{{{}}}'.format(self._print(Symbol(string)))
 
-    def _print_BaseVectorField(self, field):
+    def _print_BaseVectorField(selfself, field):
         string = field._coord_sys.symbols[field._index].name
         return r'\partial_{{{}}}'.format(self._print(Symbol(string)))
 
