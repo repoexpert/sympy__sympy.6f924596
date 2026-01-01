@@ -193,7 +193,7 @@ def E_nl(n, Z=1):
     return -Z**2/(2*n**2)
 
 
-def E_nl_dirac(n, l, spin_up=True, Z=1, c=Float("137.035999037")):
+def E_nl_dirac(n, l, spin_up=True, Z=1):
     """
     Returns the relativistic energy of the state (n, l, spin) in Hartree atomic
     units.
@@ -214,9 +214,6 @@ def E_nl_dirac(n, l, spin_up=True, Z=1, c=Float("137.035999037")):
         True if the electron spin is up (default), otherwise down
     Z :
         Atomic number (1 for Hydrogen, 2 for Helium, ...)
-    c :
-        Speed of light in atomic units. Default value is 137.035999037,
-        taken from http://arxiv.org/abs/1012.3627
 
     Examples
     ========
@@ -244,7 +241,7 @@ def E_nl_dirac(n, l, spin_up=True, Z=1, c=Float("137.035999037")):
     -0.0555558020932949
 
     """
-    n, l, Z, c = map(S, [n, l, Z, c])
+    n, l, Z = map(S, [n, l, Z])
     if not (l >= 0):
         raise ValueError("'l' must be positive or zero")
     if not (n > l):
@@ -256,5 +253,6 @@ def E_nl_dirac(n, l, spin_up=True, Z=1, c=Float("137.035999037")):
         skappa = -l - 1
     else:
         skappa = -l
+    c = Float("137.03599911")
     beta = sqrt(skappa**2 - Z**2/c**2)
     return c**2/sqrt(1 + Z**2/(n + skappa + beta)**2/c**2) - c**2
