@@ -940,9 +940,6 @@ class UndefinedFunction(FunctionClass):
         obj._sage_ = _undef_sage_helper
         return obj
 
-    def __instancecheck__(cls, instance):
-        return cls in type(instance).__mro__
-
     _kwargs = {}  # type: tDict[str, Optional[bool]]
 
     def __hash__(self):
