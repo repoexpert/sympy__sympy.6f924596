@@ -71,11 +71,6 @@ class PrettyPrinter(Printer):
     def _print_basestring(self, e):
         return prettyForm(e)
 
-    def _print_atan2(self, e):
-        pform = prettyForm(*self._print_seq(e.args).parens())
-        pform = prettyForm(*pform.left('atan2'))
-        return pform
-
     def _print_Symbol(self, e, bold_name=False):
         symb = pretty_symbol(e.name, bold_name)
         return prettyForm(symb)
