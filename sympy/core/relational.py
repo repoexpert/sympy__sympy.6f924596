@@ -199,6 +199,18 @@ class Relational(Boolean, EvalfMixin):
     def _eval_evalf(self, prec):
         return self.func(*[s._evalf(prec) for s in self.args])
 
+    def doit(self, **hints):
+        lhs = self.lhs
+        rhs = self.rhs
+        if hints.get('deep', True):
+            lhs = lhs.doit(**hints)
+            rhs = rhs.doit(**hints)
+        return self._eval_relation_doit(lhs, rhs)
+
+    @classmethod
+    def _eval_relation_doit(cls, lhs, rhs):
+        return cls(lhs, rhs)
+
     @property
     def canonical(self):
         """Return a canonical form of the relational by putting a
@@ -712,6 +724,10 @@ class _Inequality(Relational):
 
         # make a "non-evaluated" Expr for the inequality
         return Relational.__new__(cls, lhs, rhs, **options)
+
+    @classmethod
+    def _eval_relation_doit(cls, lhs, rhs):
+        return cls._eval_relation(lhs, rhs)
 
     @classmethod
     def _eval_relation(cls, lhs, rhs, **options):
