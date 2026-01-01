@@ -28,10 +28,7 @@ class RoundFunction(Function):
         if arg.is_integer or arg.is_finite is False:
             return arg
         if arg.is_imaginary or (S.ImaginaryUnit*arg).is_real:
-            i = im(arg)
-            if not i.has(S.ImaginaryUnit):
-                return cls(i)*S.ImaginaryUnit
-            return cls(arg, evaluate=False)
+            return cls(im(arg))*S.ImaginaryUnit
 
         # Integral, numerical, symbolic part
         ipart = npart = spart = S.Zero
