@@ -2129,12 +2129,16 @@ class Integer(Rational):
         else:
             return Integer(-self.p)
 
+    def __mod__(self, other):
+        if isinstance(other, Integer) or not isinstance(other, Rational):
+            return Integer(self.p % other)
+        return Rational.__mod__(self, other)
+
+    def __rmod__(self, other):
+        return Integer(other % self.p)
+
     def __divmod__(self, other):
-        from .containers import Tuple
-        if isinstance(other, Integer) and global_parameters.evaluate:
-            return Tuple(*(divmod(self.p, other.p)))
-        else:
-            return Number.__divmod__(self, other)
+        return divmod(self.p, other.p)
 
     def __rdivmod__(self, other):
         from .containers import Tuple
@@ -2211,24 +2215,6 @@ class Integer(Rational):
                 return Rational(other.p*self.p, other.q, igcd(self.p, other.q))
             return Rational.__rmul__(self, other)
         return Rational.__rmul__(self, other)
-
-    def __mod__(self, other):
-        if global_parameters.evaluate:
-            if isinstance(other, int):
-                return Integer(self.p % other)
-            elif isinstance(other, Integer):
-                return Integer(self.p % other.p)
-            return Rational.__mod__(self, other)
-        return Rational.__mod__(self, other)
-
-    def __rmod__(self, other):
-        if global_parameters.evaluate:
-            if isinstance(other, int):
-                return Integer(other % self.p)
-            elif isinstance(other, Integer):
-                return Integer(other.p % self.p)
-            return Rational.__rmod__(self, other)
-        return Rational.__rmod__(self, other)
 
     def __eq__(self, other):
         if isinstance(other, int):
