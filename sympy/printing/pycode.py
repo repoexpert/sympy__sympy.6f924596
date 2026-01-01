@@ -428,10 +428,6 @@ class AbstractPythonCodePrinter(CodePrinter):
 
 class PythonCodePrinter(AbstractPythonCodePrinter):
 
-    def _print_sign(self, e):
-        return '(0.0 if {e} == 0 else {f}(1, {e}))'.format(
-            f=self._module_format('math.copysign'), e=self._print(e.args[0]))
-
     def _print_Not(self, expr):
         PREC = precedence(expr)
         return self._operators['not'] + self.parenthesize(expr.args[0], PREC)
@@ -506,7 +502,6 @@ _known_functions_mpmath = dict(_in_mpmath, **{
     'frac': 'frac',
     'fresnelc': 'fresnelc',
     'fresnels': 'fresnels',
-    'sign': 'sign',
     'loggamma': 'loggamma',
 })
 _known_constants_mpmath = {
@@ -626,7 +621,6 @@ _known_functions_numpy = dict(_in_numpy, **{
     'atan2': 'arctan2',
     'atanh': 'arctanh',
     'exp2': 'exp2',
-    'sign': 'sign',
     'logaddexp': 'logaddexp',
     'logaddexp2': 'logaddexp2',
 })
