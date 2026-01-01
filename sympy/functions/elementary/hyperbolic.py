@@ -921,7 +921,7 @@ class ReciprocalHyperbolicFunction(HyperbolicFunction):
         return self._reciprocal_of(self.args[0]).is_extended_real
 
     def _eval_is_finite(self):
-        return (1/self._reciprocal_of(self.args[0])).is_finite
+        return (1/self._reciprocal_of(args[0])).is_finite
 
 
 class csch(ReciprocalHyperbolicFunction):
