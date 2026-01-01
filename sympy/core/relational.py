@@ -5,6 +5,7 @@ from .basic import S, Atom
 from .compatibility import ordered
 from .basic import Basic
 from .evalf import EvalfMixin
+from .expr import Expr
 from .function import AppliedUndef
 from .sympify import _sympify, SympifyError
 from .parameters import global_parameters
@@ -17,10 +18,128 @@ __all__ = (
     'StrictGreaterThan', 'GreaterThan',
 )
 
-from .expr import Expr
 from sympy.multipledispatch import dispatch
 from .containers import Tuple
 from .symbol import Symbol
+
+
+def Rel(a, b, op):
+    """
+    A handy wrapper around the Relational class.
+    Rel(a,b, op)
+
+    Examples
+    ========
+
+    >>> from sympy import Rel
+    >>> from sympy.abc import x, y
+    >>> Rel(y, x+x**2, '==')
+    y == x**2 + x
+
+    """
+    return Relational(a, b, op)
+
+
+def Eq(a, b=0):
+    """
+    A handy wrapper around the Relational class.
+    Eq(a,b)
+
+    Examples
+    ========
+
+    >>> from sympy import Eq
+    >>> from sympy.abc import x, y
+    >>> Eq(y, x+x**2)
+    y == x**2 + x
+
+    """
+    return Relational(a, b, '==')
+
+
+def Ne(a, b):
+    """
+    A handy wrapper around the Relational class.
+    Ne(a,b)
+
+    Examples
+    ========
+
+    >>> from sympy import Ne
+    >>> from sympy.abc import x, y
+    >>> Ne(y, x+x**2)
+    y != x**2 + x
+
+    """
+    return Relational(a, b, '!=')
+
+
+def Lt(a, b):
+    """
+    A handy wrapper around the Relational class.
+    Lt(a,b)
+
+    Examples
+    ========
+
+    >>> from sympy import Lt
+    >>> from sympy.abc import x, y
+    >>> Lt(y, x+x**2)
+    y < x**2 + x
+
+    """
+    return Relational(a, b, '<')
+
+
+def Le(a, b):
+    """
+    A handy wrapper around the Relational class.
+    Le(a,b)
+
+    Examples
+    ========
+
+    >>> from sympy import Le
+    >>> from sympy.abc import x, y
+    >>> Le(y, x+x**2)
+    y <= x**2 + x
+
+    """
+    return Relational(a, b, '<=')
+
+
+def Gt(a, b):
+    """
+    A handy wrapper around the Relational class.
+    Gt(a,b)
+
+    Examples
+    ========
+
+    >>> from sympy import Gt
+    >>> from sympy.abc import x, y
+    >>> Gt(y, x + x**2)
+    y > x**2 + x
+
+    """
+    return Relational(a, b, '>')
+
+
+def Ge(a, b):
+    """
+    A handy wrapper around the Relational class.
+    Ge(a,b)
+
+    Examples
+    ========
+
+    >>> from sympy import Ge
+    >>> from sympy.abc import x, y
+    >>> Ge(y, x + x**2)
+    y >= x**2 + x
+
+    """
+    return Relational(a, b, '>=')
 
 
 def _nontrivBool(side):
@@ -28,9 +147,8 @@ def _nontrivBool(side):
            not isinstance(side, Atom)
 
 
-# Note, see issue 4986.  Ideally, we wouldn't want to subclass both Boolean
+# Note, see issue 1887.  Ideally, we wouldn't want to subclass both Boolean
 # and Expr.
-# from .. import Expr
 
 
 def _canonical(cond):
@@ -41,78 +159,72 @@ def _canonical(cond):
     # the tests so I've removed it...
 
 
-class Relational(Boolean, EvalfMixin):
-    """Base class for all relation types.
+class Relational(Boolean, Expr, EvalfMixin):
 
-    Explanation
-    ===========
-
-    Subclasses of Relational should generally be instantiated directly, but
-    Relational can be instantiated with a valid ``rop`` value to dispatch to
-    the appropriate subclass.
-
-    Parameters
-    ==========
-
-    rop : str or None
-        Indicates what subclass to instantiate.  Valid values can be found
-        in the keys of Relational.ValidRelationOperator.
-
-    Examples
-    ========
-
-    >>> from sympy import Rel
-    >>> from sympy.abc import x, y
-    >>> Rel(y, x + x**2, '==')
-    Eq(y, x**2 + x)
-
-    """
-    __slots__ = ()
-
-    ValidRelationOperator = {}  # type: Dict[Union[str, None], Type[Relational]]
+    __slots__ = []
 
     is_Relational = True
+
+    ValidRelationOperator = {}  # type: Dict[Union[str, None], Type[Relational]]
 
     # ValidRelationOperator - Defined below, because the necessary classes
     #   have not yet been defined
 
     def __new__(cls, lhs, rhs, rop=None, **assumptions):
-        # If called by a subclass, do nothing special and pass on to Basic.
+        lhs = _sympify(lhs)
+        rhs = _sympify(rhs)
         if cls is not Relational:
-            return Basic.__new__(cls, lhs, rhs, **assumptions)
+            rop_cls = cls
+        else:
+            try:
+                rop_cls = cls.ValidRelationOperator[ rop ]
+            except KeyError:
+                msg = "Invalid relational operator symbol: '%r'"
+                raise ValueError(msg % repr(rop))
 
-        # XXX: Why do this? There should be a separate function to make a
-        # particular subclass of Relational from a string.
-        #
-        # If called directly with an operator, look up the subclass
-        # corresponding to that operator and delegate to it
-        cls = cls.ValidRelationOperator.get(rop, None)
-        if cls is None:
-            raise ValueError("Invalid relational operator symbol: %r" % rop)
+        diff = S.NaN
+        if isinstance(lhs, Expr) and isinstance(rhs, Expr):
+            diff = lhs - rhs
+        if not (diff is S.NaN or diff.has(Symbol)):
+            know = diff.equals(0, failing_expression=True)
+            if know is True:  # exclude failing expression case
+                diff = S.Zero
+            elif know is False:
+                diff = diff.n()
+        if rop_cls is Equality:
+            if (lhs == rhs) is True or (diff == S.Zero) is True:
+                return True
+            elif diff is S.NaN:
+                pass
+            elif diff.is_Number or diff.is_Float:
+                return False
+            elif lhs.is_real is not rhs.is_real and \
+                lhs.is_real is not None and \
+                   rhs.is_real is not None:
+                return False
+        elif rop_cls is Unequality:
+            if (lhs == rhs) is True or (diff == S.Zero) is True:
+                return False
+            elif diff is S.NaN:
+                pass
+            elif diff.is_Number or diff.is_Float:
+                return True
+            elif lhs.is_real is not rhs.is_real and \
+                lhs.is_real is not None and \
+                   rhs.is_real is not None:
+                return True
+        elif diff.is_Number and diff.is_real:
+            return rop_cls._eval_relation(diff, S.Zero)
 
-        if not issubclass(cls, (Eq, Ne)):
-            # validate that Booleans are not being used in a relational
-            # other than Eq/Ne;
-            # Note: Symbol is a subclass of Boolean but is considered
-            # acceptable here.
-            if any(map(_nontrivBool, (lhs, rhs))):
-                from sympy.utilities.misc import filldedent
-                raise TypeError(filldedent('''
-                    A Boolean argument can only be used in
-                    Eq and Ne; all other relationals expect
-                    real expressions.
-                '''))
-
-        return cls(lhs, rhs, **assumptions)
+        obj = Expr.__new__(rop_cls, lhs, rhs, **assumptions)
+        return obj
 
     @property
     def lhs(self):
-        """The left-hand side of the relation."""
         return self._args[0]
 
     @property
     def rhs(self):
-        """The right-hand side of the relation."""
         return self._args[1]
 
     @property
@@ -300,88 +412,16 @@ class Relational(Boolean, EvalfMixin):
                     return right
                 return left
 
-    def _eval_simplify(self, **kwargs):
-        from .add import Add
-        r = self
-        r = r.func(*[i.simplify(**kwargs) for i in r.args])
-        if r.is_Relational:
-            dif = r.lhs - r.rhs
-            # replace dif with a valid Number that will
-            # allow a definitive comparison with 0
-            v = None
-            if dif.is_comparable:
-                v = dif.n(2)
-            elif dif.equals(0):  # XXX this is expensive
-                v = S.Zero
-            if v is not None:
-                r = r.func._eval_relation(v, S.Zero)
-            r = r.canonical
-            # If there is only one symbol in the expression,
-            # try to write it on a simplified form
-            free = list(filter(lambda x: x.is_real is not False, r.free_symbols))
-            if len(free) == 1:
-                try:
-                    from sympy.solvers.solveset import linear_coeffs
-                    x = free.pop()
-                    dif = r.lhs - r.rhs
-                    m, b = linear_coeffs(dif, x)
-                    if m.is_zero is False:
-                        if m.is_negative:
-                            # Dividing with a negative number, so change order of arguments
-                            # canonical will put the symbol back on the lhs later
-                            r = r.func(-b / m, x)
-                        else:
-                            r = r.func(x, -b / m)
-                    else:
-                        r = r.func(b, S.zero)
-                except ValueError:
-                    # maybe not a linear function, try polynomial
-                    from sympy.polys import Poly, poly, PolynomialError, gcd
-                    try:
-                        p = poly(dif, x)
-                        c = p.all_coeffs()
-                        constant = c[-1]
-                        c[-1] = 0
-                        scale = gcd(c)
-                        c = [ctmp / scale for ctmp in c]
-                        r = r.func(Poly.from_list(c, x).as_expr(), -constant / scale)
-                    except PolynomialError:
-                        pass
-            elif len(free) >= 2:
-                try:
-                    from sympy.solvers.solveset import linear_coeffs
-                    from sympy.polys import gcd
-                    free = list(ordered(free))
-                    dif = r.lhs - r.rhs
-                    m = linear_coeffs(dif, *free)
-                    constant = m[-1]
-                    del m[-1]
-                    scale = gcd(m)
-                    m = [mtmp / scale for mtmp in m]
-                    nzm = list(filter(lambda f: f[0] != 0, list(zip(m, free))))
-                    if scale.is_zero is False:
-                        if constant != 0:
-                            # lhs: expression, rhs: constant
-                            newexpr = Add(*[i * j for i, j in nzm])
-                            r = r.func(newexpr, -constant / scale)
-                        else:
-                            # keep first term on lhs
-                            lhsterm = nzm[0][0] * nzm[0][1]
-                            del nzm[0]
-                            newexpr = Add(*[i * j for i, j in nzm])
-                            r = r.func(lhsterm, -newexpr)
+    def doit(self, **hints):
+        return self.func.eval(self.lhs, self.rhs)
 
-                    else:
-                        r = r.func(constant, S.zero)
-                except ValueError:
-                    pass
-        # Did we get a simplified result?
-        r = r.canonical
-        measure = kwargs['measure']
-        if measure(r) < kwargs['ratio'] * measure(self):
-            return r
-        else:
-            return self
+    @classmethod
+    def _eval_relation_doit(cls, lhs, rhs):
+        return cls._eval_relation(lhs, rhs)
+
+    def _eval_simplify(self, ratio, measure):
+        return self.__class__(self.lhs.simplify(ratio=ratio),
+                              self.rhs.simplify(ratio=ratio))
 
     def _eval_trigsimp(self, **opts):
         from sympy.simplify import trigsimp
@@ -391,8 +431,10 @@ class Relational(Boolean, EvalfMixin):
         args = (arg.expand(**kwargs) for arg in self.args)
         return self.func(*args)
 
-    def __bool__(self):
+    def __nonzero__(self):
         raise TypeError("cannot determine truth value of Relational")
+
+    __bool__ = __nonzero__
 
     def _eval_as_set(self):
         # self is univariate and periodicity(self, x) in (0, None)
@@ -415,262 +457,37 @@ class Relational(Boolean, EvalfMixin):
         return set()
 
 
-Rel = Relational
-
-
 class Equality(Relational):
-    """An equal relation between two objects.
-
-    Explanation
-    ===========
-
-    Represents that two objects are equal.  If they can be easily shown
-    to be definitively equal (or unequal), this will reduce to True (or
-    False).  Otherwise, the relation is maintained as an unevaluated
-    Equality object.  Use the ``simplify`` function on this object for
-    more nontrivial evaluation of the equality relation.
-
-    As usual, the keyword argument ``evaluate=False`` can be used to
-    prevent any evaluation.
-
-    Examples
-    ========
-
-    >>> from sympy import Eq, simplify, exp, cos
-    >>> from sympy.abc import x, y
-    >>> Eq(y, x + x**2)
-    Eq(y, x**2 + x)
-    >>> Eq(2, 5)
-    False
-    >>> Eq(2, 5, evaluate=False)
-    Eq(2, 5)
-    >>> _.doit()
-    False
-    >>> Eq(exp(x), exp(x).rewrite(cos))
-    Eq(exp(x), sinh(x) + cosh(x))
-    >>> simplify(_)
-    True
-
-    See Also
-    ========
-
-    sympy.logic.boolalg.Equivalent : for representing equality between two
-        boolean expressions
-
-    Notes
-    =====
-
-    Python treats 1 and True (and 0 and False) as being equal; SymPy
-    does not. And integer will always compare as unequal to a Boolean:
-
-    >>> Eq(True, 1), True == 1
-    (False, True)
-
-    This class is not the same as the == operator.  The == operator tests
-    for exact structural equality between two expressions; this class
-    compares expressions mathematically.
-
-    If either object defines an `_eval_Eq` method, it can be used in place of
-    the default algorithm.  If `lhs._eval_Eq(rhs)` or `rhs._eval_Eq(lhs)`
-    returns anything other than None, that return value will be substituted for
-    the Equality.  If None is returned by `_eval_Eq`, an Equality object will
-    be created as usual.
-
-    Since this object is already an expression, it does not respond to
-    the method `as_expr` if one tries to create `x - y` from Eq(x, y).
-    This can be done with the `rewrite(Add)` method.
-    """
     rel_op = '=='
 
-    __slots__ = ()
+    __slots__ = []
 
     is_Equality = True
 
-    def __new__(cls, lhs, rhs=None, **options):
-
-        if rhs is None:
-            SymPyDeprecationWarning(
-                feature="Eq(expr) with rhs default to 0",
-                useinstead="Eq(expr, 0)",
-                issue=16587,
-                deprecated_since_version="1.5"
-            ).warn()
-            rhs = 0
-        evaluate = options.pop('evaluate', global_parameters.evaluate)
-        lhs = _sympify(lhs)
-        rhs = _sympify(rhs)
-        if evaluate:
-            val = is_eq(lhs, rhs)
-            if val is None:
-                return cls(lhs, rhs, evaluate=False)
-            else:
-                return _sympify(val)
-
-        return Relational.__new__(cls, lhs, rhs)
-
     @classmethod
     def _eval_relation(cls, lhs, rhs):
-        return _sympify(lhs == rhs)
+        return lhs == rhs
 
-    def _eval_rewrite_as_Add(self, *args, **kwargs):
-        """
-        return Eq(L, R) as L - R. To control the evaluation of
-        the result set pass `evaluate=True` to give L - R;
-        if `evaluate=None` then terms in L and R will not cancel
-        but they will be listed in canonical order; otherwise
-        non-canonical args will be returned.
-
-        Examples
-        ========
-
-        >>> from sympy import Eq, Add
-        >>> from sympy.abc import b, x
-        >>> eq = Eq(x + b, x - b)
-        >>> eq.rewrite(Add)
-        2*b
-        >>> eq.rewrite(Add, evaluate=None).args
-        (b, b, x, -x)
-        >>> eq.rewrite(Add, evaluate=False).args
-        (b, x, b, -x)
-        """
-        from .add import _unevaluated_Add, Add
-        L, R = args
-        evaluate = kwargs.get('evaluate', True)
-        if evaluate:
-            # allow cancellation of args
-            return L - R
-        args = Add.make_args(L) + Add.make_args(-R)
-        if evaluate is None:
-            # no cancellation, but canonical
-            return _unevaluated_Add(*args)
-        # no cancellation, not canonical
-        return Add._from_args(args)
-
-    @property
-    def binary_symbols(self):
-        if S.true in self.args or S.false in self.args:
-            if self.lhs.is_Symbol:
-                return {self.lhs}
-            elif self.rhs.is_Symbol:
-                return {self.rhs}
-        return set()
-
-    def _eval_simplify(self, **kwargs):
-        from .add import Add
-        from sympy.solvers.solveset import linear_coeffs
-        # standard simplify
-        e = super()._eval_simplify(**kwargs)
-        if not isinstance(e, Equality):
-            return e
-        free = self.free_symbols
-        if len(free) == 1:
-            try:
-                x = free.pop()
-                m, b = linear_coeffs(
-                    e.rewrite(Add, evaluate=False), x)
-                if m.is_zero is False:
-                    enew = e.func(x, -b / m)
-                else:
-                    enew = e.func(m * x, -b)
-                measure = kwargs['measure']
-                if measure(enew) <= kwargs['ratio'] * measure(e):
-                    e = enew
-            except ValueError:
-                pass
-        return e.canonical
-
-    def integrate(self, *args, **kwargs):
-        """See the integrate function in sympy.integrals"""
-        from sympy.integrals import integrate
-        return integrate(self, *args, **kwargs)
-
-    def as_poly(self, *gens, **kwargs):
-        '''Returns lhs-rhs as a Poly
-
-        Examples
-        ========
-
-        >>> from sympy import Eq
-        >>> from sympy.abc import x
-        >>> Eq(x**2, 1).as_poly(x)
-        Poly(x**2 - 1, x, domain='ZZ')
-        '''
-        return (self.lhs - self.rhs).as_poly(*gens, **kwargs)
+    @classmethod
+    def _eval_relation_doit(cls, lhs, rhs):
+        return Eq(lhs, rhs)
 
 
 Eq = Equality
 
 
 class Unequality(Relational):
-    """An unequal relation between two objects.
-
-    Explanation
-    ===========
-
-    Represents that two objects are not equal.  If they can be shown to be
-    definitively equal, this will reduce to False; if definitively unequal,
-    this will reduce to True.  Otherwise, the relation is maintained as an
-    Unequality object.
-
-    Examples
-    ========
-
-    >>> from sympy import Ne
-    >>> from sympy.abc import x, y
-    >>> Ne(y, x+x**2)
-    Ne(y, x**2 + x)
-
-    See Also
-    ========
-    Equality
-
-    Notes
-    =====
-    This class is not the same as the != operator.  The != operator tests
-    for exact structural equality between two expressions; this class
-    compares expressions mathematically.
-
-    This class is effectively the inverse of Equality.  As such, it uses the
-    same algorithms, including any available `_eval_Eq` methods.
-
-    """
     rel_op = '!='
 
-    __slots__ = ()
-
-    def __new__(cls, lhs, rhs, **options):
-        lhs = _sympify(lhs)
-        rhs = _sympify(rhs)
-        evaluate = options.pop('evaluate', global_parameters.evaluate)
-        if evaluate:
-            val = is_neq(lhs, rhs)
-            if val is None:
-                return cls(lhs, rhs, evaluate=False)
-            else:
-                return _sympify(val)
-
-        return Relational.__new__(cls, lhs, rhs, **options)
+    __slots__ = []
 
     @classmethod
     def _eval_relation(cls, lhs, rhs):
-        return _sympify(lhs != rhs)
+        return lhs != rhs
 
-    @property
-    def binary_symbols(self):
-        if S.true in self.args or S.false in self.args:
-            if self.lhs.is_Symbol:
-                return {self.lhs}
-            elif self.rhs.is_Symbol:
-                return {self.rhs}
-        return set()
-
-    def _eval_simplify(self, **kwargs):
-        # simplify as an equality
-        eq = Equality(*self.args)._eval_simplify(**kwargs)
-        if isinstance(eq, Equality):
-            # send back Ne with the new args
-            return self.func(*eq.args)
-        return eq.negated  # result of Ne is the negated Eq
+    @classmethod
+    def _eval_relation_doit(cls, lhs, rhs):
+        return Ne(lhs, rhs)
 
 
 Ne = Unequality
@@ -683,52 +500,20 @@ class _Inequality(Relational):
     comparing two real numbers.
 
     """
-    __slots__ = ()
-
-    def __new__(cls, lhs, rhs, **options):
-
-        try:
-            lhs = _sympify(lhs)
-            rhs = _sympify(rhs)
-        except SympifyError:
-            return NotImplemented
-
-        evaluate = options.pop('evaluate', global_parameters.evaluate)
-        if evaluate:
-            for me in (lhs, rhs):
-                if me.is_extended_real is False:
-                    raise TypeError("Invalid comparison of non-real %s" % me)
-                if me is S.NaN:
-                    raise TypeError("Invalid NaN comparison")
-            # First we invoke the appropriate inequality method of `lhs`
-            # (e.g., `lhs.__lt__`).  That method will try to reduce to
-            # boolean or raise an exception.  It may keep calling
-            # superclasses until it reaches `Expr` (e.g., `Expr.__lt__`).
-            # In some cases, `Expr` will just invoke us again (if neither it
-            # nor a subclass was able to reduce to boolean or raise an
-            # exception).  In that case, it must call us with
-            # `evaluate=False` to prevent infinite recursion.
-            return cls._eval_relation(lhs, rhs, **options)
-
-        # make a "non-evaluated" Expr for the inequality
-        return Relational.__new__(cls, lhs, rhs, **options)
+    __slots__ = []
 
     @classmethod
-    def _eval_relation(cls, lhs, rhs, **options):
-        val = cls._eval_fuzzy_relation(lhs, rhs)
-        if val is None:
-            return cls(lhs, rhs, evaluate=False)
-        else:
-            return _sympify(val)
+    def _eval_relation_doit(cls, lhs, rhs):
+        return cls._eval_relation(lhs, rhs)
 
 
-class _Greater(_Inequality):
+class _Greater(Relational):
     """Not intended for general use
 
-    _Greater is only used so that GreaterThan and StrictGreaterThan may
-    subclass it for the .gts and .lts properties.
-
+    _Greater is only used so that GreaterThan and StrictGreaterThan may subclass
+    it for the .gts and .lts properties.
     """
+
     __slots__ = ()
 
     @property
@@ -740,13 +525,13 @@ class _Greater(_Inequality):
         return self._args[1]
 
 
-class _Less(_Inequality):
+class _Less(Relational):
     """Not intended for general use.
 
     _Less is only used so that LessThan and StrictLessThan may subclass it for
     the .gts and .lts properties.
-
     """
+
     __slots__ = ()
 
     @property
@@ -983,16 +768,13 @@ class GreaterThan(_Greater):
            :pep:`335`, but it was officially closed in March, 2012.
 
     """
-    __slots__ = ()
-
     rel_op = '>='
 
+    __slots__ = ()
+
     @classmethod
-    def _eval_fuzzy_relation(cls, lhs, rhs):
-        return is_ge(lhs, rhs)
-
-
-Ge = GreaterThan
+    def _eval_relation(cls, lhs, rhs):
+        return lhs >= rhs
 
 
 class LessThan(_Less):
@@ -1002,11 +784,8 @@ class LessThan(_Less):
     rel_op = '<='
 
     @classmethod
-    def _eval_fuzzy_relation(cls, lhs, rhs):
-        return is_le(lhs, rhs)
-
-
-Le = LessThan
+    def _eval_relation(cls, lhs, rhs):
+        return lhs <= rhs
 
 
 class StrictGreaterThan(_Greater):
@@ -1016,11 +795,8 @@ class StrictGreaterThan(_Greater):
     rel_op = '>'
 
     @classmethod
-    def _eval_fuzzy_relation(cls, lhs, rhs):
-        return is_gt(lhs, rhs)
-
-
-Gt = StrictGreaterThan
+    def _eval_relation(cls, lhs, rhs):
+        return lhs > rhs
 
 
 class StrictLessThan(_Less):
@@ -1030,11 +806,9 @@ class StrictLessThan(_Less):
     rel_op = '<'
 
     @classmethod
-    def _eval_fuzzy_relation(cls, lhs, rhs):
-        return is_lt(lhs, rhs)
+    def _eval_relation(cls, lhs, rhs):
+        return lhs < rhs
 
-
-Lt = StrictLessThan
 
 # A class-specific (not object-specific) data item used for a minor speedup.
 # It is defined here, rather than directly in the class, because the classes
