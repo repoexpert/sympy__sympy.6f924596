@@ -169,14 +169,6 @@ class FunctionClass(ManagedProperties):
 
         # Canonicalize nargs here; change to set in nargs.
         if is_sequence(nargs):
-            if not nargs:
-                raise ValueError(filldedent('''
-                    Incorrectly specified nargs as %s:
-                    if there are no arguments, it should be
-                    `nargs = 0`;
-                    if there are any number of arguments,
-                    it should be
-                    `nargs = None`''' % str(nargs)))
             nargs = tuple(ordered(set(nargs)))
         elif nargs is not None:
             nargs = (as_int(nargs),)
@@ -288,28 +280,25 @@ class Application(Basic, metaclass=FunctionClass):
 
         obj = super().__new__(cls, *args, **options)
 
-        # make nargs uniform here
-        sentinel = object()
-        objnargs = getattr(obj, "nargs", sentinel)
-        if objnargs is not sentinel:
+        try:
             # things passing through here:
             #  - functions subclassed from Function (e.g. myfunc(1).nargs)
             #  - functions like cos(1).nargs
             #  - AppliedUndef with given nargs like Function('f', nargs=1)(1).nargs
-            # Canonicalize nargs here
-            if is_sequence(objnargs):
-                nargs = tuple(ordered(set(objnargs)))
-            elif objnargs is not None:
-                nargs = (as_int(objnargs),)
-            else:
-                nargs = None
-        else:
+            # Canonicalize nargs here; change to set in nargs.
+            if is_sequence(obj.nargs):
+                obj.nargs = tuple(ordered(set(obj.nargs)))
+            elif obj.nargs is not None:
+                obj.nargs = (as_int(obj.nargs),)
+
+            obj.nargs = FiniteSet(*obj.nargs) if obj.nargs is not None \
+                else Naturals0()
+        except AttributeError:
             # things passing through here:
             #  - WildFunction('f').nargs
             #  - AppliedUndef with no nargs like Function('f')(1).nargs
-            nargs = obj._nargs  # note the underscore here
-        # convert to FiniteSet
-        obj.nargs = FiniteSet(*nargs) if nargs else Naturals0()
+            obj.nargs = FiniteSet(*obj._nargs) if obj._nargs is not None \
+                else Naturals0()
         return obj
 
     @classmethod
@@ -1857,7 +1846,7 @@ class Derivative(Expr):
         ========
 
         >>> from sympy import symbols, Function, exp, sqrt, Symbol
-        >>> x, h = symbols('x h')
+        >>> from sympy.abc import x, h
         >>> f = Function('f')
         >>> f(x).diff(x).as_finite_difference()
         -f(x - 1/2) + f(x + 1/2)
