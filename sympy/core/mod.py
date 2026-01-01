@@ -1,4 +1,3 @@
-from sympy.core.numbers import nan
 from .function import Function
 
 
@@ -41,13 +40,15 @@ class Mod(Function):
 
         def doit(p, q):
             """Try to return p % q if both are numbers or +/-p is known
-            to be less than or equal q.
+            to be less than q.
             """
 
             if q.is_zero:
                 raise ZeroDivisionError("Modulo by zero")
-            if p.is_finite is False or q.is_finite is False or p is nan or q is nan:
-                return nan
+            if (p == q or p == -q or
+                    p.is_Pow and p.exp.is_Integer and p.base == q or
+                    p.is_integer and q == 1):
+                return S.Zero
             if p is S.Zero or p == q or p == -q or (p.is_integer and q == 1):
                 return S.Zero
 
@@ -80,8 +81,7 @@ class Mod(Function):
                         rv += q
                     return rv
 
-            # by difference
-            # -2|q| < p < 2|q|
+            # by differencec
             d = abs(p)
             for _ in range(2):
                 d -= abs(q)
