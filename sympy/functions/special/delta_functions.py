@@ -413,37 +413,11 @@ class Heaviside(Function):
     Heaviside function has the following properties:
 
     1) $\frac{d}{d x} \theta(x) = \delta(x)$
-    2) $\theta(x) = \begin{cases} 0 & \text{for}\: x < 0 \\ \text{undefined} &
-       \text{for}\: x = 0 \\1 & \text{for}\: x > 0 \end{cases}$
-    3) $\frac{d}{d x} \max(x, 0) = \theta(x)$
+    2) ``Heaviside(x) = < ( undefined if x==0 [*]``
+                         ``( 1, if x > 0``
 
-    Heaviside(x) is printed as $\theta(x)$ with the SymPy LaTeX printer.
-
-    Regarding to the value at 0, Mathematica defines $\theta(0)=1$, but Maple
-    uses $\theta(0) = \text{undefined}$. Different application areas may have
-    specific conventions. For example, in control theory, it is common practice
-    to assume $\theta(0) = 0$ to match the Laplace transform of a DiracDelta
-    distribution.
-
-    To specify the value of Heaviside at ``x=0``, a second argument can be
-    given. Omit this 2nd argument or pass ``None`` to recover the default
-    behavior.
-
-    Examples
-    ========
-
-    >>> from sympy import Heaviside, S
-    >>> from sympy.abc import x
-    >>> Heaviside(9)
-    1
-    >>> Heaviside(-9)
-    0
-    >>> Heaviside(0)
-    Heaviside(0)
-    >>> Heaviside(0, S.Half)
-    1/2
-    >>> (Heaviside(x) + 1).replace(Heaviside(x), Heaviside(x, 1))
-    Heaviside(x, 1) + 1
+    .. [*] Regarding to the value at 0, Mathematica defines ``H(0) = 1``,
+           but Maple uses ``H(0) = undefined``.
 
     See Also
     ========
@@ -454,7 +428,6 @@ class Heaviside(Function):
     ==========
 
     .. [1] http://mathworld.wolfram.com/HeavisideStepFunction.html
-    .. [2] http://dlmf.nist.gov/1.16#iv
 
     """
 
@@ -492,16 +465,8 @@ class Heaviside(Function):
         else:
             raise ArgumentIndexError(self, argindex)
 
-    def __new__(cls, arg, H0=None, **options):
-        if isinstance(H0, Heaviside) and len(H0.args) == 1:
-            H0 = None
-
-        if H0 is None:
-            return super(cls, cls).__new__(cls, arg, **options)
-        return super(cls, cls).__new__(cls, arg, H0, **options)
-
     @classmethod
-    def eval(cls, arg, H0=None):
+    def eval(cls, arg):
         """
         Returns a simplified form or a value of Heaviside depending on the
         argument passed by the Heaviside object.
@@ -530,9 +495,6 @@ class Heaviside(Function):
         >>> Heaviside(0)
         Heaviside(0)
 
-        >>> Heaviside(0, 1)
-        1
-
         >>> Heaviside(-5)
         0
 
@@ -555,20 +517,17 @@ class Heaviside(Function):
         HO : boolean flag for HeaviSide Object is set to True
 
         """
-        H0 = sympify(H0)
         arg = sympify(arg)
-        if arg.is_extended_negative:
-            return S.Zero
-        elif arg.is_extended_positive:
-            return S.One
-        elif arg.is_zero:
-            return H0
-        elif arg is S.NaN:
+        if arg is S.NaN:
             return S.NaN
         elif fuzzy_not(im(arg).is_zero):
             raise ValueError("Function defined only for Real Values. Complex part: %s  found in %s ." % (repr(im(arg)), repr(arg)) )
+        elif arg.is_negative:
+            return S.Zero
+        elif arg.is_positive:
+            return S.One
 
-    def _eval_rewrite_as_Piecewise(self, arg, H0=None, **kwargs):
+    def _eval_rewrite_as_Piecewise(self, arg):
         """
         Represents Heaviside in a Piecewise form.
 
@@ -588,24 +547,11 @@ class Heaviside(Function):
         Piecewise((0, x**2 - 1 < 0), (Heaviside(0), Eq(x**2 - 1, 0)), (1, x**2 - 1 > 0))
 
         """
-        if H0 is None:
-            return Piecewise((0, arg < 0), (Heaviside(0), Eq(arg, 0)), (1, arg > 0))
-        if H0 == 0:
-            return Piecewise((0, arg <= 0), (1, arg > 0))
-        if H0 == 1:
-            return Piecewise((0, arg < 0), (1, arg >= 0))
-        return Piecewise((0, arg < 0), (H0, Eq(arg, 0)), (1, arg > 0))
+        return Piecewise((0, arg < 0), (Heaviside(0), Eq(arg, 0)), (1, arg > 0))
 
-    def _eval_rewrite_as_sign(self, arg, H0=None, **kwargs):
+    def _eval_rewrite_as_sign(self, arg):
         """
         Represents the Heaviside function in the form of sign function.
-
-        Explanation
-        ===========
-
-        The value of the second argument of Heaviside must specify Heaviside(0)
-        = 1/2 for rewritting as sign to be strictly equivalent. For easier
-        usage, we also allow this rewriting when Heaviside(0) is undefined.
 
         Examples
         ========
@@ -613,16 +559,13 @@ class Heaviside(Function):
         >>> from sympy import Heaviside, Symbol, sign, S
         >>> x = Symbol('x', real=True)
 
-        >>> Heaviside(x, H0=S.Half).rewrite(sign)
+        >>> Heaviside(x).rewrite(sign)
         sign(x)/2 + 1/2
 
-        >>> Heaviside(x, 0).rewrite(sign)
-        Piecewise((sign(x)/2 + 1/2, Ne(x, 0)), (0, True))
-
-        >>> Heaviside(x - 2, H0=S.Half).rewrite(sign)
+        >>> Heaviside(x - 2).rewrite(sign)
         sign(x - 2)/2 + 1/2
 
-        >>> Heaviside(x**2 - 2*x + 1, H0=S.Half).rewrite(sign)
+        >>> Heaviside(x**2 - 2*x + 1).rewrite(sign)
         sign(x**2 - 2*x + 1)/2 + 1/2
 
         >>> y = Symbol('y')
@@ -639,14 +582,8 @@ class Heaviside(Function):
         sign
 
         """
-        if arg.is_extended_real:
-            pw1 = Piecewise(
-                ((sign(arg) + 1)/2, Ne(arg, 0)),
-                (Heaviside(0, H0=H0), True))
-            pw2 = Piecewise(
-                ((sign(arg) + 1)/2, Eq(Heaviside(0, H0=H0), S(1)/2)),
-                (pw1, True))
-            return pw2
+        if arg.is_real:
+            return (sign(arg)+1)/2
 
     def _eval_rewrite_as_SingularityFunction(self, args, **kwargs):
         """
