@@ -50,7 +50,6 @@ class CodePrinter(StrPrinter):
         'reserved_word_suffix': '_',
         'human': True,
         'inline': False,
-        'allow_unknown_functions': False,
     }  # type: Dict[str, Any]
 
     # Functions which are "simple" to rewrite to other functions that
