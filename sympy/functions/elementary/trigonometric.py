@@ -3,7 +3,7 @@ from typing import Tuple
 from sympy.core.add import Add
 from sympy.core.basic import sympify, cacheit
 from sympy.core.expr import Expr
-from sympy.core.function import Function, ArgumentIndexError, PoleError, expand_mul
+from sympy.core.function import Function, ArgumentIndexError, PoleError
 from sympy.core.logic import fuzzy_not, fuzzy_or, FuzzyBool
 from sympy.core.numbers import igcdex, Rational, pi
 from sympy.core.relational import Ne
@@ -67,7 +67,7 @@ class TrigonometricFunction(Function):
         return (re, im)
 
     def _period(self, general_period, symbol=None):
-        f = expand_mul(self.args[0])
+        f = self.args[0]
         if symbol is None:
             symbol = tuple(f.free_symbols)[0]
 
@@ -1674,7 +1674,7 @@ class ReciprocalTrigonometricFunction(TrigonometricFunction):
             return 1/t
 
     def _period(self, symbol):
-        f = expand_mul(self.args[0])
+        f = self.args[0]
         return self._reciprocal_of(f).period(symbol)
 
     def fdiff(self, argindex=1):

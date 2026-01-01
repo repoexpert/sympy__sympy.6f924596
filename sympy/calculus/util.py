@@ -3,7 +3,6 @@ from sympy.core import Add, Mul, Pow
 from sympy.core.basic import Basic
 from sympy.core.compatibility import iterable
 from sympy.core.expr import AtomicExpr, Expr
-from sympy.core.function import expand_mul
 from sympy.core.numbers import _sympifyit, oo
 from sympy.core.relational import is_le, is_lt, is_ge, is_gt
 from sympy.core.sympify import _sympify
@@ -395,7 +394,7 @@ def periodicity(f, symbol, check=False):
     """
     from sympy.core.mod import Mod
     from sympy.core.relational import Relational
-    from sympy.functions.elementary.exponential import exp
+    from sympy.functions.elementary.exponential import exp, expand_mul
     from sympy.functions.elementary.complexes import Abs
     from sympy.functions.elementary.trigonometric import (
         TrigonometricFunction, sin, cos, csc, sec)
@@ -463,7 +462,6 @@ def periodicity(f, symbol, check=False):
             # checked below
 
     if isinstance(f, exp):
-        f = f.func(expand_mul(f.args[0]))
         if im(f) != 0:
             period_real = periodicity(re(f), symbol)
             period_imag = periodicity(im(f), symbol)
