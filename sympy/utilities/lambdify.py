@@ -6,9 +6,7 @@ lambda functions which can be used to calculate numerical values very fast.
 from typing import Any, Dict, Iterable
 
 import builtins
-import inspect
 import keyword
-import textwrap
 import linecache
 
 from sympy.utilities.exceptions import SymPyDeprecationWarning
@@ -16,6 +14,7 @@ from sympy.core.compatibility import (is_sequence, iterable,
     NotIterable)
 from sympy.utilities.misc import filldedent
 from sympy.utilities.decorator import doctest_depends_on
+import inspect
 
 __doctest_requires__ = {('lambdify',): ['numpy', 'tensorflow']}
 
@@ -812,25 +811,8 @@ def lambdify(args: Iterable, expr, modules=None, printer=None, use_imps=True,
                     deprecated_since_version="1.6.3"
                 ).warn()
 
-    # Get the names of the args, for creating a docstring
     if not iterable(args):
         args = (args,)
-    names = []
-
-    # Grab the callers frame, for getting the names by inspection (if needed)
-    callers_local_vars = inspect.currentframe().f_back.f_locals.items() # type: ignore
-    for n, var in enumerate(args):
-        if hasattr(var, 'name'):
-            names.append(var.name)
-        else:
-            # It's an iterable. Try to get name by inspection of calling frame.
-            name_list = [var_name for var_name, var_val in callers_local_vars
-                    if var_val is var]
-            if len(name_list) == 1:
-                names.append(name_list[0])
-            else:
-                # Cannot infer name with certainty. arg_# will have to do.
-                names.append('arg_' + str(n))
 
     # Create the function definition code and execute it
     funcname = '_lambdifygenerated'
@@ -870,22 +852,6 @@ def lambdify(args: Iterable, expr, modules=None, printer=None, use_imps=True,
 
     func = funclocals[funcname]
 
-    # Apply the docstring
-    sig = "func({})".format(", ".join(str(i) for i in names))
-    sig = textwrap.fill(sig, subsequent_indent=' '*8)
-    expr_str = str(expr)
-    if len(expr_str) > 78:
-        expr_str = textwrap.wrap(expr_str, 75)[0] + '...'
-    func.__doc__ = (
-        "Created with lambdify. Signature:\n\n"
-        "{sig}\n\n"
-        "Expression:\n\n"
-        "{expr}\n\n"
-        "Source code:\n\n"
-        "{src}\n\n"
-        "Imported modules:\n\n"
-        "{imp_mods}"
-        ).format(sig=sig, expr=expr_str, src=funcstr, imp_mods='\n'.join(imp_mod_lines))
     return func
 
 def _module_present(modname, modlist):
