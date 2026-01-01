@@ -42,7 +42,7 @@ from sympy.functions import (acos, acot, asin, atan, cos, cot, exp, log,
 from sympy.functions import sinh, cosh, tanh, coth
 from sympy.integrals import Integral, integrate
 
-from sympy.polys import gcd, cancel, PolynomialError, Poly, reduced, RootSum, DomainError
+from sympy.polys import gcd, cancel, PolynomialError, Poly, reduced, RootSum
 
 from sympy.utilities.iterables import numbered_symbols
 
@@ -866,11 +866,7 @@ def as_poly_1t(p, t, z):
     one_t_part = pa.slice(0, d + 1)
     r = pd.degree() - pa.degree()
     t_part = pa - one_t_part
-    try:
-        t_part = t_part.to_field().exquo(pd)
-    except DomainError as e:
-        # issue 4950
-        raise NotImplementedError(e)
+    t_part = t_part.to_field().exquo(pd)
     # Compute the negative degree parts.
     one_t_part = Poly.from_list(reversed(one_t_part.rep.rep), *one_t_part.gens,
         domain=one_t_part.domain)
@@ -1551,7 +1547,7 @@ def integrate_hyperexponential(a, d, DE, z=None, conds='piecewise'):
         i = cancel(a.as_expr()/d.as_expr() - (g1[1]*derivation(g1[0], DE) -
             g1[0]*derivation(g1[1], DE)).as_expr()/(g1[1]**2).as_expr() -
             residue_reduce_derivation(g2, DE, z))
-        i = NonElementaryIntegral(cancel(i.subs(s)), DE.x)
+        i = NonElementaryIntegral(cancel(i).subs(s), DE.x)
         return ((g1[0].as_expr()/g1[1].as_expr()).subs(s) +
             residue_reduce_to_basic(g2, DE, z), i, b)
 
