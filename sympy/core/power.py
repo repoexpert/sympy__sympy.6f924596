@@ -498,7 +498,10 @@ class Pow(Expr):
 
     def _eval_is_even(self):
         if self.exp.is_integer and self.exp.is_positive:
-            return self.base.is_even
+            if self.base.is_even:
+                return True
+            if self.base.is_integer:
+                return False
 
     def _eval_is_negative(self):
         ext_neg = Pow._eval_is_extended_negative(self)
@@ -712,13 +715,8 @@ class Pow(Expr):
             return (1/self).is_imaginary
 
     def _eval_is_odd(self):
-        if self.exp.is_integer:
-            if self.exp.is_positive:
-                return self.base.is_odd
-            elif self.exp.is_nonnegative and self.base.is_odd:
-                return True
-            elif self.base is S.NegativeOne:
-                return True
+        if not (self.base.is_integer and self.exp.is_nonnegative): return
+        return self.base.is_odd
 
     def _eval_is_finite(self):
         if self.exp.is_negative:
