@@ -585,7 +585,7 @@ class Abs(Function):
                 return S.Infinity
         if arg.is_zero:
             return S.Zero
-        if arg.is_extended_nonnegative:
+        if arg.is_positive:
             return arg
         if arg.is_extended_nonpositive:
             return -arg
