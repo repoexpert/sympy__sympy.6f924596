@@ -3739,7 +3739,7 @@ class Expr(Basic, EvalfMixin):
         x = self
 
         if not x.is_number:
-            raise TypeError("can't round symbolic expression")
+            raise TypeError('%s is not a number' % x)
         if not x.is_Atom:
             if not pure_complex(x.n(2), or_real=True):
                 raise TypeError(
