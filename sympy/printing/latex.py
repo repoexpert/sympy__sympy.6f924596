@@ -1252,18 +1252,14 @@ class LatexPrinter(Printer):
             return tex
 
     def _print_RisingFactorial(self, expr, exp=None):
-        n, k = expr.args
-        base = r"%s" % self.parenthesize(n, PRECEDENCE['Func'])
-
-        tex = r"{%s}^{\left(%s\right)}" % (base, self._print(k))
+        tex = r"{\left(%s\right)}^{\left(%s\right)}" % \
+            (self._print(expr.args[0]), self._print(expr.args[1]))
 
         return self._do_exponent(tex, exp)
 
     def _print_FallingFactorial(self, expr, exp=None):
-        n, k = expr.args
-        sub = r"%s" % self.parenthesize(k, PRECEDENCE['Func'])
-
-        tex = r"{\left(%s\right)}_{%s}" % (self._print(n), sub)
+        tex = r"{\left(%s\right)}_{\left(%s\right)}" % \
+            (self._print(expr.args[0]), self._print(expr.args[1]))
 
         return self._do_exponent(tex, exp)
 
