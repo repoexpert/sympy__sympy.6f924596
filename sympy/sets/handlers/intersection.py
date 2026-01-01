@@ -469,7 +469,11 @@ def _intlike_interval(a, b):
 
 @dispatch(Integers, Interval)  # type: ignore # noqa:F811
 def intersection_sets(a, b): # noqa:F811
-    return _intlike_interval(a, b)
+    from sympy.functions.elementary.integers import floor, ceiling
+    if b._inf == S.NegativeInfinity and b._sup == S.Infinity:
+        return a
+    s = Range(ceiling(b.left), floor(b.right) + 1)
+    return intersection_sets(s, b)  # take out endpoints if open interval
 
 @dispatch(Naturals, Interval)  # type: ignore # noqa:F811
 def intersection_sets(a, b): # noqa:F811

@@ -1,7 +1,7 @@
 from sympy import (sympify, S, pi, sqrt, exp, Lambda, Indexed, besselk, gamma, Interval,
                    Range, factorial, Mul, Integer,
-                   Add, rf, Eq, Piecewise, ones, Symbol, Pow, Rational, Sum,
-                   Intersection, Matrix, symbols, Product, IndexedBase)
+                   Add, rf, Eq, Piecewise, ones, Pow, Rational, Sum,
+                   Matrix, symbols, Product, IndexedBase)
 from sympy.matrices import ImmutableMatrix, MatrixSymbol
 from sympy.matrices.expressions.determinant import det
 from sympy.stats.joint_rv import JointDistribution, JointPSpace, MarginalDistribution
@@ -561,7 +561,7 @@ def MultivariateEwens(syms, n, theta):
     Parameters
     ==========
 
-    n: Positive integer
+    n: postive integer of class Integer,
         Size of the sample or the integer whose partitions are considered
     theta: Positive real number
         Denotes Mutation rate
@@ -759,23 +759,21 @@ class MultinomialDistribution(JointDistribution):
 
     @staticmethod
     def check(n, p):
-        _value_check(n > 0,
+        _value_check(((n > 0) != False) and isinstance(n, Integer),
                         "number of trials must be a positive integer")
         for p_k in p:
-            _value_check((p_k >= 0, p_k <= 1),
-                        "probability must be in range [0, 1]")
-        _value_check(Eq(sum(p), 1),
-                        "probabilities must sum to 1")
+            _value_check((p_k >= 0) != False,
+                        "probability must be at least a positive symbol.")
 
     @property
     def set(self):
-        return Intersection(S.Naturals0, Interval(0, self.n))**len(self.p)
+        return Range(0, self.n)**len(self.p)
 
     def pdf(self, *x):
         n, p = self.n, self.p
-        term_1 = factorial(n)/Mul.fromiter(factorial(x_k) for x_k in x)
-        term_2 = Mul.fromiter(p_k**x_k for p_k, x_k in zip(p, x))
-        return Piecewise((term_1 * term_2, Eq(sum(x), n)), (0, True))
+        term_1 = factorial(n)/Mul.fromiter([factorial(x_k) for x_k in x])
+        term_2 = Mul.fromiter([p_k**x_k for p_k, x_k in zip(p, x)])
+        return term_1*term_2
 
 def Multinomial(syms, n, *p):
     """
@@ -786,7 +784,7 @@ def Multinomial(syms, n, *p):
     Parameters
     ==========
 
-    n: Positive integer
+    n: postive integer of class Integer,
         Represents number of trials
     p: List of event probabilites
         Must be in the range of [0, 1]
@@ -801,14 +799,15 @@ def Multinomial(syms, n, *p):
 
     >>> from sympy.stats import density,  Multinomial, marginal_distribution
     >>> from sympy import symbols
+    >>> from sympy import Symbol
     >>> x1, x2, x3 = symbols('x1, x2, x3', nonnegative=True, integer=True)
     >>> p1, p2, p3 = symbols('p1, p2, p3', positive=True)
     >>> M = Multinomial('M', 3, p1, p2, p3)
     >>> density(M)(x1, x2, x3)
-    Piecewise((6*p1**x1*p2**x2*p3**x3/(factorial(x1)*factorial(x2)*factorial(x3)),
-    Eq(x1 + x2 + x3, 3)), (0, True))
+    6*p1**x1*p2**x2*p3**x3/(factorial(x1)*factorial(x2)*factorial(x3))
     >>> marginal_distribution(M, M[0])(x1).subs(x1, 1)
-    3*p1*p2**2 + 6*p1*p2*p3 + 3*p1*p3**2
+    3*p1*p2**2*p3**2/2 + 3*p1*p2**2*p3 + 3*p1*p2**2 + 3*p1*p2*p3**2 +
+    6*p1*p2*p3 + 6*p1*p2 + 3*p1*p3**2 + 6*p1*p3 + 6*p1
 
     References
     ==========
@@ -832,23 +831,21 @@ class NegativeMultinomialDistribution(JointDistribution):
 
     @staticmethod
     def check(k0, p):
-        _value_check(k0 > 0,
+        _value_check(((k0 > 0) != False) and isinstance(k0, Integer),
                         "number of failures must be a positive integer")
         for p_k in p:
-            _value_check((p_k >= 0, p_k <= 1),
-                        "probability must be in range [0, 1].")
-        _value_check(sum(p) <= 1,
-                        "success probabilities must not be greater than 1.")
+            _value_check((p_k >= 0) != False,
+                        "probability must be at least a positive symbol.")
 
     @property
     def set(self):
-        return Range(0, S.Infinity)**len(self.p)
+        return S.Naturals0**len(self.p)
 
     def pdf(self, *k):
         k0, p = self.k0, self.p
         term_1 = (gamma(k0 + sum(k))*(1 - sum(p))**k0)/gamma(k0)
-        term_2 = Mul.fromiter(pi**ki/factorial(ki) for pi, ki in zip(p, k))
-        return term_1 * term_2
+        term_2 = Mul.fromiter([pi**ki/factorial(ki) for pi, ki in zip(p, k)])
+        return term_1*term_2
 
 def NegativeMultinomial(syms, k0, *p):
     """
@@ -859,7 +856,7 @@ def NegativeMultinomial(syms, k0, *p):
     Parameters
     ==========
 
-    k0: positive integer
+    k0: postive integer of class Integer,
         Represents number of failures before the experiment is stopped
     p: List of event probabilites
         Must be in the range of [0, 1]
