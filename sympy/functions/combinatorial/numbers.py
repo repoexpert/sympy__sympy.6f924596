@@ -25,7 +25,7 @@ from sympy.ntheory import isprime
 from sympy.ntheory.primetest import is_square
 from sympy.utilities.memoization import recurrence_memo
 
-from mpmath import bernfrac, workprec
+from mpmath import bernfrac
 from mpmath.libmp import ifib as _ifib
 
 
@@ -1049,8 +1049,10 @@ class euler(Function):
             from mpmath import mp
             from sympy import Expr
             m = m._to_mpmath(prec)
-            with workprec(prec):
-                res = mp.eulernum(m)
+            oprec = mp.prec
+            mp.prec = prec
+            res = mp.eulernum(m)
+            mp.prec = oprec
             return Expr._from_mpmath(res, prec)
         if x and x.is_number and m.is_Integer and m.is_nonnegative:
             from mpmath import mp

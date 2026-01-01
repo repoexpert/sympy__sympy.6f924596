@@ -686,8 +686,15 @@ class meijerg(TupleParametersBase):
         except ValueError:
             return
 
-        with mpmath.workprec(prec):
+        # Set mpmath precision and apply. Make sure precision is restored
+        # afterwards
+        orig = mpmath.mp.prec
+        try:
+            mpmath.mp.prec = prec
             v = mpmath.meijerg(ap, bq, z, r)
+            #print ap, bq, z, r, v
+        finally:
+            mpmath.mp.prec = orig
 
         return Expr._from_mpmath(v, prec)
 

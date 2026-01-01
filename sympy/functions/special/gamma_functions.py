@@ -348,13 +348,15 @@ class lowergamma(Function):
             return S.Zero
 
     def _eval_evalf(self, prec):
-        from mpmath import mp, workprec
+        from mpmath import mp
         from sympy import Expr
         if all(x.is_number for x in self.args):
             a = self.args[0]._to_mpmath(prec)
             z = self.args[1]._to_mpmath(prec)
-            with workprec(prec):
-                res = mp.gammainc(a, 0, z)
+            oprec = mp.prec
+            mp.prec = prec
+            res = mp.gammainc(a, 0, z)
+            mp.prec = oprec
             return Expr._from_mpmath(res, prec)
         else:
             return self
@@ -484,13 +486,15 @@ class uppergamma(Function):
             raise ArgumentIndexError(self, argindex)
 
     def _eval_evalf(self, prec):
-        from mpmath import mp, workprec
+        from mpmath import mp
         from sympy import Expr
         if all(x.is_number for x in self.args):
             a = self.args[0]._to_mpmath(prec)
             z = self.args[1]._to_mpmath(prec)
-            with workprec(prec):
-                res = mp.gammainc(a, z, mp.inf)
+            oprec = mp.prec
+            mp.prec = prec
+            res = mp.gammainc(a, z, mp.inf)
+            mp.prec = oprec
             return Expr._from_mpmath(res, prec)
         return self
 

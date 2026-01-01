@@ -24,7 +24,7 @@ from sympy.polys.rootisolation import (
     dup_isolate_real_roots_sqf)
 from sympy.utilities import lambdify, public, sift, numbered_symbols
 
-from mpmath import mpf, mpc, findroot, workprec
+from mpmath import mp, mpf, mpc, findroot
 from mpmath.libmp.libmpf import dps_to_prec, prec_to_dps
 from sympy.multipledispatch import dispatch
 from itertools import chain
@@ -807,7 +807,8 @@ class ComplexRootOf(RootOf):
         root bounds, the bounds will be made smaller and updated.
         """
         prec = dps_to_prec(n)
-        with workprec(prec):
+        _prec, mp.prec = mp.prec, prec
+        try:
             g = self.poly.gen
             if not g.is_Symbol:
                 d = Dummy('x')
@@ -877,6 +878,8 @@ class ComplexRootOf(RootOf):
                 except (UnboundLocalError, ValueError):
                     pass
                 interval = interval.refine()
+        finally:
+            mp.prec = _prec
 
         # update the interval so we at least (for this precision or
         # less) don't have much work to do to recompute the root

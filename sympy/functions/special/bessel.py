@@ -1527,11 +1527,13 @@ class airyaiprime(AiryBase):
             raise ArgumentIndexError(self, argindex)
 
     def _eval_evalf(self, prec):
-        from mpmath import mp, workprec
+        from sympy.mpmath import mp
         from sympy import Expr
         z = self.args[0]._to_mpmath(prec)
-        with workprec(prec):
-            res = mp.airyai(z, derivative=1)
+        oprec = mp.prec
+        mp.prec = prec
+        res = mp.airyai(z, derivative=1)
+        mp.prec = oprec
         return Expr._from_mpmath(res, prec)
 
     def _eval_rewrite_as_besselj(self, z, **kwargs):
@@ -1693,11 +1695,13 @@ class airybiprime(AiryBase):
             raise ArgumentIndexError(self, argindex)
 
     def _eval_evalf(self, prec):
-        from mpmath import mp, workprec
+        from sympy.mpmath import mp
         from sympy import Expr
         z = self.args[0]._to_mpmath(prec)
-        with workprec(prec):
-            res = mp.airybi(z, derivative=1)
+        oprec = mp.prec
+        mp.prec = prec
+        res = mp.airybi(z, derivative=1)
+        mp.prec = oprec
         return Expr._from_mpmath(res, prec)
 
     def _eval_rewrite_as_besselj(self, z, **kwargs):
