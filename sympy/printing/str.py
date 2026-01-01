@@ -327,7 +327,7 @@ class StrPrinter(Printer):
         )
 
     def _print_ElementwiseApplyFunction(self, expr):
-        return "{}.({})".format(
+        return "{0}({1}...)".format(
             expr.function,
             self._print(expr.expr),
         )
