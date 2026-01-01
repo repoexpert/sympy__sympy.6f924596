@@ -2999,8 +2999,7 @@ class Expr(Basic, EvalfMixin):
                 s1 = s1.removeO()
             else:
                 o = Order(x**n, x)
-                s1done = s1.doit()
-                if (s1done + o).removeO() == s1done:
+                if (s1 + o).removeO() == s1:
                     o = S.Zero
 
             try:

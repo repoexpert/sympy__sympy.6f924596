@@ -323,6 +323,7 @@ class Application(Basic, metaclass=FunctionClass):
         The eval() method is called when the class cls is about to be
         instantiated and it should return either some simplified instance
         (possible of some other class), or if the class cls should be
+
         unmodified, return None.
 
         Examples of eval() for the function "sign"
@@ -1725,7 +1726,7 @@ class Derivative(Expr):
 
         # If both are Derivatives with the same expr, check if old is
         # equivalent to self or if old is a subderivative of self.
-        if old.is_Derivative and old.expr == self.expr:
+        if old.is_Derivative and old.expr == self.args[0]:
             if self.canonical == old.canonical:
                 return new
 
@@ -1802,27 +1803,21 @@ class Derivative(Expr):
         return _derivative_dispatch(*newargs)
 
     def _eval_lseries(self, x, logx, cdir=0):
-        dx = self.variables
-        for term in self.expr.lseries(x, logx=logx, cdir=cdir):
+        dx = self.args[1:]
+        for term in self.args[0].lseries(x, logx=logx, cdir=cdir):
             yield self.func(term, *dx)
 
     def _eval_nseries(self, x, n, logx, cdir=0):
-        arg = self.expr.nseries(x, n=n, logx=logx)
+        arg = self.args[0].nseries(x, n=n, logx=logx)
         o = arg.getO()
-        dx = self.variables
+        dx = self.args[1:]
         rv = [self.func(a, *dx) for a in Add.make_args(arg.removeO())]
         if o:
             rv.append(o/x)
         return Add(*rv)
 
     def _eval_as_leading_term(self, x, cdir=0):
-        series_gen = self.expr.lseries(x)
-        d = S.Zero
-        for leading_term in series_gen:
-            d = diff(leading_term, *self.variables)
-            if d != 0:
-                break
-        return d
+        return self.args[0].as_leading_term(x)
 
     def _sage_(self):
         import sage.all as sage
