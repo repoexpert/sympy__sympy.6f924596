@@ -536,16 +536,9 @@ class KanesMethod:
         fr = self._form_fr(loads)
         frstar = self._form_frstar(bodies)
         if self._uaux:
-            if not self._udep:
-                km = KanesMethod(self._inertial, self.q, self._uaux,
+            km = KanesMethod(self._inertial, self._q, self._uaux,
                              u_auxiliary=self._uaux)
-            else:
-                km = KanesMethod(self._inertial, self.q, self._uaux,
-                        u_auxiliary=self._uaux, u_dependent=self._udep,
-                        velocity_constraints=(self._k_nh * self.u +
-                        self._f_nh))
             km._qdot_u_map = self._qdot_u_map
-            self._km = km
             fraux = km._form_fr(loads)
             frstaraux = km._form_frstar(bodies)
             self._aux_eq = fraux + frstaraux
