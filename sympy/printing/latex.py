@@ -144,7 +144,6 @@ class LatexPrinter(Printer):
         "fold_short_frac": None,
         "inv_trig_style": "abbreviated",
         "itex": False,
-        "ln_notation": False,
         "long_frac_ratio": None,
         "mat_delim": "[",
         "mat_str": None,
@@ -999,17 +998,6 @@ class LatexPrinter(Printer):
 
     def _print_ceiling(self, expr, exp=None):
         tex = r"\left\lceil{%s}\right\rceil" % self._print(expr.args[0])
-
-        if exp is not None:
-            return r"%s^{%s}" % (tex, exp)
-        else:
-            return tex
-
-    def _print_log(self, expr, exp=None):
-        if not self._settings["ln_notation"]:
-            tex = r"\log{\left(%s \right)}" % self._print(expr.args[0])
-        else:
-            tex = r"\ln{\left(%s \right)}" % self._print(expr.args[0])
 
         if exp is not None:
             return r"%s^{%s}" % (tex, exp)
@@ -2809,7 +2797,7 @@ def latex(expr, **settings):
     Examples
     ========
 
-    >>> from sympy import latex, pi, sin, asin, Integral, Matrix, Rational, log
+    >>> from sympy import latex, pi, sin, asin, Integral, Matrix, Rational
     >>> from sympy.abc import x, y, mu, r, tau
 
     Basic usage:
@@ -2884,13 +2872,6 @@ def latex(expr, **settings):
 
     >>> print(latex(x**2, symbol_names={x: 'x_i'}))
     x_i^{2}
-
-    Logarithms:
-
-    >>> print(latex(log(10)))
-    \log{\left(10 \right)}
-    >>> print(latex(log(10), ln_notation=True))
-    \ln{\left(10 \right)}
 
     ``latex()`` also supports the builtin container types :class:`list`,
     :class:`tuple`, and :class:`dict`:
