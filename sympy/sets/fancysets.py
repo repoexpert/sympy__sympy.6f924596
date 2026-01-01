@@ -7,9 +7,9 @@ from sympy.core.function import Lambda
 from sympy.core.logic import fuzzy_not, fuzzy_or, fuzzy_and
 from sympy.core.numbers import oo, Integer
 from sympy.core.relational import Eq
-from sympy.core.singleton import Singleton, S
+from sympy.core.singleton import Singleton, S, sympify
 from sympy.core.symbol import Dummy, symbols, Symbol
-from sympy.core.sympify import _sympify, sympify, converter
+from sympy.core.sympify import _sympify, converter
 from sympy.logic.boolalg import And
 from sympy.sets.sets import (Set, Interval, Union, FiniteSet,
     ProductSet)
@@ -267,15 +267,7 @@ class Reals(Interval, metaclass=Singleton):
 
 class ImageSet(Set):
     """
-    Image of a set under a mathematical function. The transformation
-    must be given as a Lambda function which has as many arguments
-    as the elements of the set upon which it operates, e.g. 1 argument
-    when acting on the set of integers or 2 arguments when acting on
-    a complex region.
-
-    This function is not normally called directly, but is called
-    from `imageset`.
-
+    Image of a set under a mathematical function
 
     Examples
     ========
@@ -316,11 +308,6 @@ class ImageSet(Set):
     >>> dom = Interval(-1, 1)
     >>> dom.intersect(solutions)
     FiniteSet(0)
-
-    See Also
-    ========
-
-    sympy.sets.sets.imageset
     """
     def __new__(cls, flambda, *sets):
         if not isinstance(flambda, Lambda):
@@ -602,10 +589,8 @@ class Range(Set):
                 else:
                     ok.append(w)
         except ValueError:
-            raise ValueError(filldedent('''
-    Finite arguments to Range must be integers; `imageset` can define
-    other cases, e.g. use `imageset(i, i/10, Range(3))` to give
-    [0, 1/10, 1/5].'''))
+            raise ValueError("Inputs to Range must be Integer Valued\n" +
+                    "Use ImageSets of Ranges for other cases")
         start, stop, step = ok
 
         null = False
@@ -1245,40 +1230,29 @@ class ComplexRegion(Set):
 
     def _contains(self, other):
         from sympy.functions import arg, Abs
-        from sympy.core.containers import Tuple
-        other = sympify(other)
-        isTuple = isinstance(other, Tuple)
-        if isTuple and len(other) != 2:
-            raise ValueError('expecting Tuple of length 2')
-
-        # If the other is not an Expression, and neither a Tuple
-        if not isinstance(other, Expr) and not isinstance(other, Tuple):
-            return S.false
         # self in rectangular form
         if not self.polar:
-            re, im = other if isTuple else other.as_real_imag()
-            return fuzzy_or(fuzzy_and([
-                pset.args[0]._contains(re),
-                pset.args[1]._contains(im)])
-                for pset in self.psets)
+            re, im = other.as_real_imag()
+            for element in self.psets:
+                if And(element.args[0]._contains(re),
+                        element.args[1]._contains(im)):
+                    return True
+            return False
 
         # self in polar form
         elif self.polar:
-            if other.is_zero:
-                # ignore undefined complex argument
-                return fuzzy_or(pset.args[0]._contains(S.Zero)
-                    for pset in self.psets)
-            if isTuple:
-                r, theta = other
+            if sympify(other).is_zero:
+                r, theta = S.Zero, S.Zero
             else:
                 r, theta = Abs(other), arg(other)
+            # angles in psets are normalized to [0, 2pi)
             if theta.is_real and theta.is_number:
-                # angles in psets are normalized to [0, 2pi)
                 theta %= 2*S.Pi
-                return fuzzy_or(fuzzy_and([
-                    pset.args[0]._contains(r),
-                    pset.args[1]._contains(theta)])
-                    for pset in self.psets)
+            for pset in self.psets:
+                if And(pset.args[0]._contains(r),
+                        pset.args[1]._contains(theta)):
+                    return True
+            return False
 
 
 class CartesianComplexRegion(ComplexRegion):

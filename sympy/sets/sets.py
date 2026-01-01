@@ -24,7 +24,7 @@ from sympy.sets.contains import Contains
 from sympy.utilities import subsets
 from sympy.utilities.exceptions import SymPyDeprecationWarning
 from sympy.utilities.iterables import iproduct, sift, roundrobin
-from sympy.utilities.misc import func_name, filldedent
+from sympy.utilities.misc import func_name
 from mpmath import mpi, mpf
 
 
@@ -2177,7 +2177,7 @@ class DisjointUnion(Set):
 
 def imageset(*args):
     r"""
-    Return an image of the set under transformation ``f``.
+    Image of set under transformation ``f``.
 
     Explanation
     ===========
@@ -2201,7 +2201,7 @@ def imageset(*args):
     Interval(0, 4)
 
     >>> imageset(Lambda(x, sin(x)), Interval(-2, 1))
-    ImageSet(Lambda(x, sin(x)), Interval(-2, 1))
+    ImageSet(Lambda(x, sin(x)), [-2, 1])
 
     >>> imageset(sin, Interval(-2, 1))
     ImageSet(Lambda(x, sin(x)), Interval(-2, 1))
@@ -2248,22 +2248,22 @@ def imageset(*args):
                     has not been analyzed at this point to
                     know its dimensions. TODO
                     '''))
-            N = nargs.args[0]
-            if N == 1:
-                s = 'x'
+                N = nargs.args[0]
+                if N == 1:
+                    s = 'x'
+                else:
+                    s = [Symbol('x%i' % i) for i in range(1, N + 1)]
             else:
-                s = [Symbol('x%i' % i) for i in range(1, N + 1)]
+                s = inspect.signature(f).parameters
+    
+            dexpr = _sympify(f(*[Dummy() for i in s]))
+            var = tuple(uniquely_named_symbol(
+                Symbol(i), dexpr) for i in s)
+            f = Lambda(var, f(*var))
         else:
-            s = inspect.signature(f).parameters
-
-        dexpr = _sympify(f(*[Dummy() for i in s]))
-        var = tuple(uniquely_named_symbol(
-            Symbol(i), dexpr) for i in s)
-        f = Lambda(var, f(*var))
-    else:
-        raise TypeError(filldedent('''
-            expecting lambda, Lambda, or FunctionClass,
-            not \'%s\'.''' % func_name(f)))
+            raise TypeError(filldedent('''
+                expecting lambda, Lambda, or FunctionClass,
+                not \'%s\'.''' % func_name(f)))
 
     if any(not isinstance(s, Set) for s in set_list):
         name = [func_name(s) for s in set_list]
