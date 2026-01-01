@@ -1345,15 +1345,14 @@ def dup_factor_list(f, K0):
                 factors[i] = (dup_convert(f, K, K0), k)
 
             coeff = K0.convert(coeff, K)
-            coeff = K0.quo(coeff, denom)
 
-            if K0_inexact:
+            if K0_inexact is None:
+                coeff = coeff/denom
+            else:
                 for i, (f, k) in enumerate(factors):
-                    max_norm = dup_max_norm(f, K0)
-                    f = dup_quo_ground(f, max_norm, K0)
+                    f = dup_quo_ground(f, denom, K0)
                     f = dup_convert(f, K0, K0_inexact)
                     factors[i] = (f, k)
-                    coeff = K0.mul(coeff, K0.pow(max_norm, k))
 
                 coeff = K0_inexact.convert(coeff, K0)
                 K0 = K0_inexact
@@ -1429,15 +1428,14 @@ def dmp_factor_list(f, u, K0):
                 factors[i] = (dmp_convert(f, u, K, K0), k)
 
             coeff = K0.convert(coeff, K)
-            coeff = K0.quo(coeff, denom)
 
-            if K0_inexact:
+            if K0_inexact is None:
+                coeff = coeff/denom
+            else:
                 for i, (f, k) in enumerate(factors):
-                    max_norm = dmp_max_norm(f, u, K0)
-                    f = dmp_quo_ground(f, max_norm, u, K0)
+                    f = dmp_quo_ground(f, denom, u, K0)
                     f = dmp_convert(f, u, K0, K0_inexact)
                     factors[i] = (f, k)
-                    coeff = K0.mul(coeff, K0.pow(max_norm, k))
 
                 coeff = K0_inexact.convert(coeff, K0)
                 K0 = K0_inexact
