@@ -2423,9 +2423,9 @@ def simplify_intersection(args):
 
     for s in args:
         if s.is_Complement:
-            args.remove(s)
-            other_sets = args + [s.args[0]]
-            return Complement(Intersection(*other_sets), s.args[1])
+            other_sets = set(args) - set((s,))
+            other = Intersection(other_sets)
+            return Complement(Intersection(*list(other_sets)), s)
 
 
     from sympy.sets.handlers.intersection import intersection_sets
