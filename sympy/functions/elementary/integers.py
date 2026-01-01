@@ -150,13 +150,17 @@ class floor(RoundFunction):
     def _eval_is_nonnegative(self):
         return self.args[0].is_nonnegative
 
-    def _eval_rewrite_as_ceiling(self, arg, **kwargs):
+    def _eval_rewrite_as_ceiling(self, arg):
         return -ceiling(-arg)
 
-    def _eval_rewrite_as_frac(self, arg, **kwargs):
+    def _eval_rewrite_as_frac(self, arg):
         return arg - frac(arg)
 
-
+    def _eval_Eq(self, other):
+        if isinstance(self, floor):
+            if (self.rewrite(ceiling) == other) or \
+                    (self.rewrite(frac) == other):
+                return S.true
 
     def __le__(self, other):
         other = S(other)
@@ -214,10 +218,6 @@ class floor(RoundFunction):
 
         return Lt(self, other, evaluate=False)
 
-@dispatch(floor, Expr)
-def _eval_is_eq(lhs, rhs): # noqa:F811
-   return is_eq(lhs.rewrite(ceiling), rhs) or \
-        is_eq(lhs.rewrite(frac),rhs)
 
 class ceiling(RoundFunction):
     """
@@ -280,10 +280,10 @@ class ceiling(RoundFunction):
         else:
             return r
 
-    def _eval_rewrite_as_floor(self, arg, **kwargs):
+    def _eval_rewrite_as_floor(self, arg):
         return -floor(-arg)
 
-    def _eval_rewrite_as_frac(self, arg, **kwargs):
+    def _eval_rewrite_as_frac(self, arg):
         return arg + frac(-arg)
 
     def _eval_is_positive(self):
@@ -292,7 +292,11 @@ class ceiling(RoundFunction):
     def _eval_is_nonpositive(self):
         return self.args[0].is_nonpositive
 
-
+    def _eval_Eq(self, other):
+        if isinstance(self, ceiling):
+            if (self.rewrite(floor) == other) or \
+                    (self.rewrite(frac) == other):
+                return S.true
 
     def __lt__(self, other):
         other = S(other)
@@ -350,9 +354,6 @@ class ceiling(RoundFunction):
 
         return Le(self, other, evaluate=False)
 
-@dispatch(ceiling, Basic)  # type:ignore
-def _eval_is_eq(lhs, rhs): # noqa:F811
-    return is_eq(lhs.rewrite(floor), rhs) or is_eq(lhs.rewrite(frac),rhs)
 
 class frac(Function):
     r"""Represents the fractional part of x
@@ -439,13 +440,17 @@ class frac(Function):
         imag = _eval(imag)
         return real + S.ImaginaryUnit*imag
 
-    def _eval_rewrite_as_floor(self, arg, **kwargs):
+    def _eval_rewrite_as_floor(self, arg):
         return arg - floor(arg)
 
-    def _eval_rewrite_as_ceiling(self, arg, **kwargs):
+    def _eval_rewrite_as_ceiling(self, arg):
         return arg + ceiling(-arg)
 
-
+    def _eval_Eq(self, other):
+        if isinstance(self, frac):
+            if (self.rewrite(floor) == other) or \
+                    (self.rewrite(ceiling) == other):
+                return S.true
 
     def _eval_is_finite(self):
         return True
@@ -521,16 +526,3 @@ class frac(Function):
                     return S.true
             if other.is_integer and other.is_positive:
                 return S.true
-
-@dispatch(frac, Basic)  # type:ignore
-def _eval_is_eq(lhs, rhs): # noqa:F811
-    if (lhs.rewrite(floor) == rhs) or \
-        (lhs.rewrite(ceiling) == rhs):
-        return True
-    # Check if other < 0
-    if rhs.is_extended_negative:
-        return False
-    # Check if other >= 1
-    res = lhs._value_one_or_more(rhs)
-    if res is not None:
-        return False
