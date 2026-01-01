@@ -663,13 +663,12 @@ class Basic(Printable, metaclass=ManagedProperties):
         is_extended_real = self.is_extended_real
         if is_extended_real is False:
             return False
-        if not self.is_number:
+        is_number = self.is_number
+        if is_number is False:
             return False
-        # don't re-eval numbers that are already evaluated since
-        # this will create spurious precision
         n, i = [p.evalf(2) if not p.is_Number else p
             for p in self.as_real_imag()]
-        if not (i.is_Number and n.is_Number):
+        if not i.is_Number or not n.is_Number:
             return False
         if i:
             # if _prec = 1 we can't decide and if not,

@@ -323,6 +323,7 @@ class Application(Basic, metaclass=FunctionClass):
         The eval() method is called when the class cls is about to be
         instantiated and it should return either some simplified instance
         (possible of some other class), or if the class cls should be
+
         unmodified, return None.
 
         Examples of eval() for the function "sign"
@@ -848,8 +849,6 @@ class AppliedUndef(Function):
     Base class for expressions resulting from the application of an undefined
     function.
     """
-
-    is_number = False
 
     def __new__(cls, *args, **options):
         args = list(map(sympify, args))

@@ -397,54 +397,26 @@ class Expr(Basic, EvalfMixin):
 
     @property
     def is_number(self):
-        """Returns True if ``self`` has no free symbols and no
-        undefined functions (AppliedUndef, to be precise). It will be
-        faster than ``if not self.free_symbols``, however, since
-        ``is_number`` will fail as soon as it hits a free symbol
-        or undefined function.
+        """Returns True if ``self`` has no free symbols.
+        It will be faster than ``if not self.free_symbols``, however, since
+        ``is_number`` will fail as soon as it hits a free symbol.
 
         Examples
         ========
 
-        >>> from sympy import Integral, cos, sin, pi
-        >>> from sympy.core.function import Function
+        >>> from sympy import log, Integral
         >>> from sympy.abc import x
-        >>> f = Function('f')
 
         >>> x.is_number
         False
-        >>> f(1).is_number
-        False
         >>> (2*x).is_number
         False
+        >>> (2 + log(2)).is_number
+        True
         >>> (2 + Integral(2, x)).is_number
         False
         >>> (2 + Integral(2, (x, 1, 2))).is_number
         True
-
-        Not all numbers are Numbers in the SymPy sense:
-
-        >>> pi.is_number, pi.is_Number
-        (True, False)
-
-        If something is a number it should evaluate to a number with
-        real and imaginary parts that are Numbers; the result may not
-        be comparable, however, since the real and/or imaginary part
-        of the result may not have precision.
-
-        >>> cos(1).is_number and cos(1).is_comparable
-        True
-
-        >>> z = cos(1)**2 + sin(1)**2 - 1
-        >>> z.is_number
-        True
-        >>> z.is_comparable
-        False
-
-        See Also
-        ========
-
-        sympy.core.basic.Basic.is_comparable
         """
         return all(obj.is_number for obj in self.args)
 
@@ -620,11 +592,20 @@ class Expr(Basic, EvalfMixin):
 
         simplify = flags.get('simplify', True)
 
-        if self.is_number:
-            return True
+        # Except for expressions that contain units, only one of these should
+        # be necessary since if something is
+        # known to be a number it should also know that there are no
+        # free symbols. But is_number quits as soon as it hits a non-number
+        # whereas free_symbols goes until all free symbols have been collected,
+        # thus is_number should be faster. But a double check on free symbols
+        # is made just in case there is a discrepancy between the two.
         free = self.free_symbols
-        if not free:
-            return True  # assume f(1) is some constant
+        if self.is_number or not free:
+            # if the following assertion fails then that object's free_symbols
+            # method needs attention: if an expression is a number it cannot
+            # have free symbols
+            assert not free
+            return True
 
         # if we are only interested in some symbols and they are not in the
         # free symbols then this expression is constant wrt those symbols
