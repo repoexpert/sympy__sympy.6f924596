@@ -353,59 +353,18 @@ def get_integer_part(expr, no, options, return_ints=False):
     # positive or negative (which may fail if very close).
     def calc_part(re_im, nexpr):
         from sympy.core.add import Add
-        n, c, p, b = nexpr
-        is_int = (p == 0)
         nint = int(to_int(nexpr, rnd))
-        if is_int:
-            # make sure that we had enough precision to distinguish
-            # between nint and the re or im part (re_im) of expr that
-            # was passed to calc_part
-            ire, iim, ire_acc, iim_acc = evalf(
-                re_im - nint, 10, options)  # don't need much precision
-            assert not iim
-            size = -fastlog(ire) + 2  # -ve b/c ire is less than 1
-            if size > prec:
-                ire, iim, ire_acc, iim_acc = evalf(
-                    re_im, size, options)
-                assert not iim
-                nexpr = ire
-                n, c, p, b = nexpr
-                is_int = (p == 0)
-                nint = int(to_int(nexpr, rnd))
-        if not is_int:
-            # if there are subs and they all contain integer re/im parts
-            # then we can (hopefully) safely substitute them into the
-            # expression
-            s = options.get('subs', False)
-            if s:
-                doit = True
-                from sympy.core.compatibility import as_int
-                # use strict=False with as_int because we take
-                # 2.0 == 2
-                for v in s.values():
-                    try:
-                        as_int(v, strict=False)
-                    except ValueError:
-                        try:
-                            [as_int(i, strict=False) for i in v.as_real_imag()]
-                            continue
-                        except (ValueError, AttributeError):
-                            doit = False
-                            break
-                if doit:
-                    re_im = re_im.subs(s)
-
-            re_im = Add(re_im, -nint, evaluate=False)
-            x, _, x_acc, _ = evalf(re_im, 10, options)
-            try:
-                check_target(re_im, (x, None, x_acc, None), 3)
-            except PrecisionExhausted:
-                if not re_im.equals(0):
-                    raise PrecisionExhausted
-                x = fzero
-            nint += int(no*(mpf_cmp(x or fzero, fzero) == no))
+        re_im = Add(re_im, -nint, evaluate=False)
+        x, _, x_acc, _ = evalf(re_im, 10, options)
+        try:
+            check_target(re_im, (x, None, x_acc, None), 3)
+        except PrecisionExhausted:
+            if not re_im.equals(0):
+                raise PrecisionExhausted
+            x = fzero
+        nint += int(no*(mpf_cmp(x or fzero, fzero) == no))
         nint = from_int(nint)
-        return nint, INF
+        return nint, fastlog(nint) + 10
 
     re_, im_, re_acc, im_acc = None, None, None, None
 
