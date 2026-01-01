@@ -214,14 +214,11 @@ class Commutator(Expr):
         return Commutator(Dagger(self.args[1]), Dagger(self.args[0]))
 
     def _sympyrepr(self, printer, *args):
-        return "%s(%s,%s)" % (
-            self.__class__.__name__, printer._print(
-                self.args[0]), printer._print(self.args[1])
-        )
+        return "%s(%s,%s)" % (self.__class__.__name__, self.args[0],\
+        self.args[1])
 
     def _sympystr(self, printer, *args):
-        return "[%s,%s]" % (
-            printer._print(self.args[0]), printer._print(self.args[1]))
+        return "[%s,%s]" % (self.args[0], self.args[1])
 
     def _pretty(self, printer, *args):
         pform = printer._print(self.args[0], *args)
