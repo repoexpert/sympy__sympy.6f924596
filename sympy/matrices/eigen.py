@@ -79,20 +79,19 @@ def _eigenvects_mpmath(M):
 
 
 # This functions is a candidate for caching if it gets implemented for matrices.
-def _eigenvals(
-    M, error_when_incomplete=True, *, simplify=False, multiple=False,
-    rational=False, **flags):
-    r"""Compute eigenvalues of the matrix.
+def _eigenvals(M, error_when_incomplete=True, **flags):
+    r"""Return eigenvalues using the Berkowitz agorithm to compute
+    the characteristic polynomial.
 
     Parameters
     ==========
 
-    error_when_incomplete : bool, optional
+    error_when_incomplete : bool
         If it is set to ``True``, it will raise an error if not all
         eigenvalues are computed. This is caused by ``roots`` not returning
         a full list of eigenvalues.
 
-    simplify : bool or function, optional
+    simplify : bool or function
         If it is set to ``True``, it attempts to return the most
         simplified form of expressions returned by applying default
         simplification method in every routine.
@@ -103,12 +102,12 @@ def _eigenvals(
         If a function is passed to, it will attempt to apply
         the particular function as simplification method.
 
-    rational : bool, optional
+    rational : bool
         If it is set to ``True``, every floating point numbers would be
         replaced with rationals before computation. It can solve some
         issues of ``roots`` routine not working well with floats.
 
-    multiple : bool, optional
+    multiple : bool
         If it is set to ``True``, the result will be in the form of a
         list.
 
@@ -149,23 +148,17 @@ def _eigenvals(
     =====
 
     Eigenvalues of a matrix $A$ can be computed by solving a matrix
-    equation $\det(A - \lambda I) = 0$
-
-    It's not always possible to return radical solutions for
-    eigenvalues for matrices larger than $4, 4$ shape due to
-    Abel-Ruffini theorem.
-
-    If there is no radical solution is found for the eigenvalue,
-    it may return eigenvalues in the form of
-    :class:`sympy.polys.rootoftools.ComplexRootOf`.
+    equation `\det(A - \lambda I) = 0`
     """
     if not M:
-        if multiple:
-            return []
         return {}
 
     if not M.is_square:
         raise NonSquareMatrixError("{} must be a square matrix.".format(M))
+
+    simplify = flags.pop('simplify', False)
+    multiple = flags.get('multiple', False)
+    rational = flags.pop('rational', True)
 
     if M.is_upper or M.is_lower:
         return _eigenvals_triangular(M, multiple=multiple)
@@ -177,87 +170,32 @@ def _eigenvals(
         M = M.applyfunc(
             lambda x: nsimplify(x, rational=True) if x.has(Float) else x)
 
-    if multiple:
-        return _eigenvals_list(
-            M, error_when_incomplete=error_when_incomplete, simplify=simplify,
-            **flags)
-    return _eigenvals_dict(
-        M, error_when_incomplete=error_when_incomplete, simplify=simplify,
-        **flags)
+    if isinstance(simplify, FunctionType):
+        eigs = roots(M.charpoly(simplify=simplify), **flags)
+    else:
+        eigs = roots(M.charpoly(), **flags)
 
+    # make sure the algebraic multiplicity sums to the
+    # size of the matrix
+    if error_when_incomplete:
+        if not multiple and sum(eigs.values()) != M.rows or \
+            multiple and len(eigs) != M.cols:
+            raise MatrixError(
+                "Could not compute eigenvalues for {}".format(M))
 
-def _eigenvals_list(
-    M, error_when_incomplete=True, simplify=False, **flags):
-    iblocks = M.connected_components()
-    all_eigs = []
-    for b in iblocks:
-        block = M[b, b]
-
-        if isinstance(simplify, FunctionType):
-            charpoly = block.charpoly(simplify=simplify)
-        else:
-            charpoly = block.charpoly()
-
-        eigs = roots(charpoly, multiple=True, **flags)
-
-        if len(eigs) != block.rows:
-            degree = int(charpoly.degree())
-            f = charpoly.as_expr()
-            x = charpoly.gen
-            try:
-                eigs = [CRootOf(f, x, idx) for idx in range(degree)]
-            except NotImplementedError:
-                if error_when_incomplete:
-                    raise MatrixError
-                else:
-                    eigs = []
-
-        all_eigs += eigs
-
+    # Since 'simplify' flag is unsupported in roots()
+    # simplify() function will be applied once at the end of the routine.
     if not simplify:
-        return all_eigs
+        return eigs
     if not isinstance(simplify, FunctionType):
         simplify = _simplify
-    return [simplify(value) for value in all_eigs]
 
-
-def _eigenvals_dict(
-    M, error_when_incomplete=True, simplify=False, **flags):
-    iblocks = M.connected_components()
-    all_eigs = {}
-    for b in iblocks:
-        block = M[b, b]
-
-        if isinstance(simplify, FunctionType):
-            charpoly = block.charpoly(simplify=simplify)
-        else:
-            charpoly = block.charpoly()
-
-        eigs = roots(charpoly, multiple=False, **flags)
-
-        if sum(eigs.values()) != block.rows:
-            degree = int(charpoly.degree())
-            f = charpoly.as_expr()
-            x = charpoly.gen
-            try:
-                eigs = {CRootOf(f, x, idx): 1 for idx in range(degree)}
-            except NotImplementedError:
-                if error_when_incomplete:
-                    raise MatrixError
-                else:
-                    eigs = {}
-
-        for k, v in eigs.items():
-            if k in all_eigs:
-                all_eigs[k] += v
-            else:
-                all_eigs[k] = v
-
-    if not simplify:
-        return all_eigs
-    if not isinstance(simplify, FunctionType):
-        simplify = _simplify
-    return {simplify(key): value for key, value in all_eigs.items()}
+    # With 'multiple' flag set true, simplify() will be mapped for the list
+    # Otherwise, simplify() will be mapped for the keys of the dictionary
+    if not multiple:
+        return {simplify(key): value for key, value in eigs.items()}
+    else:
+        return [simplify(value) for value in eigs]
 
 
 def _eigenspace(M, eigenval, iszerofunc=_iszero, simplify=False):
