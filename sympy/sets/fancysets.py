@@ -1006,7 +1006,7 @@ def normalize_theta_set(theta):
         raise ValueError(" %s is not a real set" % (theta))
 
 
-class ComplexRegion(Set):
+class ComplexRegion(ImageSet):
     """
     Represents the Set of all Complex Numbers. It can represent a
     region of Complex Plane in both the standard forms Polar and
@@ -1036,7 +1036,7 @@ class ComplexRegion(Set):
     >>> c = Interval(1, 8)
     >>> c1 = ComplexRegion(a*b)  # Rectangular Form
     >>> c1
-    CartesianComplexRegion(ProductSet(Interval(2, 3), Interval(4, 6)))
+    ComplexRegion(Lambda((_x, _y), _x + _y*I), [2, 3] x [4, 6])
 
     * c1 represents the rectangular region in complex plane
       surrounded by the coordinates (2, 4), (3, 4), (3, 6) and
@@ -1044,7 +1044,8 @@ class ComplexRegion(Set):
 
     >>> c2 = ComplexRegion(Union(a*b, b*c))
     >>> c2
-    CartesianComplexRegion(Union(ProductSet(Interval(2, 3), Interval(4, 6)), ProductSet(Interval(4, 6), Interval(1, 8))))
+    ComplexRegion(Lambda((_x, _y), _x + _y*I),
+                 [2, 3] x [4, 6] U [4, 6] x [1, 8])
 
     * c2 represents the Union of two rectangular regions in complex
       plane. One of them surrounded by the coordinates of c1 and
@@ -1060,7 +1061,8 @@ class ComplexRegion(Set):
     >>> theta = Interval(0, 2*S.Pi)
     >>> c2 = ComplexRegion(r*theta, polar=True)  # Polar Form
     >>> c2  # unit Disk
-    PolarComplexRegion(ProductSet(Interval(0, 1), Interval.Ropen(0, 2*pi)))
+    ComplexRegion(Lambda((_r, _theta), _r*(I*sin(_theta) + cos(_theta))),
+                 [0, 1] x [0, 2*pi))
 
     * c2 represents the region in complex plane inside the
       Unit Disk centered at the origin.
@@ -1074,7 +1076,7 @@ class ComplexRegion(Set):
     >>> upper_half_unit_disk = ComplexRegion(Interval(0, 1)*Interval(0, S.Pi), polar=True)
     >>> intersection = unit_disk.intersect(upper_half_unit_disk)
     >>> intersection
-    PolarComplexRegion(ProductSet(Interval(0, 1), Interval(0, pi)))
+    ComplexRegion(Lambda((_r, _theta), _r*(I*sin(_theta) + cos(_theta))), [0, 1] x [0, pi])
     >>> intersection == upper_half_unit_disk
     True
 
@@ -1089,12 +1091,53 @@ class ComplexRegion(Set):
     is_ComplexRegion = True
 
     def __new__(cls, sets, polar=False):
+        from sympy import symbols, Dummy
+
+        x, y, r, theta = symbols('x, y, r, theta', cls=Dummy)
+        I = S.ImaginaryUnit
+
+        # Rectangular Form
         if polar is False:
-            return CartesianComplexRegion(sets)
+
+            if all(_a.is_FiniteSet for _a in sets.args) and (len(sets.args) == 2):
+
+                # ** ProductSet of FiniteSets in the Complex Plane. **
+                # For Cases like ComplexRegion({2, 4}*{3}), It
+                # would return {2 + 3*I, 4 + 3*I}
+                complex_num = []
+                for x in sets.args[0]:
+                    for y in sets.args[1]:
+                        complex_num.append(x + I*y)
+                obj = FiniteSet(*complex_num)
+
+            else:
+                obj = ImageSet.__new__(cls, Lambda((x, y), x + I*y), sets)
+
+        # Polar Form
         elif polar is True:
-            return PolarComplexRegion(sets)
-        else:
-            raise ValueError("polar should be either True or False")
+            new_sets = []
+
+            # sets is Union of ProductSets
+            if not sets.is_ProductSet:
+                for k in sets.args:
+                    new_sets.append(k)
+
+            # sets is ProductSets
+            else:
+                new_sets.append(sets)
+
+            # Normalize input theta
+            for k, v in enumerate(new_sets):
+                from sympy.sets import ProductSet
+                new_sets[k] = ProductSet(v.args[0],
+                                         normalize_theta_set(v.args[1]))
+            sets = Union(*new_sets)
+
+            from sympy import cos, sin
+            obj = ImageSet.__new__(cls, Lambda((r, theta),
+                                   r*(cos(theta) + I*sin(theta))),
+                                   sets)
+        return obj
 
     @property
     def sets(self):
@@ -1110,13 +1153,13 @@ class ComplexRegion(Set):
         >>> c = Interval(1, 7)
         >>> C1 = ComplexRegion(a*b)
         >>> C1.sets
-        ProductSet(Interval(2, 3), Interval(4, 5))
+        [2, 3] x [4, 5]
         >>> C2 = ComplexRegion(Union(a*b, b*c))
         >>> C2.sets
-        Union(ProductSet(Interval(2, 3), Interval(4, 5)), ProductSet(Interval(4, 5), Interval(1, 7)))
+        [2, 3] x [4, 5] U [4, 5] x [1, 7]
 
         """
-        return self.args[0]
+        return self.args[1]
 
     @property
     def psets(self):
@@ -1132,17 +1175,17 @@ class ComplexRegion(Set):
         >>> c = Interval(1, 7)
         >>> C1 = ComplexRegion(a*b)
         >>> C1.psets
-        (ProductSet(Interval(2, 3), Interval(4, 5)),)
+        ([2, 3] x [4, 5],)
         >>> C2 = ComplexRegion(Union(a*b, b*c))
         >>> C2.psets
-        (ProductSet(Interval(2, 3), Interval(4, 5)), ProductSet(Interval(4, 5), Interval(1, 7)))
+        ([2, 3] x [4, 5], [4, 5] x [1, 7])
 
         """
-        if self.sets.is_ProductSet:
+        if self.args[1].is_ProductSet:
             psets = ()
-            psets = psets + (self.sets, )
+            psets = psets + (self.args[1], )
         else:
-            psets = self.sets.args
+            psets = self.args[1].args
         return psets
 
     @property
@@ -1204,6 +1247,28 @@ class ComplexRegion(Set):
         return b_interval
 
     @property
+    def polar(self):
+        """
+        Returns `True` if `self` is in polar form.
+
+        Examples
+        ========
+
+        >>> from sympy import Interval, ComplexRegion, S
+        >>> a = Interval(2, 3)
+        >>> b = Interval(4, 5)
+        >>> C1 = ComplexRegion(a*b)
+        >>> C1.polar
+        False
+        >>> r = Interval(0, 1)
+        >>> theta = Interval(0, 2*S.Pi)
+        >>> C2 = ComplexRegion(r*theta, polar=True)
+        >>> C2.polar
+        True
+        """
+        return self.args[0].args[1].is_Mul
+
+    @property
     def _measure(self):
         """
         The measure of self.sets.
@@ -1235,13 +1300,13 @@ class ComplexRegion(Set):
         >>> from sympy import Interval, ComplexRegion
         >>> unit = Interval(0,1)
         >>> ComplexRegion.from_real(unit)
-        CartesianComplexRegion(ProductSet(Interval(0, 1), FiniteSet(0)))
+        ComplexRegion(Lambda((_x, _y), _x + _y*I), [0, 1] x {0})
 
         """
         if not sets.is_subset(S.Reals):
             raise ValueError("sets must be a subset of the real line")
 
-        return CartesianComplexRegion(sets * FiniteSet(0))
+        return ComplexRegion(sets * FiniteSet(0))
 
     def _contains(self, other):
         from sympy.functions import arg, Abs
@@ -1281,118 +1346,7 @@ class ComplexRegion(Set):
                     for pset in self.psets)
 
 
-class CartesianComplexRegion(ComplexRegion):
-    """
-    Set representing a square region of the complex plane.
-
-    Z = {z in C | z = x + I*y, x in [Re(z)], y in [Im(z)]}
-
-    Examples
-    ========
-
-    >>> from sympy.sets.fancysets import ComplexRegion
-    >>> from sympy.sets.sets import Interval
-    >>> from sympy import I
-    >>> region = ComplexRegion(Interval(1, 3) * Interval(4, 6))
-    >>> 2 + 5*I in region
-    True
-    >>> 5*I in region
-    False
-
-    See also
-    ========
-
-    ComplexRegion
-    PolarComplexRegion
-    Complexes
-    """
-
-    polar = False
-    variables = symbols('x, y', cls=Dummy)
-
-    def __new__(cls, sets):
-
-        if sets == S.Reals*S.Reals:
-            return S.Complexes
-
-        if all(_a.is_FiniteSet for _a in sets.args) and (len(sets.args) == 2):
-
-            # ** ProductSet of FiniteSets in the Complex Plane. **
-            # For Cases like ComplexRegion({2, 4}*{3}), It
-            # would return {2 + 3*I, 4 + 3*I}
-
-            # FIXME: This should probably be handled with something like:
-            # return ImageSet(Lambda((x, y), x+I*y), sets).rewrite(FiniteSet)
-            complex_num = []
-            for x in sets.args[0]:
-                for y in sets.args[1]:
-                    complex_num.append(x + S.ImaginaryUnit*y)
-            return FiniteSet(*complex_num)
-        else:
-            return Set.__new__(cls, sets)
-
-    @property
-    def expr(self):
-        x, y = self.variables
-        return x + S.ImaginaryUnit*y
-
-
-class PolarComplexRegion(ComplexRegion):
-    """
-    Set representing a polar region of the complex plane.
-
-    Z = {z in C | z = r*[cos(theta) + I*sin(theta)], r in [r], theta in [theta]}
-
-    Examples
-    ========
-
-    >>> from sympy.sets.fancysets import ComplexRegion, Interval
-    >>> from sympy import oo, pi, I
-    >>> rset = Interval(0, oo)
-    >>> thetaset = Interval(0, pi)
-    >>> upper_half_plane = ComplexRegion(rset * thetaset, polar=True)
-    >>> 1 + I in upper_half_plane
-    True
-    >>> 1 - I in upper_half_plane
-    False
-
-    See also
-    ========
-
-    ComplexRegion
-    CartesianComplexRegion
-    Complexes
-
-    """
-
-    polar = True
-    variables = symbols('r, theta', cls=Dummy)
-
-    def __new__(cls, sets):
-
-        new_sets = []
-        # sets is Union of ProductSets
-        if not sets.is_ProductSet:
-            for k in sets.args:
-                new_sets.append(k)
-        # sets is ProductSets
-        else:
-            new_sets.append(sets)
-        # Normalize input theta
-        for k, v in enumerate(new_sets):
-            new_sets[k] = ProductSet(v.args[0],
-                                     normalize_theta_set(v.args[1]))
-        sets = Union(*new_sets)
-        return Set.__new__(cls, sets)
-
-    @property
-    def expr(self):
-        from sympy.functions.elementary.trigonometric import sin, cos
-        r, theta = self.variables
-        return r*(cos(theta) + S.ImaginaryUnit*sin(theta))
-
-
-class Complexes(CartesianComplexRegion, metaclass=Singleton):
+class Complexes(ComplexRegion, metaclass=Singleton):
     """
     The Set of all complex numbers
 
