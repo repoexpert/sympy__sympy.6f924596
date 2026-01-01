@@ -286,25 +286,6 @@ class MatrixExpr(Expr):
                 return self._entry(i, j)
             else:
                 raise IndexError("Invalid indices (%s, %s)" % (i, j))
-        elif isinstance(key, (SYMPY_INTS, Integer)):
-            # row-wise decomposition of matrix
-            rows, cols = self.shape
-            # allow single indexing if number of columns is known
-            if not isinstance(cols, Integer):
-                raise IndexError(filldedent('''
-                    Single indexing is only supported when the number
-                    of columns is known.'''))
-            key = _sympify(key)
-            i = key // cols
-            j = key % cols
-            if self.valid_index(i, j) != False:
-                return self._entry(i, j)
-            else:
-                raise IndexError("Invalid index %s" % key)
-        elif isinstance(key, (Symbol, Expr)):
-                raise IndexError(filldedent('''
-                    Only integers may be used when addressing the matrix
-                    with a single index.'''))
         raise IndexError("Invalid index, wanted %s[i,j]" % self)
 
     def as_explicit(self):
