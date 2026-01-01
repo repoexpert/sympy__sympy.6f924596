@@ -157,7 +157,6 @@ class Piecewise(Function):
         If there is a single arg with a True condition, its
         corresponding expression will be returned.
         """
-        from sympy.functions.elementary.complexes import im, re
 
         if not _args:
             return Undefined
@@ -170,12 +169,11 @@ class Piecewise(Function):
         # make conditions canonical
         args = []
         for e, c in _args:
-            if (not c.is_Atom and not isinstance(c, Relational) and
-                not c.has(im, re)):
+            if not c.is_Atom and not isinstance(c, Relational):
                 free = c.free_symbols
                 if len(free) == 1:
                     funcs = [i for i in c.atoms(Function)
-                             if not isinstance(i, Boolean)]
+                        if not isinstance(i, Boolean)]
                     if len(funcs) == 1 and len(
                             c.xreplace({list(funcs)[0]: Dummy()}
                             ).free_symbols) == 1:
@@ -672,6 +670,7 @@ class Piecewise(Function):
         """
         from sympy.solvers.inequalities import _solve_inequality
         from sympy.logic.boolalg import to_cnf, distribute_or_over_and
+        from sympy.functions.elementary.complexes import im, re
 
         assert isinstance(self, Piecewise)
 
