@@ -210,8 +210,8 @@ modifier_dict = {
     'hat': lambda s: center_accent(s, '\N{COMBINING CIRCUMFLEX ACCENT}'),
     'bar': lambda s: center_accent(s, '\N{COMBINING OVERLINE}'),
     'vec': lambda s: center_accent(s, '\N{COMBINING RIGHT ARROW ABOVE}'),
-    'prime': lambda s: s+'\N{PRIME}',
-    'prm': lambda s: s+'\N{PRIME}',
+    'prime': lambda s: s+' \N{COMBINING VERTICAL LINE ABOVE}',
+    'prm': lambda s: s+' \N{COMBINING VERTICAL LINE ABOVE}',
     # # Faces -- these are here for some compatibility with latex printing
     # 'bold': lambda s: s,
     # 'bm': lambda s: s,
