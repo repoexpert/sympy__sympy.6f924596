@@ -98,6 +98,7 @@ class SparseNDimArray(NDimArray):
 
         return type(self)(self._sparse_array, newshape)
 
+
 class ImmutableSparseNDimArray(SparseNDimArray, ImmutableNDimArray):
 
     def __new__(cls, iterable=None, shape=None, **kwargs):

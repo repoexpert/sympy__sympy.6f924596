@@ -264,7 +264,6 @@ def derive_by_array(expr, dx):
 
     """
     from sympy.matrices import MatrixBase
-    from sympy.tensor.array import SparseNDimArray
     array_types = (Iterable, MatrixBase, NDimArray)
 
     if isinstance(dx, array_types):
@@ -274,19 +273,9 @@ def derive_by_array(expr, dx):
                 raise ValueError("cannot derive by this array")
 
     if isinstance(expr, array_types):
-        if isinstance(expr, NDimArray):
-            expr = expr.as_immutable()
-        else:
-            expr = ImmutableDenseNDimArray(expr)
-
+        expr = ImmutableDenseNDimArray(expr)
         if isinstance(dx, array_types):
-            if isinstance(expr, SparseNDimArray):
-                lp = len(expr)
-                new_array = {k + i*lp: v
-                             for i, x in enumerate(Flatten(dx))
-                             for k, v in expr.diff(x)._sparse_array.items()}
-            else:
-                new_array = [[y.diff(x) for y in Flatten(expr)] for x in Flatten(dx)]
+            new_array = [[y.diff(x) for y in expr] for x in dx]
             return type(expr)(new_array, dx.shape + expr.shape)
         else:
             return expr.diff(dx)

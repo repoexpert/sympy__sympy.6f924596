@@ -1,5 +1,4 @@
 from sympy import Basic
-from sympy import S
 from sympy.core.expr import Expr
 from sympy.core.numbers import Integer
 from sympy.core.sympify import sympify
@@ -134,42 +133,33 @@ class NDimArray(Printable):
     @classmethod
     def _handle_ndarray_creation_inputs(cls, iterable=None, shape=None, **kwargs):
         from sympy.matrices.matrices import MatrixBase
-        from sympy.tensor.array import SparseNDimArray
-        from sympy import Dict, Tuple
 
-        if shape is None:
-            if iterable is None:
-                shape = ()
-                iterable = ()
-            # Construction of a sparse array from a sparse array
-            elif isinstance(iterable, SparseNDimArray):
-                return iterable._shape, iterable._sparse_array
+        if shape is None and iterable is None:
+            shape = ()
+            iterable = ()
+        # Construction from another `NDimArray`:
+        elif shape is None and isinstance(iterable, NDimArray):
+            shape = iterable.shape
+            iterable = list(iterable)
+        # Construct N-dim array from an iterable (numpy arrays included):
+        elif shape is None and isinstance(iterable, Iterable):
+            iterable, shape = cls._scan_iterable_shape(iterable)
 
-            # Construct N-dim array from an iterable (numpy arrays included):
-            elif isinstance(iterable, Iterable):
-                iterable, shape = cls._scan_iterable_shape(iterable)
+        # Construct N-dim array from a Matrix:
+        elif shape is None and isinstance(iterable, MatrixBase):
+            shape = iterable.shape
 
-            # Construct N-dim array from a Matrix:
-            elif isinstance(iterable, MatrixBase):
-                shape = iterable.shape
+        # Construct N-dim array from another N-dim array:
+        elif shape is None and isinstance(iterable, NDimArray):
+            shape = iterable.shape
 
-            # Construct N-dim array from another N-dim array:
-            elif isinstance(iterable, NDimArray):
-                shape = iterable.shape
+        # Construct NDimArray(iterable, shape)
+        elif shape is not None:
+            pass
 
-            else:
-                shape = ()
-                iterable = (iterable,)
-
-        if isinstance(iterable, (Dict, dict)) and shape is not None:
-            new_dict = iterable.copy()
-            for k, v in new_dict.items():
-                if isinstance(k, (tuple, Tuple)):
-                    new_key = 0
-                    for i, idx in enumerate(k):
-                        new_key = new_key * shape[i] + idx
-                    iterable[new_key] = iterable[k]
-                    del iterable[k]
+        else:
+            shape = ()
+            iterable = (iterable,)
 
         if isinstance(shape, (SYMPY_INTS, Integer)):
             shape = (shape,)
@@ -429,17 +419,9 @@ class NDimArray(Printable):
         >>> a == b
         False
         """
-        from sympy.tensor.array import SparseNDimArray
         if not isinstance(other, NDimArray):
             return False
-
-        if not self.shape == other.shape:
-            return False
-
-        if isinstance(self, SparseNDimArray) and isinstance(other, SparseNDimArray):
-            return dict(self._sparse_array) == dict(other._sparse_array)
-
-        return list(self) == list(other)
+        return (self.shape == other.shape) and (list(self) == list(other))
 
     def __ne__(self, other):
         return not self == other
