@@ -302,12 +302,11 @@ class Basic(Printable, metaclass=ManagedProperties):
         # XXX: remove this when issue 5169 is fixed
         def inner_key(arg):
             if isinstance(arg, Basic):
-                return arg.sort_key(order)
+                return arg.sort_key()
             else:
                 return arg
 
-        args = self._sorted_args
-        args = len(args), tuple([inner_key(arg) for arg in args])
+        args = len(self.args), tuple([ inner_key(arg) for arg in self.args ])
         return self.class_key(), args, S.One.sort_key(), S.One
 
     def __eq__(self, other):
@@ -737,15 +736,6 @@ class Basic(Printable, metaclass=ManagedProperties):
         change the interface in the future if needed).
         """
         return self._args
-
-    @property
-    def _sorted_args(self):
-        """
-        The same as ``args``.  Derived classes which don't fix an
-        order on their arguments should override this method to
-        produce the sorted representation.
-        """
-        return self.args
 
     def as_content_primitive(self, radical=False, clear=True):
         """A stub to allow Basic args (like Tuple) to be skipped when computing

@@ -300,11 +300,6 @@ class Dict(Basic):
     def __lt__(self, other):
         return _sympify(self.args < other.args)
 
-    @property
-    def _sorted_args(self):
-        from sympy.utilities import default_sort_key
-        return tuple(sorted(self.args, key=default_sort_key))
-
 
 # this handles dict, defaultdict, OrderedDict
 converter[dict] = lambda d: Dict(*d.items())
