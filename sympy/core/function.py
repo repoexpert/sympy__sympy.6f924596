@@ -2358,28 +2358,10 @@ class Subs(Expr):
             zip(self.variables, self.point) if not self.expr.has(v)]))
 
     def _eval_subs(self, old, new):
-        # Subs doit will do the variables in order; the semantics
-        # of subs for Subs is have the following invariant for
-        # Subs object foo:
-        #    foo.doit().subs(reps) == foo.subs(reps).doit()
-        pt = list(self.point)
         if old in self.variables:
-            if _atomic(new) == {new} and not any(
-                    i.has(new) for i in self.args):
-                # the substitution is neutral
-                return self.xreplace({old: new})
-            # any occurrence of old before this point will get
-            # handled by replacements from here on
-            i = self.variables.index(old)
-            for j in range(i, len(self.variables)):
-                pt[j] = pt[j]._subs(old, new)
-            return self.func(self.expr, self.variables, pt)
-        v = [i._subs(old, new) for i in self.variables]
-        if v != list(self.variables):
-            return self.func(self.expr, self.variables + (old,), pt + [new])
-        expr = self.expr._subs(old, new)
-        pt = [i._subs(old, new) for i in self.point]
-        return self.func(expr, v, pt)
+            pts = list(self.point.args)
+            pts[self.variables.index(old)] = new
+            return self.func(self.expr, self.variables, pts)
 
     def _eval_derivative(self, s):
         # Apply the chain rule of the derivative on the substitution variables:
