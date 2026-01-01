@@ -1,14 +1,15 @@
 from sympy.utilities import dict_merge
 from sympy.utilities.iterables import iterable
-from sympy.physics.vector import (Dyadic, Vector, ReferenceFrame,
-                                  Point, dynamicsymbols)
+from sympy.utilities.exceptions import SymPyDeprecationWarning
+from sympy.utilities.misc import filldedent
+from sympy.physics.vector import Vector, ReferenceFrame, Point
 from sympy.physics.vector.printing import (vprint, vsprint, vpprint, vlatex,
                                            init_vprinting)
 from sympy.physics.mechanics.particle import Particle
 from sympy.physics.mechanics.rigidbody import RigidBody
-from sympy import simplify
-from sympy.core.backend import (Matrix, sympify, Mul, Derivative, sin, cos,
-                                tan, AppliedUndef, S)
+from sympy import sympify, Matrix, Symbol, Derivative, Dummy
+from sympy.core.basic import S
+
 
 __all__ = ['inertia',
            'inertia_of_point_mass',
@@ -503,90 +504,68 @@ def Lagrangian(frame, *body):
     return kinetic_energy(frame, *body) - potential_energy(*body)
 
 
-def find_dynamicsymbols(expression, exclude=None, reference_frame=None):
+def find_dynamicsymbols(expression, exclude=None):
     """Find all dynamicsymbols in expression.
-
-    Explanation
-    ===========
 
     If the optional ``exclude`` kwarg is used, only dynamicsymbols
     not in the iterable ``exclude`` are returned.
-    If we intend to apply this function on a vector, the optional
-    ``reference_frame`` is also used to inform about the corresponding frame
-    with respect to which the dynamic symbols of the given vector is to be
-    determined.
-
-    Parameters
-    ==========
-
-    expression : sympy expression
-
-    exclude : iterable of dynamicsymbols, optional
-
-    reference_frame : ReferenceFrame, optional
-        The frame with respect to which the dynamic symbols of the
-        given vector is to be determined.
 
     Examples
     ========
 
     >>> from sympy.physics.mechanics import dynamicsymbols, find_dynamicsymbols
-    >>> from sympy.physics.mechanics import ReferenceFrame
     >>> x, y = dynamicsymbols('x, y')
     >>> expr = x + x.diff()*y
     >>> find_dynamicsymbols(expr)
-    {x(t), y(t), Derivative(x(t), t)}
+    set([x(t), y(t), x(t).diff(t)])
     >>> find_dynamicsymbols(expr, exclude=[x, y])
-    {Derivative(x(t), t)}
-    >>> a, b, c = dynamicsymbols('a, b, c')
-    >>> A = ReferenceFrame('A')
-    >>> v = a * A.x + b * A.y + c * A.z
-    >>> find_dynamicsymbols(v, reference_frame=A)
-    {a(t), b(t), c(t)}
+    set([x(t).diff(t)])
 
     """
-    t_set = {dynamicsymbols._t}
+
+    # TODO: add a test for this function
+    from sympy.physics.vector import dynamicsymbols
+    t_set = set([dynamicsymbols._t])
     if exclude:
         if iterable(exclude):
             exclude_set = set(exclude)
         else:
             raise TypeError("exclude kwarg must be iterable")
     else:
-        exclude_set = set()
-    if isinstance(expression, Vector):
-        if reference_frame is None:
-            raise ValueError("You must provide reference_frame when passing a "
-                             "vector expression, got %s." % reference_frame)
-        else:
-            expression = expression.to_matrix(reference_frame)
-    return {i for i in expression.atoms(AppliedUndef, Derivative) if
-            i.free_symbols == t_set} - exclude_set
+        exclude_set = set([])
+    return set([i for i in expression.atoms(Symbol, Derivative) if
+            i.free_symbols == t_set]) - exclude_set
 
 
-def msubs(expr, *sub_dicts, smart=False, **kwargs):
-    """A custom subs for use on expressions derived in physics.mechanics.
+def msubs(expr, *sub_dicts, **kwargs):
+    """A wrapper for SymPy's subs, which can be a little slow.
 
-    Traverses the expression tree once, performing the subs found in sub_dicts.
-    Terms inside ``Derivative`` expressions are ignored:
+    This is a custom subs which is able to deal with long expressions created
+    in mechanics, which are often ratios of big expressions, which may have
+
+    common terms in the numerator and denominator. If ``smart=True``, it will
+    cancel common terms in fractions.
+
+    Parameters
+    ==========
+    expr : sympy expression
+        The expression to have the substitution performed on.
+    sub_dicts : dictionary
+        The dictionary of substitutions.
+    smart : boolean
+        If ``smart=True``, ``cancel`` will be used on any fractions.
 
     Examples
     ========
 
     >>> from sympy.physics.mechanics import dynamicsymbols, msubs
     >>> x = dynamicsymbols('x')
-    >>> msubs(x.diff() + x, {x: 1})
-    Derivative(x(t), t) + 1
+    >>> expr = (x + 1)/(x**2)
+    >>> msubs(expr, {x: 2})
+    3/4
 
-    Note that sub_dicts can be a single dictionary, or several dictionaries:
-
-    >>> x, y, z = dynamicsymbols('x, y, z')
-    >>> sub1 = {x: 1, y: 2}
-    >>> sub2 = {z: 3, x.diff(): 4}
-    >>> msubs(x.diff() + x + y + z, sub1, sub2)
-    10
-
-    If smart=True (default False), also checks for conditions that may result
-    in ``nan``, but if simplified would yield a valid expression. For example:
+    The ``smart`` kwarg is used to simplify fractions, especially those that
+    may result in ``nan``.
 
     >>> from sympy import sin, tan
     >>> (sin(x)/tan(x)).subs(x, 0)
@@ -594,106 +573,60 @@ def msubs(expr, *sub_dicts, smart=False, **kwargs):
     >>> msubs(sin(x)/tan(x), {x: 0}, smart=True)
     1
 
-    It does this by first replacing all ``tan`` with ``sin/cos``. Then each
-    node is traversed. If the node is a fraction, subs is first evaluated on
-    the denominator. If this results in 0, simplification of the entire
-    fraction is attempted. Using this selective simplification, only
-    subexpressions that result in 1/0 are targeted, resulting in faster
-    performance.
-
     """
 
+    if 'smart' not in kwargs:
+        kwargs['smart'] = False
+
     sub_dict = dict_merge(*sub_dicts)
-    if smart:
-        func = _smart_subs
-    elif hasattr(expr, 'msubs'):
-        return expr.msubs(sub_dict)
-    else:
-        func = lambda expr, sub_dict: _crawl(expr, _sub_func, sub_dict)
-    if isinstance(expr, (Matrix, Vector, Dyadic)):
-        return expr.applyfunc(lambda x: func(x, sub_dict))
-    else:
-        return func(expr, sub_dict)
 
-
-def _crawl(expr, func, *args, **kwargs):
-    """Crawl the expression tree, and apply func to every node."""
-    val = func(expr, *args, **kwargs)
-    if val is not None:
-        return val
-    new_args = (_crawl(arg, func, *args, **kwargs) for arg in expr.args)
-    return expr.func(*new_args)
-
-
-def _sub_func(expr, sub_dict):
-    """Perform direct matching substitution, ignoring derivatives."""
-    if expr in sub_dict:
-        return sub_dict[expr]
-    elif not expr.args or expr.is_Derivative:
-        return expr
-
-
-def _tan_repl_func(expr):
-    """Replace tan with sin/cos."""
-    if isinstance(expr, tan):
-        return sin(*expr.args) / cos(*expr.args)
-    elif not expr.args or expr.is_Derivative:
-        return expr
-
-
-def _smart_subs(expr, sub_dict):
-    """Performs subs, checking for conditions that may result in `nan` or
-    `oo`, and attempts to simplify them out.
-
-    The expression tree is traversed twice, and the following steps are
-    performed on each expression node:
-    - First traverse:
-        Replace all `tan` with `sin/cos`.
-    - Second traverse:
-        If node is a fraction, check if the denominator evaluates to 0.
-        If so, attempt to simplify it out. Then if node is in sub_dict,
-        sub in the corresponding value."""
-    expr = _crawl(expr, _tan_repl_func)
-
-    def _recurser(expr, sub_dict):
-        # Decompose the expression into num, den
-        num, den = _fraction_decomp(expr)
-        if den != 1:
-            # If there is a non trivial denominator, we need to handle it
-            denom_subbed = _recurser(den, sub_dict)
-            if denom_subbed.evalf() == 0:
-                # If denom is 0 after this, attempt to simplify the bad expr
-                expr = simplify(expr)
-            else:
-                # Expression won't result in nan, find numerator
-                num_subbed = _recurser(num, sub_dict)
-                return num_subbed / denom_subbed
-        # We have to crawl the tree manually, because `expr` may have been
-        # modified in the simplify step. First, perform subs as normal:
-        val = _sub_func(expr, sub_dict)
-        if val is not None:
-            return val
-        new_args = (_recurser(arg, sub_dict) for arg in expr.args)
-        return expr.func(*new_args)
-    return _recurser(expr, sub_dict)
-
-
-def _fraction_decomp(expr):
-    """Return num, den such that expr = num/den"""
-    if not isinstance(expr, Mul):
-        return expr, 1
-    num = []
-    den = []
-    for a in expr.args:
-        if a.is_Pow and a.args[1] < 0:
-            den.append(1 / a)
+    if kwargs['smart'] == True:
+        if hasattr(expr, 'cancel'):
+            expr = expr.cancel()
         else:
-            num.append(a)
-    if not den:
-        return expr, 1
-    num = Mul(*num)
-    den = Mul(*den)
-    return num, den
+            try:
+                # Try to cancel the expression. We can't use cancel() on
+                # everything, only on rational expressions.
+                num, den = expr.as_numer_denom()
+                # as_numer_denom() will sometimes just return the expression as
+                # the numerator and 1 as the denominator. In this case, we
+                # can't do any cancelling.
+                if den != 1:
+                    # We can't use cancel() on the whole expression, because that
+                    # will give us an unevaluated Mul. So we have to cancel the
+                    # numerator and denominator separately.
+                    num = num.cancel()
+                    den = den.cancel()
+                    expr = num / den
+            except:
+                pass
+
+    return _subs_keep_derivs(expr, sub_dict)
+
+
+def _mat_inv_mul(A, B):
+    """Symbolically inverts a matrix and right multiplies it with another
+    matrix, all while trying to keep the expression simplified.
+
+    A is a square matrix, B is a column matrix."""
+
+    temp1 = [Dummy() for i in range(A.shape[0])]
+    temp2 = [Dummy() for i in range(A.shape[0])]
+    temp3 = A.LUsolve(B)
+    temp3 = Matrix([i.T for i in temp3]).T
+    return temp3.subs(dict(list(zip(temp1, A)))).subs(dict(list(zip(temp2, B))))
+
+
+def _subs_keep_derivs(expr, sub_dict):
+    """ Performs subs exactly as subs normally would be,
+    but doesn't sub in expressions inside Derivatives. """
+
+    ds = expr.atoms(Derivative)
+    gs = [Dummy() for d in ds]
+    deriv_dict = dict(zip(gs, ds))
+    dict_to = dict(zip(ds, gs))
+    dict_from = dict(zip(gs, ds))
+    return expr.subs(deriv_dict).subs(dict_to).subs(sub_dict).subs(dict_from)
 
 
 def _f_list_parser(fl, ref_frame):
