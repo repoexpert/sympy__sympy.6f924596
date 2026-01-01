@@ -1,21 +1,26 @@
 """Transform a string with Python-like source code into SymPy expression. """
 
-from tokenize import (generate_tokens, untokenize, TokenError,
-    NUMBER, STRING, NAME, OP, ENDMARKER, ERRORTOKEN, NEWLINE)
+from __future__ import print_function, division
+
+from .sympy_tokenize import \
+    generate_tokens, untokenize, TokenError, \
+    NUMBER, STRING, NAME, OP, ENDMARKER
 
 from keyword import iskeyword
 
 import ast
+import re
 import unicodedata
-from io import StringIO
 
-from sympy.core.compatibility import iterable
+import sympy
+from sympy.core.compatibility import exec_, StringIO
 from sympy.core.basic import Basic
 from sympy.core import Symbol
 from sympy.core.function import arity
 from sympy.utilities.misc import filldedent, func_name
 
 
+_re_repeated = re.compile(r"^(\d*)\.(\d*)\[(\d+)\]$")
 
 def _token_splittable(token):
     """
@@ -621,24 +626,26 @@ def lambda_notation(tokens, local_dict, global_dict):
 def factorial_notation(tokens, local_dict, global_dict):
     """Allows standard notation for factorial."""
     result = []
-    nfactorial = 0
+    prevtoken = ''
     for toknum, tokval in tokens:
-        if toknum == ERRORTOKEN:
+        if toknum == OP:
             op = tokval
-            if op == '!':
-                nfactorial += 1
+
+            if op == '!!':
+                if prevtoken == '!' or prevtoken == '!!':
+                    raise TokenError
+                result = _add_factorial_tokens('factorial2', result)
+            elif op == '!':
+                if prevtoken == '!' or prevtoken == '!!':
+                    raise TokenError
+                result = _add_factorial_tokens('factorial', result)
             else:
-                nfactorial = 0
                 result.append((OP, op))
         else:
-            if nfactorial == 1:
-                result = _add_factorial_tokens('factorial', result)
-            elif nfactorial == 2:
-                result = _add_factorial_tokens('factorial2', result)
-            elif nfactorial > 2:
-                raise TokenError
-            nfactorial = 0
             result.append((toknum, tokval))
+
+        prevtoken = tokval
+
     return result
 
 
@@ -657,106 +664,15 @@ def convert_xor(tokens, local_dict, global_dict):
     return result
 
 
-def repeated_decimals(tokens, local_dict, global_dict):
-    """
-    Allows 0.2[1] notation to represent the repeated decimal 0.2111... (19/90)
-
-    Run this before auto_number.
-
-    """
-    result = []
-
-    def is_digit(s):
-        return all(i in '0123456789_' for i in s)
-
-    # num will running match any DECIMAL [ INTEGER ]
-    num = []
-    for toknum, tokval in tokens:
-        if toknum == NUMBER:
-            if (not num and '.' in tokval and 'e' not in tokval.lower() and
-                'j' not in tokval.lower()):
-                num.append((toknum, tokval))
-            elif is_digit(tokval)and  len(num) == 2:
-                num.append((toknum, tokval))
-            elif is_digit(tokval) and len(num) == 3 and is_digit(num[-1][1]):
-                # Python 2 tokenizes 00123 as '00', '123'
-                # Python 3 tokenizes 01289 as '012', '89'
-                num.append((toknum, tokval))
-            else:
-                num = []
-        elif toknum == OP:
-            if tokval == '[' and len(num) == 1:
-                num.append((OP, tokval))
-            elif tokval == ']' and len(num) >= 3:
-                num.append((OP, tokval))
-            elif tokval == '.' and not num:
-                # handle .[1]
-                num.append((NUMBER, '0.'))
-            else:
-                num = []
-        else:
-            num = []
-
-        result.append((toknum, tokval))
-
-        if num and num[-1][1] == ']':
-            # pre.post[repetend] = a + b/c + d/e where a = pre, b/c = post,
-            # and d/e = repetend
-            result = result[:-len(num)]
-            pre, post = num[0][1].split('.')
-            repetend = num[2][1]
-            if len(num) == 5:
-                repetend += num[3][1]
-
-            pre = pre.replace('_', '')
-            post = post.replace('_', '')
-            repetend = repetend.replace('_', '')
-
-            zeros = '0'*len(post)
-            post, repetends = [w.lstrip('0') for w in [post, repetend]]
-                                        # or else interpreted as octal
-
-            a = pre or '0'
-            b, c = post or '0', '1' + zeros
-            d, e = repetends, ('9'*len(repetend)) + zeros
-
-            seq = [
-                (OP, '('),
-                    (NAME, 'Integer'),
-                    (OP, '('),
-                        (NUMBER, a),
-                    (OP, ')'),
-                    (OP, '+'),
-                    (NAME, 'Rational'),
-                    (OP, '('),
-                        (NUMBER, b),
-                        (OP, ','),
-                        (NUMBER, c),
-                    (OP, ')'),
-                    (OP, '+'),
-                    (NAME, 'Rational'),
-                    (OP, '('),
-                        (NUMBER, d),
-                        (OP, ','),
-                        (NUMBER, e),
-                    (OP, ')'),
-                (OP, ')'),
-            ]
-            result.extend(seq)
-            num = []
-
-    return result
-
-
 def auto_number(tokens, local_dict, global_dict):
-    """
-    Converts numeric literals to use SymPy equivalents.
+    """Converts numeric literals to use SymPy equivalents.
 
-    Complex numbers use ``I``, integer literals use ``Integer``, and float
-    literals use ``Float``.
+    Complex numbers use ``I``; integer literals use ``Integer``, float
+    literals use ``Float``, and repeating decimals use ``Rational``.
 
     """
     result = []
+    prevtoken = ''
 
     for toknum, tokval in tokens:
         if toknum == NUMBER:
@@ -769,8 +685,35 @@ def auto_number(tokens, local_dict, global_dict):
 
             if '.' in number or (('e' in number or 'E' in number) and
                     not (number.startswith('0x') or number.startswith('0X'))):
-                seq = [(NAME, 'Float'), (OP, '('),
-                    (NUMBER, repr(str(number))), (OP, ')')]
+                match = _re_repeated.match(number)
+
+                if match is not None:
+                    # Clear repeating decimals, e.g. 3.4[31] -> (3 + 4/10 + 31/990)
+                    pre, post, repetend = match.groups()
+
+                    zeros = '0'*len(post)
+                    post, repetends = [w.lstrip('0') for w in [post, repetend]]
+                                                # or else interpreted as octal
+
+                    a = pre or '0'
+                    b, c = post or '0', '1' + zeros
+                    d, e = repetends, ('9'*len(repetend)) + zeros
+
+                    seq = [
+                        (OP, '('),
+                        (NAME,
+                         'Integer'), (OP, '('), (NUMBER, a), (OP, ')'),
+                        (OP, '+'),
+                        (NAME, 'Rational'), (OP, '('), (
+                            NUMBER, b), (OP, ','), (NUMBER, c), (OP, ')'),
+                        (OP, '+'),
+                        (NAME, 'Rational'), (OP, '('), (
+                            NUMBER, d), (OP, ','), (NUMBER, e), (OP, ')'),
+                        (OP, ')'),
+                    ]
+                else:
+                    seq = [(NAME, 'Float'), (OP, '('),
+                           (NUMBER, repr(str(number))), (OP, ')')]
             else:
                 seq = [(NAME, 'Integer'), (OP, '('), (
                     NUMBER, number), (OP, ')')]
@@ -870,8 +813,7 @@ def convert_equals_signs(result, local_dict, global_dict):
 #: Standard transformations for :func:`parse_expr`.
 #: Inserts calls to :class:`~.Symbol`, :class:`~.Integer`, and other SymPy
 #: datatypes and allows the use of standard factorial notation (e.g. ``x!``).
-standard_transformations = (lambda_notation, auto_symbol, repeated_decimals, auto_number,
-    factorial_notation)
+standard_transformations = (lambda_notation, auto_symbol, auto_number, factorial_notation)
 
 
 def stringify_expr(s, local_dict, global_dict, transformations):
