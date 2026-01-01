@@ -578,46 +578,6 @@ def auto_symbol(tokens, local_dict, global_dict):
     return result
 
 
-def lambda_notation(tokens, local_dict, global_dict):
-    """Substitutes "lambda" with its Sympy equivalent Lambda().
-    However, the conversion doesn't take place if only "lambda"
-    is passed because that is a syntax error.
-
-    """
-    result = []
-    flag = False
-    toknum, tokval = tokens[0]
-    tokLen = len(tokens)
-
-    if toknum == NAME and tokval == 'lambda':
-        if tokLen == 2 or tokLen == 3 and tokens[1][0] == NEWLINE:
-            # In Python 3.6.7+, inputs without a newline get NEWLINE added to
-            # the tokens
-            result.extend(tokens)
-        elif tokLen > 2:
-            result.extend([
-                (NAME, 'Lambda'),
-                (OP, '('),
-                (OP, '('),
-                (OP, ')'),
-                (OP, ')'),
-            ])
-            for tokNum, tokVal in tokens[1:]:
-                if tokNum == OP and tokVal == ':':
-                    tokVal = ','
-                    flag = True
-                if not flag and tokNum == OP and tokVal in ['*', '**']:
-                    raise TokenError("Starred arguments in lambda not supported")
-                if flag:
-                    result.insert(-1, (tokNum, tokVal))
-                else:
-                    result.insert(-2, (tokNum, tokVal))
-    else:
-        result.extend(tokens)
-
-    return result
-
-
 def factorial_notation(tokens, local_dict, global_dict):
     """Allows standard notation for factorial."""
     result = []
@@ -870,7 +830,7 @@ def convert_equals_signs(result, local_dict, global_dict):
 #: Standard transformations for :func:`parse_expr`.
 #: Inserts calls to :class:`~.Symbol`, :class:`~.Integer`, and other SymPy
 #: datatypes and allows the use of standard factorial notation (e.g. ``x!``).
-standard_transformations = (lambda_notation, auto_symbol, repeated_decimals, auto_number,
+standard_transformations = (auto_symbol, repeated_decimals, auto_number,
     factorial_notation)
 
 
