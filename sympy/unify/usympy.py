@@ -30,8 +30,8 @@ def is_commutative(x):
         return False
     if sympy_commutative(x.op):
         return True
-    if issubclass(x.op, Mul):
-        return all(construct(arg).is_commutative for arg in x.args)
+    if isinstance(x.op, Expr):
+        return _build(x).is_commutative
 
 def mk_matchtype(typ):
     def matchtype(x):
