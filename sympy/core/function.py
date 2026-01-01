@@ -323,6 +323,7 @@ class Application(Basic, metaclass=FunctionClass):
         The eval() method is called when the class cls is about to be
         instantiated and it should return either some simplified instance
         (possible of some other class), or if the class cls should be
+
         unmodified, return None.
 
         Examples of eval() for the function "sign"
@@ -776,23 +777,14 @@ class Function(Application, Expr):
         """
         if not (1 <= argindex <= len(self.args)):
             raise ArgumentIndexError(self, argindex)
-        ix = argindex - 1
-        A = self.args[ix]
-        if A._diff_wrt:
-            if len(self.args) == 1 or not A.is_Symbol:
-                return _derivative_dispatch(self, A)
-            for i, v in enumerate(self.args):
-                if i != ix and A in v.free_symbols:
-                    # it can't be in any other argument's free symbols
-                    # issue 8510
-                    break
-            else:
-                    return _derivative_dispatch(self, A)
-
-        # See issue 4624 and issue 4719, 5600 and 8510
-        D = Dummy('xi_%i' % argindex, dummy_index=hash(A))
-        args = self.args[:ix] + (D,) + self.args[ix + 1:]
-        return Subs(Derivative(self.func(*args), D), D, A)
+        if not self.args[argindex - 1].is_Symbol:
+            # See issue 4624 and issue 4719 and issue 5600
+            arg_dummy = Dummy('xi_%i' % argindex)
+            arg_dummy.dummy_index = hash(self.args[argindex - 1])
+            return Subs(Derivative(
+                self.subs(self.args[argindex - 1], arg_dummy),
+                arg_dummy), arg_dummy, self.args[argindex - 1])
+        return Derivative(self, self.args[argindex - 1], evaluate=False)
 
     def _eval_as_leading_term(self, x, cdir=0):
         """Stub that should be overridden by new Functions to return
