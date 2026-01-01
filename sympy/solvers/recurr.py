@@ -66,7 +66,7 @@ from sympy.core.compatibility import default_sort_key
 from sympy.utilities.iterables import numbered_symbols
 
 
-def rsolve_poly(coeffs, f, n, shift=0, **hints):
+def rsolve_poly(coeffs, f, n, **hints):
     r"""
     Given linear recurrence operator `\operatorname{L}` of order
     `k` with polynomial coefficients and inhomogeneous equation
@@ -188,7 +188,7 @@ def rsolve_poly(coeffs, f, n, shift=0, **hints):
         y = E = S.Zero
 
         for i in range(N + 1):
-            C.append(Symbol('C' + str(i + shift)))
+            C.append(Symbol('C' + str(i)))
             y += C[i] * n**i
 
         for i in range(r + 1):
@@ -301,7 +301,7 @@ def rsolve_poly(coeffs, f, n, shift=0, **hints):
         if not homogeneous:
             h = Add(*[(g*p).expand() for g, p in zip(G, P)])
 
-        C = [Symbol('C' + str(i + shift)) for i in range(A)]
+        C = [Symbol('C' + str(i)) for i in range(A)]
 
         g = lambda i: Add(*[c*_delta(q, i) for c, q in zip(C, Q)])
 
@@ -625,7 +625,7 @@ def rsolve_hyper(coeffs, f, n, **hints):
                 C = Symbol("C" + str(len(symbols)))
                 s = [C]
             else:
-                C, s = rsolve_poly(recurr_coeffs, 0, n, len(symbols), symbols=True)
+                (C, s) = rsolve_poly([polys[i].as_expr()*z**i for i in range(r + 1)], 0, n, symbols=True)
 
             if C is not None and C is not S.Zero:
                 symbols |= set(s)
