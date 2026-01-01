@@ -1245,21 +1245,16 @@ class Mul(Expr, AssocOp):
             return self.is_zero
 
     def _eval_is_zero(self):
-        zero = infinite = False
+        zero = None
         for a in self.args:
-            z = a.is_zero
-            if z:
-                if infinite:
-                    return  # 0*oo is nan and nan.is_zero is None
+            if a.is_zero:
                 zero = True
-            else:
-                if not a.is_finite:
-                    if zero:
-                        return  # 0*oo is nan and nan.is_zero is None
-                    infinite = True
-                if zero is False and z is None:  # trap None
-                    zero = None
-        return zero
+                continue
+            bound = a.is_bounded
+            if not bound:
+                return bound
+        if zero:
+            return True
 
     # without involving odd/even checks this code would suffice:
     #_eval_is_integer = lambda self: _fuzzy_group(
@@ -1308,102 +1303,138 @@ class Mul(Expr, AssocOp):
         return has_polar and \
             all(arg.is_polar or arg.is_positive for arg in self.args)
 
-    def _eval_is_extended_real(self):
-        return self._eval_real_imag(True)
-
-    def _eval_real_imag(self, real):
-        zero = False
-        t_not_re_im = None
-
+    def _eval_is_real(self):
+        from sympy.core.logic import fuzzy_not
+        im_count = 0
+        is_neither = False
+        is_zero = False
         for t in self.args:
-            if (t.is_complex or t.is_infinite) is False and t.is_extended_real is False:
-                return False
-            elif t.is_imaginary:  # I
-                real = not real
-            elif t.is_extended_real:  # 2
-                if not zero:
-                    z = t.is_zero
-                    if not z and zero is False:
-                        zero = z
-                    elif z:
-                        if all(a.is_finite for a in self.args):
-                            return True
-                        return
-            elif t.is_extended_real is False:
-                # symbolic or literal like `2 + I` or symbolic imaginary
-                if t_not_re_im:
-                    return  # complex terms might cancel
-                t_not_re_im = t
-            elif t.is_imaginary is False:  # symbolic like `2` or `2 + I`
-                if t_not_re_im:
-                    return  # complex terms might cancel
-                t_not_re_im = t
+            if t.is_imaginary:
+                im_count += 1
+                continue
+            t_real = t.is_real
+            if t_real:
+                if not is_zero:
+                    is_zero = fuzzy_not(t.is_nonzero)
+                    if is_zero:
+                        return True
+                continue
+            elif t_real is False:
+                if is_neither:
+                    return
+                else:
+                    is_neither = True
             else:
                 return
 
-        if t_not_re_im:
-            if t_not_re_im.is_extended_real is False:
-                if real:  # like 3
-                    return zero  # 3*(smthng like 2 + I or i) is not real
-            if t_not_re_im.is_imaginary is False:  # symbolic 2 or 2 + I
-                if not real:  # like I
-                    return zero  # I*(smthng like 2 or 2 + I) is not real
-        elif zero is False:
-            return real  # can't be trumped by 0
-        elif real:
-            return real  # doesn't matter what zero is
+        if is_neither:
+            if im_count % 2 == 0:
+                if is_zero is False:
+                    return False
+        else:
+            if im_count % 2 == 0:
+                return True
+            else:
+                return is_zero
 
     def _eval_is_imaginary(self):
-        z = self.is_zero
-        if z:
-            return False
-        if self.is_finite is False:
-            return False
-        elif z is False and self.is_finite is True:
-            return self._eval_real_imag(False)
+        from sympy.core.logic import fuzzy_not
+        im_count = 0
+        is_neither = False
+        is_zero = False
+        for t in self.args:
+            if t.is_imaginary:
+                im_count += 1
+                continue
+            t_real = t.is_real
+            if t_real:
+                if not is_zero:
+                    is_zero = fuzzy_not(t.is_nonzero)
+                    if is_zero:
+                        return False
+                continue
+            elif t_real is False:
+                if is_neither:
+                    return None
+                else:
+                    is_neither = True
+            else:
+                return None
+
+        if is_neither:
+            return is_zero
+        else:
+            if im_count % 2 == 1:
+                if is_zero is False:
+                    return True
+            else:
+                return False
 
     def _eval_is_hermitian(self):
-        return self._eval_herm_antiherm(True)
-
-    def _eval_herm_antiherm(self, real):
-        one_nc = zero = one_neither = False
-
+        from sympy.core.logic import fuzzy_not
+        nc_count = 0
+        im_count = 0
+        is_neither = False
+        is_zero = False
         for t in self.args:
             if not t.is_commutative:
-                if one_nc:
+                nc_count += 1
+                if nc_count > 1:
                     return
-                one_nc = True
-
             if t.is_antihermitian:
-                real = not real
-            elif t.is_hermitian:
-                if not zero:
-                    z = t.is_zero
-                    if not z and zero is False:
-                        zero = z
-                    elif z:
-                        if all(a.is_finite for a in self.args):
-                            return True
-                        return
-            elif t.is_hermitian is False:
-                if one_neither:
+                im_count += 1
+                continue
+            t_real = t.is_hermitian
+            if t_real:
+                if not is_zero:
+                    is_zero = fuzzy_not(t.is_nonzero)
+                    if is_zero:
+                        return True
+                continue
+            elif t_real is False:
+                if is_neither:
                     return
-                one_neither = True
+                else:
+                    is_neither = True
             else:
                 return
 
-        if one_neither:
-            if real:
-                return zero
-        elif zero is False or real:
-            return real
+        if is_neither:
+            if im_count % 2 == 0:
+                if is_zero is False:
+                    return False
+        else:
+            if im_count % 2 == 0:
+                return True
+            else:
+                return is_zero
 
     def _eval_is_antihermitian(self):
-        z = self.is_zero
-        if z:
+        nc_count = 0
+        im_count = 0
+        is_neither = False
+        for t in self.args:
+            if not t.is_commutative:
+                nc_count += 1
+                if nc_count > 1:
+                    return None
+            if t.is_antihermitian:
+                im_count += 1
+                continue
+            t_real = t.is_hermitian
+            if t_real:
+                continue
+            elif t_real is False:
+                if is_neither:
+                    return None
+                else:
+                    is_neither = True
+            else:
+                return None
+        if is_neither:
             return False
-        elif z is False:
-            return self._eval_herm_antiherm(False)
+
+        return (im_count % 2 == 1)
 
     def _eval_is_irrational(self):
         for t in self.args:
