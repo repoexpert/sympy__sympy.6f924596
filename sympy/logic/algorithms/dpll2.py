@@ -12,15 +12,15 @@ References:
 from collections import defaultdict
 from heapq import heappush, heappop
 
-from sympy import ordered
-from sympy.assumptions.cnf import EncodedCNF
+from sympy.core import Symbol
+from sympy import Predicate
+from sympy.logic.boolalg import conjuncts, to_cnf, to_int_repr
 
 
-def dpll_satisfiable(expr, all_models=False):
+def dpll_satisfiable(expr):
     """
     Check satisfiability of a propositional sentence.
     It returns a model rather than True when it succeeds.
-    Returns a generator of all models if all_models is True.
 
     Examples
     ========
@@ -33,27 +33,17 @@ def dpll_satisfiable(expr, all_models=False):
     False
 
     """
-    if not isinstance(expr, EncodedCNF):
-        exprs = EncodedCNF()
-        exprs.add_prop(expr)
-        expr = exprs
+    symbols = list(expr.atoms(Symbol, Predicate))
+    symbols_int_repr = range(1, len(symbols) + 1)
+    clauses = conjuncts(to_cnf(expr))
+    clauses_int_repr = to_int_repr(clauses, symbols)
 
-    # Return UNSAT when False (encoded as 0) is present in the CNF
-    if {0} in expr.data:
-        if all_models:
-            return (f for f in [False])
+    # Return UNSAT when False is present in the CNF
+    if {frozenset()} in clauses_int_repr:
         return False
 
-    solver = SATSolver(expr.data, expr.variables, set(), expr.symbols)
-    models = solver._find_model()
-
-    if all_models:
-        return _all_models(models)
-
-    try:
-        return next(models)
-    except StopIteration:
-        return False
+    solver = SATSolver(clauses_int_repr, symbols_int_repr, set(), symbols)
+    result = solver._find_model()
 
     # Uncomment to confirm the solution is valid (hitting set for the clauses)
     #else:
