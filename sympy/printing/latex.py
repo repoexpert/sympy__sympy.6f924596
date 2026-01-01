@@ -226,10 +226,8 @@ class LatexPrinter(Printer):
     def _add_parens_lspace(self, s):
         return r"\left( {}\right)".format(s)
 
-    def parenthesize(self, item, level, is_neg=False, strict=False):
+    def parenthesize(self, item, level, strict=False):
         prec_val = precedence_traditional(item)
-        if is_neg and strict:
-            return self._add_parens(self._print(item))
 
         if (prec_val < level) or ((not strict) and prec_val <= level):
             return self._add_parens(self._print(item))
