@@ -17,10 +17,6 @@ class AskIntegerHandler(CommonHandler):
     """
 
     @staticmethod
-    def Expr(expr, assumptions):
-        return expr.is_integer
-
-    @staticmethod
     def _number(expr, assumptions):
         # helper method
         try:
@@ -102,10 +98,6 @@ class AskRationalHandler(CommonHandler):
 
 
     @staticmethod
-    def Expr(expr, assumptions):
-        return expr.is_rational
-
-    @staticmethod
     def Add(expr, assumptions):
         """
         Rational + Rational     -> Rational
@@ -166,10 +158,6 @@ class AskIrrationalHandler(CommonHandler):
 
 
     @staticmethod
-    def Expr(expr, assumptions):
-        return expr.is_irrational
-
-    @staticmethod
     def Basic(expr, assumptions):
         _real = ask(Q.real(expr), assumptions)
         if _real:
@@ -186,10 +174,6 @@ class AskRealHandler(CommonHandler):
     Handler for Q.real.
     Test that an expression belongs to the field of real numbers.
     """
-
-    @staticmethod
-    def Expr(expr, assumptions):
-        return expr.is_real
 
     @staticmethod
     def _number(expr, assumptions):
@@ -415,10 +399,6 @@ class AskComplexHandler(CommonHandler):
     """
 
     @staticmethod
-    def Expr(expr, assumptions):
-        return expr.is_complex
-
-    @staticmethod
     def Add(expr, assumptions):
         return test_closed_group(expr, assumptions, Q.complex)
 
@@ -442,10 +422,6 @@ class AskImaginaryHandler(CommonHandler):
     Test that an expression belongs to the field of imaginary numbers,
     that is, numbers in the form x*I, where x is real.
     """
-
-    @staticmethod
-    def Expr(expr, assumptions):
-        return expr.is_imaginary
 
     @staticmethod
     def _number(expr, assumptions):

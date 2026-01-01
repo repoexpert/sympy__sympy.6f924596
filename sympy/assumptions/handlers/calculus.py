@@ -49,8 +49,6 @@ class AskFiniteHandler(CommonHandler):
         True
 
         """
-        if expr.is_finite is not None:
-            return expr.is_finite
         if Q.finite(expr) in conjuncts(assumptions):
             return True
         return None
