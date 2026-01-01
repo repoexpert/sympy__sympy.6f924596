@@ -241,13 +241,13 @@ class Add(Expr, AssocOp):
 
         if coeff is S.ComplexInfinity:
             # zoo might be
-            #   infinite_real + finite_im
-            #   finite_real + infinite_im
-            #   infinite_real + infinite_im
-            # addition of a finite real or imaginary number won't be able to
-            # change the zoo nature; adding an infinite qualtity would result
-            # in a NaN condition if it had sign opposite of the infinite
-            # portion of zoo, e.g., infinite_real - infinite_real.
+            #   unbounded_real + bounded_im
+            #   bounded_real + unbounded_im
+            #   unbounded_real + unbounded_im
+            # addition of a bounded real or imaginary number won't be able to
+            # change the zoo nature; if unbounded a NaN condition could result
+            # if the unbounded symbol had sign opposite of the unbounded
+            # portion of zoo, e.g., unbounded_real - unbounded_real.
             newseq = [c for c in newseq if not (c.is_finite and
                                                 c.is_extended_real is not None)]
 
@@ -652,7 +652,7 @@ class Add(Expr, AssocOp):
                     if v is not None and v != self and v.is_extended_positive:
                         return True
         pos = nonneg = nonpos = unknown_sign = False
-        saw_INF = set()
+        unbounded = set()
         args = [a for a in self.args if not a.is_zero]
         if not args:
             return False
@@ -660,8 +660,8 @@ class Add(Expr, AssocOp):
             ispos = a.is_extended_positive
             infinite = a.is_infinite
             if infinite:
-                saw_INF.add(fuzzy_or((ispos, a.is_extended_nonnegative)))
-                if True in saw_INF and False in saw_INF:
+                unbounded.add(fuzzy_or((ispos, a.is_extended_nonnegative)))
+                if True in unbounded and False in unbounded:
                     return
             if ispos:
                 pos = True
@@ -677,10 +677,10 @@ class Add(Expr, AssocOp):
                 return
             unknown_sign = True
 
-        if saw_INF:
-            if len(saw_INF) > 1:
+        if unbounded:
+            if len(unbounded) > 1:
                 return
-            return saw_INF.pop()
+            return unbounded.pop()
         elif unknown_sign:
             return
         elif not nonpos and not nonneg and pos:
@@ -736,7 +736,7 @@ class Add(Expr, AssocOp):
                     if v is not None and v != self and v.is_extended_negative:
                         return True
         neg = nonpos = nonneg = unknown_sign = False
-        saw_INF = set()
+        unbounded = set()
         args = [a for a in self.args if not a.is_zero]
         if not args:
             return False
@@ -744,8 +744,8 @@ class Add(Expr, AssocOp):
             isneg = a.is_extended_negative
             infinite = a.is_infinite
             if infinite:
-                saw_INF.add(fuzzy_or((isneg, a.is_extended_nonpositive)))
-                if True in saw_INF and False in saw_INF:
+                unbounded.add(fuzzy_or((isneg, a.is_extended_nonpositive)))
+                if True in unbounded and False in unbounded:
                     return
             if isneg:
                 neg = True
@@ -761,10 +761,10 @@ class Add(Expr, AssocOp):
                 return
             unknown_sign = True
 
-        if saw_INF:
-            if len(saw_INF) > 1:
+        if unbounded:
+            if len(unbounded) > 1:
                 return
-            return saw_INF.pop()
+            return unbounded.pop()
         elif unknown_sign:
             return
         elif not nonneg and not nonpos and neg:
@@ -890,7 +890,7 @@ class Add(Expr, AssocOp):
         if not expr.is_Add:
             return expr.as_leading_term(x, cdir=cdir)
 
-        infinite = [t for t in expr.args if t.is_infinite]
+        unbounded = [t for t in expr.args if t.is_infinite]
 
         leading_terms = [t.as_leading_term(x, cdir=cdir) for t in expr.args]
 
@@ -924,7 +924,7 @@ class Add(Expr, AssocOp):
             return res.as_leading_term(x, cdir=cdir)
 
         elif new_expr is S.NaN:
-            return old.func._from_args(infinite)
+            return old.func._from_args(unbounded)
 
         else:
             return new_expr

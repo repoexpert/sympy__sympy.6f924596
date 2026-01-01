@@ -121,7 +121,7 @@ class AskFiniteHandler(CommonHandler):
 
         """
 
-        sign = -1  # sign of unknown or infinite
+        sign = -1  # sign of unknown or unbounded
         result = True
         for arg in expr.args:
             _bounded = ask(Q.finite(arg), assumptions)

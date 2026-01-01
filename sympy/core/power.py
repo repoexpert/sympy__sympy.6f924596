@@ -496,6 +496,7 @@ class Pow(Expr):
                     exp = phi + Mod(exp, phi)
                     return Mod(Pow(base, exp, evaluate=False), q)
 
+
     def _eval_is_even(self):
         if self.exp.is_integer and self.exp.is_positive:
             return self.base.is_even
