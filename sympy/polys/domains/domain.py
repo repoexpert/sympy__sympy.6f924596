@@ -159,9 +159,9 @@ class Domain:
 
         raise CoercionFailed("can't convert %s of type %s to %s" % (element, type(element), self))
 
-    def of_type(self, element):
-        """Check if ``a`` is of type ``dtype``. """
-        return isinstance(element, self.tp) # XXX: this isn't correct, e.g. PolyElement
+    def of_type(self, a):
+        """Check if `a` is of type `dtype`. """
+        return type(a) is type(self.one)
 
     def __contains__(self, a):
         """Check if ``a`` belongs to this domain. """
