@@ -350,10 +350,9 @@ class Application(Basic, metaclass=FunctionClass):
         return self.__class__
 
     def _eval_subs(self, old, new):
-        if (old.is_Function and new.is_Function and
-            callable(old) and callable(new) and
-            old == self.func and len(self.args) in new.nargs):
-            return new(*[i._subs(old, new) for i in self.args])
+        if (old.is_Function and new.is_Function and old == self.func and
+            len(self.args) in new.nargs):
+            return new(*self.args)
 
 
 class Function(Application, Expr):
