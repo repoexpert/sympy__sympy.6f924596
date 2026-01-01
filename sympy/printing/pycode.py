@@ -131,9 +131,6 @@ class AbstractPythonCodePrinter(CodePrinter):
     def _format_code(self, lines):
         return lines
 
-    def _get_statement(self, codestring):
-        return "{}".format(codestring)
-
     def _get_comment(self, text):
         return "  # {}".format(text)
 
