@@ -2916,12 +2916,6 @@ class Infinity(Number, metaclass=Singleton):
         ``oo ** -p``     ``0``   ``p`` is number, ``oo``
         ================ ======= ==============================
 
-        See Also
-        ========
-        Pow
-        NaN
-        NegativeInfinity
-
         """
         from sympy.functions import re
 
@@ -3084,13 +3078,6 @@ class NegativeInfinity(Number, metaclass=Singleton):
         ``(-oo) ** e``   ``oo``  ``e`` is positive even integer
         ``(-oo) ** o``   ``-oo`` ``o`` is positive odd integer
         ================ ======= ==============================
-
-        See Also
-        ========
-
-        Infinity
-        Pow
-        NaN
 
         """
         if expt.is_number:
