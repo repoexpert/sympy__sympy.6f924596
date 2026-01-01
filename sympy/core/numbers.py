@@ -33,9 +33,10 @@ from .parameters import global_parameters
 
 from sympy.utilities.exceptions import SymPyDeprecationWarning
 
-rnd = mlib.round_nearest
+import decimal
 
-_LOG2 = math.log(2)
+
+rnd = mlib.round_nearest
 
 
 def comp(z1, z2, tol=None):
@@ -1962,16 +1963,26 @@ class Rational(Number):
         return super().__hash__()
 
     def factors(self, limit=None, use_trial=True, use_rho=False,
-                use_pm1=False, verbose=False, visual=False):
+                use_pm1=False, verbose=False):
         """A wrapper to factorint which return factors of self that are
         smaller than limit (or cheap to compute). Special methods of
         factoring are disabled by default so that only trial division is used.
         """
-        from sympy.ntheory import factorrat
+        from sympy.ntheory import factorrat, factorint
 
-        return factorrat(self, limit=limit, use_trial=use_trial,
+        f = factorrat(self, limit=limit, use_trial=use_trial,
                       use_rho=use_rho, use_pm1=use_pm1,
                       verbose=verbose).copy()
+        for p, e in factorint(self.q, limit=limit,
+                              use_trial=use_trial,
+                              use_rho=use_rho,
+                              use_pm1=use_pm1,
+                              verbose=verbose).items():
+            try: f[p] += -e
+            except KeyError: f[p] = -e
+
+        if len(f)>1 and 1 in f: del f[1]
+        return f
 
     def numerator(self):
         return self.p
@@ -2683,12 +2694,8 @@ class One(IntegerConstant, metaclass=Singleton):
         return
 
     @staticmethod
-    def factors(limit=None, use_trial=True, use_rho=False, use_pm1=False,
-                verbose=False, visual=False):
-        if visual:
-            return S.One
-        else:
-            return {}
+    def factors():
+        return {1: 1}
 
 
 class NegativeOne(IntegerConstant, metaclass=Singleton):
