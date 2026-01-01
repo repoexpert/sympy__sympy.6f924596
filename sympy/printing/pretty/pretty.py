@@ -596,18 +596,16 @@ class PrettyPrinter(Printer):
                 for i in reversed(range(1, d)):
                     lines.append('%s/%s' % (' '*i, ' '*(w - i)))
                 lines.append("/" + "_"*(w - 1) + ',')
-                return d, h + more, lines, more
+                return d, h + more, lines
             else:
-                w = w + more
-                d = d + more
-                vsum = vobj('sum', 4)
-                lines.append("_"*(w))
-                for i in range(0, d):
-                    lines.append('%s%s%s' % (' '*i, vsum[2], ' '*(w - i - 1)))
-                for i in reversed(range(0, d)):
-                    lines.append('%s%s%s' % (' '*i, vsum[4], ' '*(w - i - 1)))
-                lines.append(vsum[8]*(w))
-                return d, h + 2*more, lines, more
+                vsum = vobj('sum', 4)   # contains all characters necessary
+                lines.append("_"*(w + more))
+                for i in range(0, d + more): # only even number of lines
+                    lines.append('%s%s%s' % (' '*i, vsum[2], ' '*(w - i)))
+                for i in reversed(range(0, d + more)):
+                    lines.append('%s%s%s' % (' '*i, vsum[4], ' '*(w - i)))
+                lines.append(vsum[8]*(w + more))
+                return d, h + 2*more, lines
 
         f = expr.function
 
@@ -629,7 +627,7 @@ class PrettyPrinter(Printer):
             max_upper = max(max_upper, prettyUpper.height())
 
             # Create sum sign based on the height of the argument
-            d, h, slines, adjustment = asum(
+            d, h, slines = asum(
                 H, prettyLower.width(), prettyUpper.width(), ascii_mode)
             prettySign = stringPict('')
             prettySign = prettyForm(*prettySign.stack(*slines))
@@ -640,10 +638,13 @@ class PrettyPrinter(Printer):
             prettySign = prettyForm(*prettySign.above(prettyUpper))
             prettySign = prettyForm(*prettySign.below(prettyLower))
 
+            # In UNICODE mode we need to modify vertical adjustment a bit
+            unicode_shift = 0
+
             if first:
                 # change F baseline so it centers on the sign
                 prettyF.baseline -= d - (prettyF.height()//2 -
-                                         prettyF.baseline)
+                                         prettyF.baseline) - unicode_shift
                 first = False
 
             # put padding to the right
@@ -653,10 +654,7 @@ class PrettyPrinter(Printer):
             # put the present prettyF to the right
             prettyF = prettyForm(*prettySign.right(prettyF))
 
-        # adjust baseline of ascii mode sigma with an odd height so that it is
-        # exactly through the center
-        ascii_adjustment = ascii_mode if not adjustment else 0
-        prettyF.baseline = max_upper + sign_height//2 + ascii_adjustment
+        prettyF.baseline = max_upper + sign_height//2
 
         prettyF.binding = prettyForm.MUL
         return prettyF
