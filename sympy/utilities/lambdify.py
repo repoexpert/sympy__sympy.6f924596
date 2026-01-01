@@ -162,10 +162,6 @@ def _import(module, reload=False):
         namespace['Abs'] = abs
 
 
-# Used for dynamically generated filenames that are inserted into the
-# linecache.
-_lambdify_generated_counter = 1
-
 @doctest_depends_on(modules=('numpy', 'tensorflow', ), python_version=(3,))
 def lambdify(args: Iterable, expr, modules=None, printer=None, use_imps=True,
              dummify=False):
@@ -860,13 +856,7 @@ def lambdify(args: Iterable, expr, modules=None, printer=None, use_imps=True,
     namespace.update({'builtins':builtins, 'range':range})
 
     funclocals = {} # type: Dict[str, Any]
-    global _lambdify_generated_counter
-    filename = '<lambdifygenerated-%s>' % _lambdify_generated_counter
-    _lambdify_generated_counter += 1
-    c = compile(funcstr, filename, 'exec')
-    exec(c, namespace, funclocals)
-    # mtime has to be None or else linecache.checkcache will remove it
-    linecache.cache[filename] = (len(funcstr), None, funcstr.splitlines(True), filename) # type: ignore
+    exec(funcstr, namespace, funclocals)
 
     func = funclocals[funcname]
 
@@ -1086,7 +1076,7 @@ class _EvaluatorPrinter:
         funclines = [funcsig]
         funclines.extend('    ' + line for line in funcbody)
 
-        return '\n'.join(funclines) + '\n'
+        return '\n'.join(funclines)
 
     @classmethod
     def _is_safe_ident(cls, ident):
