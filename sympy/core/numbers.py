@@ -1190,8 +1190,6 @@ class Float(Number):
         # special cases
         if zero and _mpf_ == fzero:
             return S.Zero  # Float(0) -> 0.0; Float._new((0,0,0,0)) -> 0
-        elif _mpf_ == _mpf_nan:
-            return S.NaN
         elif _mpf_ == _mpf_inf:
             return S.Infinity
         elif _mpf_ == _mpf_ninf:
@@ -3243,7 +3241,7 @@ class NaN(Number, metaclass=Singleton):
         return self
 
     def _as_mpf_val(self, prec):
-        return _mpf_nan
+        return mlib.fnan
 
     def _sage_(self):
         import sage.all as sage
