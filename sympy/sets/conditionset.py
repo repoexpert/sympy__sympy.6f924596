@@ -2,12 +2,10 @@ from sympy import S
 from sympy.core.basic import Basic
 from sympy.core.containers import Tuple
 from sympy.core.function import Lambda
-from sympy.core.logic import fuzzy_bool
 from sympy.core.relational import Eq
 from sympy.core.symbol import Dummy
 from sympy.core.sympify import _sympify
 from sympy.logic.boolalg import And, as_Boolean
-from sympy.utilities.iterables import sift
 from sympy.utilities.exceptions import SymPyDeprecationWarning
 
 from .contains import Contains
@@ -118,9 +116,6 @@ class ConditionSet(Set):
         if condition is S.false:
             return S.EmptySet
 
-        if isinstance(base_set, EmptySet):
-            return base_set
-
         # no simple answers, so now check syms
         for i in flat:
             if not getattr(i, '_diff_wrt', False):
@@ -128,16 +123,6 @@ class ConditionSet(Set):
 
         if base_set.contains(sym) is S.false:
             raise TypeError('sym `%s` is not in base_set `%s`' % (sym, base_set))
-
-        know = None
-        if isinstance(base_set, FiniteSet):
-            sifted = sift(
-                base_set, lambda _: fuzzy_bool(condition.subs(sym, _)))
-            if sifted[None]:
-                know = FiniteSet(*sifted[True])
-                base_set = FiniteSet(*sifted[None])
-            else:
-                return FiniteSet(*sifted[True])
 
         if isinstance(base_set, cls):
             s, c, b = base_set.args
@@ -160,7 +145,7 @@ class ConditionSet(Set):
                 base_set = b
 
         rv = Basic.__new__(cls, sym, condition, base_set)
-        return rv if know is None else Union(know, rv)
+        return rv
 
     sym = property(lambda self: self.args[0])
     condition = property(lambda self: self.args[1])
