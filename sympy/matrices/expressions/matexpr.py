@@ -7,7 +7,7 @@ import collections
 
 from sympy.core import S, Symbol, Integer, Basic, Expr, Mul, Add
 from sympy.core.decorators import call_highest_priority
-from sympy.core.compatibility import SYMPY_INTS, default_sort_key
+from sympy.core.compatibility import SYMPY_INTS, default_sort_key, Tuple
 from sympy.core.symbol import Str
 from sympy.core.sympify import SympifyError, _sympify
 from sympy.functions import conjugate, adjoint
@@ -793,10 +793,6 @@ class MatrixSymbol(MatrixExpr):
 
     def _entry(self, i, j, **kwargs):
         return MatrixElement(self, i, j)
-
-    @property
-    def free_symbols(self):
-        return {self}
 
     def _eval_simplify(self, **kwargs):
         return self
