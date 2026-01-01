@@ -650,7 +650,7 @@ class MinMaxBase(Expr, LatticeOp):
         return (s + d if isinstance(self, Max) else s - d).rewrite(Abs)
 
     def evalf(self, n=15, **options):
-        return self.func(*[a.evalf(n, **options) for a in self.args])
+        return self.func(*[a.evalf(n, options) for a in self.args])
 
     def n(self, *args, **kwargs):
         return self.evalf(*args, **kwargs)
