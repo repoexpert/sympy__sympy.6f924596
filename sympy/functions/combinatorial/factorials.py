@@ -5,7 +5,6 @@ from sympy.core import S, sympify, Dummy, Mod
 from sympy.core.cache import cacheit
 from sympy.core.compatibility import HAS_GMPY
 from sympy.core.function import Function, ArgumentIndexError
-from sympy.core.logic import fuzzy_and
 from sympy.core.numbers import Integer, pi
 from sympy.core.relational import Eq
 from sympy.ntheory import sieve
@@ -358,10 +357,6 @@ class subfactorial(CombinatorialFunction):
 
     def _eval_is_even(self):
         if self.args[0].is_odd and self.args[0].is_nonnegative:
-            return True
-
-    def _eval_is_integer(self):
-        if self.args[0].is_integer and self.args[0].is_nonnegative:
             return True
 
     def _eval_rewrite_as_factorial(self, arg, **kwargs):
