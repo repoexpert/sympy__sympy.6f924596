@@ -245,8 +245,7 @@ class factorial(CombinatorialFunction):
             return Product(i, (i, 1, n))
 
     def _eval_is_integer(self):
-        if self.args[0].is_integer and self.args[0].is_nonnegative:
-            return True
+        return self.args[0].is_integer
 
     def _eval_is_positive(self):
         if self.args[0].is_integer and self.args[0].is_nonnegative:
