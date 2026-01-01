@@ -64,64 +64,26 @@ def limit(e, z, z0, dir="+"):
 
 
 def heuristics(e, z, z0, dir):
-    """Computes the limit of an expression term-wise.
-    Parameters are the same as for the ``limit`` function.
-    Works with the arguments of expression ``e`` one by one, computing
-    the limit of each and then combining the results. This approach
-    works only for simple limits, but it is fast.
-    """
-
-    from sympy.calculus.util import AccumBounds
-    rv = None
     if abs(z0) is S.Infinity:
-        rv = limit(e.subs(z, 1/z), z, S.Zero, "+" if z0 is S.Infinity else "-")
-        if isinstance(rv, Limit):
-            return
-    elif e.is_Mul or e.is_Add or e.is_Pow or e.is_Function:
+        return limit(e.subs(z, 1/z), z, S.Zero, "+" if z0 is S.Infinity else "-")
+
+    rv = None
+    bad = (S.Infinity, S.NegativeInfinity, S.NaN, None)
+    if e.is_Mul:
         r = []
         for a in e.args:
-            l = limit(a, z, z0, dir)
-            if l.has(S.Infinity) and l.is_finite is None:
-                if isinstance(e, Add):
-                    m = factor_terms(e)
-                    if not isinstance(m, Mul): # try together
-                        m = together(m)
-                    if not isinstance(m, Mul): # try factor if the previous methods failed
-                        m = factor(e)
-                    if isinstance(m, Mul):
-                        return heuristics(m, z, z0, dir)
-                    return
-                return
-            elif isinstance(l, Limit):
-                return
-            elif l is S.NaN:
-                return
-            else:
-                r.append(l)
-        if r:
-            rv = e.func(*r)
-            if rv is S.NaN and e.is_Mul and any(isinstance(rr, AccumBounds) for rr in r):
-                r2 = []
-                e2 = []
-                for ii in range(len(r)):
-                    if isinstance(r[ii], AccumBounds):
-                        r2.append(r[ii])
-                    else:
-                        e2.append(e.args[ii])
-
-                if len(e2) > 0:
-                    e3 = Mul(*e2).simplify()
-                    l = limit(e3, z, z0, dir)
-                    rv = l * Mul(*r2)
-
-            if rv is S.NaN:
-                try:
-                    rat_e = ratsimp(e)
-                except PolynomialError:
-                    return
-                if rat_e is S.NaN or rat_e == e:
-                    return
-                return limit(rat_e, z, z0, dir)
+            if not a.is_bounded:
+                r.append(a.limit(z, z0, dir))
+                if r[-1] in bad:
+                    break
+        else:
+            if r:
+                rv = Mul(*r)
+    if rv is None and (e.is_Add or e.is_Pow or e.is_Function):
+        rv = e.func(*[limit(a, z, z0, dir) for a in e.args])
+    if rv in bad:
+        msg = "Don't know how to calculate the limit(%s, %s, %s, dir=%s), sorry."
+        raise PoleError(msg % (e, z, z0, dir))
     return rv
 
 
