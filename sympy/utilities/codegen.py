@@ -694,11 +694,6 @@ class CodeGen:
         arg_list = []
 
         # setup input argument list
-
-        # helper to get dimensions for data for array-like args
-        def dimensions(s):
-            return [(S.Zero, dim - 1) for dim in s.shape]
-
         array_symbols = {}
         for array in expressions.atoms(Indexed) | local_expressions.atoms(Indexed):
             array_symbols[array.base.label] = array
@@ -707,8 +702,11 @@ class CodeGen:
 
         for symbol in sorted(symbols, key=str):
             if symbol in array_symbols:
+                dims = []
                 array = array_symbols[symbol]
-                metadata = {'dimensions': dimensions(array)}
+                for dim in array.shape:
+                    dims.append((S.Zero, dim - 1))
+                metadata = {'dimensions': dims}
             else:
                 metadata = {}
 
@@ -740,11 +738,7 @@ class CodeGen:
                 try:
                     new_args.append(name_arg_dict[symbol])
                 except KeyError:
-                    if isinstance(symbol, (IndexedBase, MatrixSymbol)):
-                        metadata = {'dimensions': dimensions(symbol)}
-                    else:
-                        metadata = {}
-                    new_args.append(InputArgument(symbol, **metadata))
+                    new_args.append(InputArgument(symbol))
             arg_list = new_args
 
         return Routine(name, arg_list, return_val, local_vars, global_vars)
