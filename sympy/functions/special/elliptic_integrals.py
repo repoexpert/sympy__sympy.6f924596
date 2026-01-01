@@ -280,14 +280,9 @@ class elliptic_e(Function):
         raise ArgumentIndexError(self, argindex)
 
     def _eval_conjugate(self):
-        if len(self.args) == 2:
-            z, m = self.args
-            if (m.is_real and (m - 1).is_positive) is False:
-                return self.func(z.conjugate(), m.conjugate())
-        else:
-            m = self.args[0]
-            if (m.is_real and (m - 1).is_positive) is False:
-                return self.func(m.conjugate())
+        z, m = self.args
+        if (m.is_real and (m - 1).is_positive) is False:
+            return self.func(z.conjugate(), m.conjugate())
 
     def _eval_nseries(self, x, n, logx, cdir=0):
         from sympy.simplify import hyperexpand
