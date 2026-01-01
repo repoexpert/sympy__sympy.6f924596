@@ -159,7 +159,7 @@ def mpf_norm(mpf, prec):
     is only a wrapper to ``mpf_normalize`` which provides the check for non-
     zero mpfs that have a 0 for the mantissa.
     """
-    sign, man, expt, bc = mpf
+    sign, man, exp, bc = mpf
     if not man:
         # hack for mpf_normalize which does not do this;
         # it assumes that if man is zero the result is 0
@@ -173,7 +173,7 @@ def mpf_norm(mpf, prec):
 
     # Necessary if mpmath is using the gmpy backend
     from mpmath.libmp.backend import MPZ
-    rv = mpf_normalize(sign, MPZ(man), expt, bc, prec, rnd)
+    rv = mpf_normalize(sign, MPZ(man), exp, bc, prec, rnd)
     return rv
 
 # TODO: we should use the warnings module
@@ -614,8 +614,7 @@ class Number(AtomicExpr):
                 return val
             else:
                 raise ValueError('String "%s" does not denote a Number' % obj)
-        msg = "expected str|int|long|float|Decimal|Number object but got %r"
-        raise TypeError(msg % type(obj).__name__)
+        raise TypeError("expected str|int|long|float|Decimal|Number object but got %r" % type(obj).__name__)
 
     def invert(self, other, *gens, **args):
         from sympy.polys.polytools import invert
@@ -764,28 +763,24 @@ class Number(AtomicExpr):
         return AtomicExpr.__truediv__(self, other)
 
     def __eq__(self, other):
-        raise NotImplementedError('%s needs .__eq__() method' %
-            (self.__class__.__name__))
+        raise NotImplementedError('%s needs .__eq__() method' % (self.__class__.__name__))
 
     def __ne__(self, other):
-        raise NotImplementedError('%s needs .__ne__() method' %
-            (self.__class__.__name__))
+        raise NotImplementedError('%s needs .__ne__() method' % (self.__class__.__name__))
 
     def __lt__(self, other):
         try:
             other = _sympify(other)
         except SympifyError:
             raise TypeError("Invalid comparison %s < %s" % (self, other))
-        raise NotImplementedError('%s needs .__lt__() method' %
-            (self.__class__.__name__))
+        raise NotImplementedError('%s needs .__lt__() method' % (self.__class__.__name__))
 
     def __le__(self, other):
         try:
             other = _sympify(other)
         except SympifyError:
             raise TypeError("Invalid comparison %s <= %s" % (self, other))
-        raise NotImplementedError('%s needs .__le__() method' %
-            (self.__class__.__name__))
+        raise NotImplementedError('%s needs .__le__() method' % (self.__class__.__name__))
 
     def __gt__(self, other):
         try:
@@ -1213,12 +1208,10 @@ class Float(Number):
         return (self._mpf_, self._prec)
 
     def floor(self):
-        return Integer(int(mlib.to_int(
-            mlib.mpf_floor(self._mpf_, self._prec))))
+        return Integer(int(mlib.to_int(mlib.mpf_floor(self._mpf_, self._prec))))
 
     def ceiling(self):
-        return Integer(int(mlib.to_int(
-            mlib.mpf_ceil(self._mpf_, self._prec))))
+        return Integer(int(mlib.to_int(mlib.mpf_ceil(self._mpf_, self._prec))))
 
     def __floor__(self):
         return self.floor()
@@ -1337,37 +1330,34 @@ class Float(Number):
             return Float._new(mlib.mpf_mod(rhs, self._mpf_, prec, rnd), prec)
         return Number.__rmod__(self, other)
 
-    def _eval_power(self, expt):
+    def _eval_power(self, exp):
         """
-        expt is symbolic object but not equal to 0, 1
+        exp is symbolic object but not equal to 0, 1
 
         (-p)**r -> exp(r*log(-p)) -> exp(r*(log(p) + I*Pi)) ->
                   -> p**r*(sin(Pi*r) + cos(Pi*r)*I)
         """
         if self == 0:
-            if expt.is_positive:
+            if exp.is_positive:
                 return S.Zero
-            if expt.is_negative:
+            if exp.is_negative:
                 return S.Infinity
-        if isinstance(expt, Number):
-            if isinstance(expt, Integer):
+        if isinstance(exp, Number):
+            if isinstance(exp, Integer):
                 prec = self._prec
-                return Float._new(
-                    mlib.mpf_pow_int(self._mpf_, expt.p, prec, rnd), prec)
-            elif isinstance(expt, Rational) and \
-                    expt.p == 1 and expt.q % 2 and self.is_negative:
-                return Pow(S.NegativeOne, expt, evaluate=False)*(
-                    -self)._eval_power(expt)
-            expt, prec = expt._as_mpf_op(self._prec)
+                return Float._new(mlib.mpf_pow_int(self._mpf_, exp.p, prec, rnd), prec)
+            elif isinstance(exp, Rational) and \
+                    exp.p == 1 and exp.q % 2 and self.is_negative:
+                return Pow(S.NegativeOne, exp, evaluate=False)*(
+                    -self)._eval_power(exp)
+            exp, prec = exp._as_mpf_op(self._prec)
             mpfself = self._mpf_
             try:
-                y = mpf_pow(mpfself, expt, prec, rnd)
+                y = mpf_pow(mpfself, exp, prec, rnd)
                 return Float._new(y, prec)
             except mlib.ComplexResult:
-                re, im = mlib.mpc_pow(
-                    (mpfself, fzero), (expt, fzero), prec, rnd)
-                return Float._new(re, prec) + \
-                    Float._new(im, prec)*S.ImaginaryUnit
+                re, im = mlib.mpc_pow((mpfself, fzero), (exp, fzero), prec, rnd)
+                return Float._new(re, prec) + Float._new(im, prec)*S.ImaginaryUnit
 
     def __abs__(self):
         return Float._new(mlib.mpf_abs(self._mpf_), self._prec)
@@ -1791,20 +1781,21 @@ class Rational(Number):
             return Rational.__mod__(other, self)
         return Number.__rmod__(self, other)
 
-    def _eval_power(self, expt):
-        if isinstance(expt, Number):
-            if isinstance(expt, Float):
-                return self._eval_evalf(expt._prec)**expt
-            if expt.is_extended_negative:
+    def _eval_power(self, exp):
+        if isinstance(exp, Number):
+            if isinstance(exp, Float):
+                return self._eval_evalf(exp._prec)**exp
+            if exp.is_negative:
                 # (3/4)**-2 -> (4/3)**2
-                ne = -expt
-                if (ne is S.One):
-                    return Rational(self.q, self.p)
-                if self.is_negative:
-                    return S.NegativeOne**expt*Rational(self.q, -self.p)**ne
+                ne = -exp
+                if self < 0:
+                    if exp.q != 1:
+                        return -(S.NegativeOne)**((exp.p % exp.q) / S(exp.q))*Rational(self.q, -self.p)**ne
+                    else:
+                        return S.NegativeOne**ne*Rational(self.q, -self.p)**ne
                 else:
                     return Rational(self.q, self.p)**ne
-            if expt is S.Infinity:  # -oo already caught by test for negative
+            if exp is S.Infinity: # neg infinity already caught by test for negative
                 if self.p > self.q:
                     # (3/2)**oo -> oo
                     return S.Infinity
@@ -1812,20 +1803,19 @@ class Rational(Number):
                     # (-3/2)**oo -> oo + I*oo
                     return S.Infinity + S.Infinity*S.ImaginaryUnit
                 return S.Zero
-            if isinstance(expt, Integer):
+            if isinstance(exp, Integer):
                 # (4/3)**2 -> 4**2 / 3**2
-                return Rational(self.p**expt.p, self.q**expt.p, 1)
-            if isinstance(expt, Rational):
+                return Rational(self.p**exp.p, self.q**exp.p, 1)
+            if isinstance(exp, Rational):
                 if self.p != 1:
                     # (4/3)**(5/6) -> 4**(5/6)*3**(-5/6)
-                    return Integer(self.p)**expt*Integer(self.q)**(-expt)
+                    return Integer(self.p)**exp*Integer(self.q)**(-exp)
                 # as the above caught negative self.p, now self is positive
-                return Integer(self.q)**Rational(
-                expt.p*(expt.q - 1), expt.q) / \
-                    Integer(self.q)**Integer(expt.p)
+                return Integer(self.q)**Rational(exp.p*(exp.q - 1), exp.q) / \
+                    Integer(self.q)**Integer(exp.p)
 
-        if self.is_extended_negative and expt.is_even:
-            return (-self)**expt
+        if self.is_negative and exp.is_even:
+            return (-self)**exp
 
         return
 
@@ -2145,9 +2135,7 @@ class Integer(Rational):
                 other = Number(other)
             except TypeError:
                 msg = "unsupported operand type(s) for divmod(): '%s' and '%s'"
-                oname = type(other).__name__
-                sname = type(self).__name__
-                raise TypeError(msg % (oname, sname))
+                raise TypeError(msg % (type(other).__name__, type(self).__name__))
             return Number.__divmod__(other, self)
 
     # TODO make it decorator + bytecodehacks?
@@ -2287,9 +2275,9 @@ class Integer(Rational):
     def _eval_is_odd(self):
         return bool(self.p % 2)
 
-    def _eval_power(self, expt):
+    def _eval_power(self, exp):
         """
-        Tries to do some simplifications on self**expt
+        Tries to do some simplifications on self**exp
 
         Returns None if no further simplifications can be done.
 
@@ -2308,49 +2296,49 @@ class Integer(Rational):
         the argument which is not done here for sake of speed.
 
         """
-        from sympy.ntheory.factor_ import perfect_power
+        from sympy import perfect_power
 
-        if expt is S.Infinity:
+        if exp is S.Infinity:
             if self.p > S.One:
                 return S.Infinity
             # cases -1, 0, 1 are done in their respective classes
             return S.Infinity + S.ImaginaryUnit*S.Infinity
-        if expt is S.NegativeInfinity:
+        if exp is S.NegativeInfinity:
             return Rational(1, self)**S.Infinity
-        if not isinstance(expt, Number):
-            # simplify when expt is even
+        if not isinstance(exp, Number):
+            # simplify when exp is even
             # (-2)**k --> 2**k
-            if self.is_negative and expt.is_even:
-                return (-self)**expt
-        if isinstance(expt, Float):
-            # Rational knows how to exponentiate by a Float
-            return super()._eval_power(expt)
-        if not isinstance(expt, Rational):
+            if self.is_negative and exp.is_even:
+                return (-self)**exp
+        if not isinstance(exp, Rational):
             return
-        if expt is S.Half and self.is_negative:
+        if exp is S.Half and self < 0:
             # we extract I for this special case since everyone is doing so
-            return S.ImaginaryUnit*Pow(-self, expt)
-        if expt.is_negative:
+            return S.ImaginaryUnit*Pow(-self, exp)
+        if exp < 0:
             # invert base and change sign on exponent
-            ne = -expt
-            if self.is_negative:
-                    return S.NegativeOne**expt*Rational(1, -self)**ne
+            ne = -exp
+            if self < 0:
+                if exp.q != 1:
+                    return -(S.NegativeOne)**((exp.p % exp.q) / S(exp.q))*Rational(1, -self)**ne
+                else:
+                    return (S.NegativeOne)**ne*Rational(1, -self)**ne
             else:
                 return Rational(1, self.p)**ne
         # see if base is a perfect root, sqrt(4) --> 2
-        x, xexact = integer_nthroot(abs(self.p), expt.q)
+        x, xexact = integer_nthroot(abs(self.p), exp.q)
         if xexact:
             # if it's a perfect root we've finished
-            result = Integer(x**abs(expt.p))
-            if self.is_negative:
-                result *= S.NegativeOne**expt
+            result = Integer(x**abs(exp.p))
+            if self < 0:
+                result*= (-1)**exp
             return result
 
         # The following is an algorithm where we collect perfect roots
         # from the factors of base.
 
         # if it's not an nth root, it still might be a perfect power
-        b_pos = int(abs(self.p))
+        b_pos = self
         p = perfect_power(b_pos)
         if p is not False:
             dict = {p[0]: p[1]}
@@ -2364,17 +2352,17 @@ class Integer(Rational):
         sqr_gcd = 0
         sqr_dict = {}
         for prime, exponent in dict.items():
-            exponent *= expt.p
-            # remove multiples of expt.q: (2**12)**(1/10) -> 2*(2**2)**(1/10)
-            div_e, div_m = divmod(exponent, expt.q)
+            exponent *= exp.p
+            # remove multiples of exp.q, e.g. (2**12)**(1/10) -> 2*(2**2)**(1/10)
+            div_e, div_m = divmod(exponent, exp.q)
             if div_e > 0:
                 out_int *= prime**div_e
             if div_m > 0:
                 # see if the reduced exponent shares a gcd with e.q
                 # (2**2)**(1/10) -> 2**(1/5)
-                g = igcd(div_m, expt.q)
+                g = igcd(div_m, exp.q)
                 if g != 1:
-                    out_rad *= Pow(prime, Rational(div_m//g, expt.q//g))
+                    out_rad *= Pow(prime, Rational(div_m//g, exp.q//g))
                 else:
                     sqr_dict[prime] = div_m
         # identify gcd of remaining powers
@@ -2387,12 +2375,10 @@ class Integer(Rational):
                     break
         for k, v in sqr_dict.items():
             sqr_int *= k**(v//sqr_gcd)
-        if sqr_int == b_pos and out_int == 1 and out_rad == 1:
+        if sqr_int == self and out_int == 1 and out_rad == 1:
             result = None
         else:
-            result = out_int*out_rad*Pow(sqr_int, Rational(sqr_gcd, expt.q))
-            if self.is_negative:
-                result *= Pow(S.NegativeOne, expt)
+            result = out_int*out_rad*Pow(sqr_int, Rational(sqr_gcd, exp.q))
         return result
 
     def _eval_is_prime(self):
@@ -2613,17 +2599,17 @@ class Zero(IntegerConstant, metaclass=Singleton):
     def __neg__():
         return S.Zero
 
-    def _eval_power(self, expt):
-        if expt.is_positive:
+    def _eval_power(self, exp):
+        if exp.is_positive:
             return self
-        if expt.is_negative:
+        if exp.is_negative:
             return S.ComplexInfinity
-        if expt.is_extended_real is False:
+        if exp.is_extended_real is False:
             return S.NaN
         # infinities are already handled with pos and neg
         # tests above; now throw away leading numbers on Mul
         # exponent
-        coeff, terms = expt.as_coeff_Mul()
+        coeff, terms = exp.as_coeff_Mul()
         if coeff.is_negative:
             return S.ComplexInfinity**terms
         if coeff is not S.One:  # there is a Number to discard
@@ -2676,7 +2662,7 @@ class One(IntegerConstant, metaclass=Singleton):
     def __neg__():
         return S.NegativeOne
 
-    def _eval_power(self, expt):
+    def _eval_power(self, exp):
         return self
 
     def _eval_order(self, *symbols):
@@ -2732,26 +2718,26 @@ class NegativeOne(IntegerConstant, metaclass=Singleton):
     def __neg__():
         return S.One
 
-    def _eval_power(self, expt):
-        if expt.is_odd:
+    def _eval_power(self, exp):
+        if exp.is_odd:
             return S.NegativeOne
-        if expt.is_even:
+        if exp.is_even:
             return S.One
-        if isinstance(expt, Number):
-            if isinstance(expt, Float):
-                return Float(-1.0)**expt
-            if expt is S.NaN:
+        if isinstance(exp, Number):
+            if isinstance(exp, Float):
+                return Float(-1.0)**exp
+            if exp is S.NaN:
                 return S.NaN
-            if expt is S.Infinity or expt is S.NegativeInfinity:
+            if exp is S.Infinity or exp is S.NegativeInfinity:
                 return S.NaN
-            if expt is S.Half:
+            if exp is S.Half:
                 return S.ImaginaryUnit
-            if isinstance(expt, Rational):
-                if expt.q == 2:
-                    return S.ImaginaryUnit**Integer(expt.p)
-                i, r = divmod(expt.p, expt.q)
+            if isinstance(exp, Rational):
+                if exp.q == 2:
+                    return S.ImaginaryUnit**Integer(exp.p)
+                i, r = divmod(exp.p, exp.q)
                 if i:
-                    return self**i*self**Rational(r, expt.q)
+                    return self**i*self**Rational(r, exp.q)
         return
 
 
@@ -2905,9 +2891,9 @@ class Infinity(Number, metaclass=Singleton):
     def __neg__(self):
         return S.NegativeInfinity
 
-    def _eval_power(self, expt):
+    def _eval_power(self, exp):
         """
-        ``expt`` is symbolic object but not equal to 0 or 1.
+        ``exp`` is symbolic object but not equal to 0 or 1.
 
         ================ ======= ==============================
         Expression       Result  Notes
@@ -2925,16 +2911,16 @@ class Infinity(Number, metaclass=Singleton):
         """
         from sympy.functions import re
 
-        if expt.is_extended_positive:
+        if exp.is_positive:
             return S.Infinity
-        if expt.is_extended_negative:
+        if exp.is_negative:
             return S.Zero
-        if expt is S.NaN:
+        if exp is S.NaN:
             return S.NaN
-        if expt is S.ComplexInfinity:
+        if exp is S.ComplexInfinity:
             return S.NaN
-        if expt.is_extended_real is False and expt.is_number:
-            expt_real = re(expt)
+        if exp.is_number:
+            expt_real = re(exp)
             if expt_real.is_positive:
                 return S.ComplexInfinity
             if expt_real.is_negative:
@@ -2942,7 +2928,7 @@ class Infinity(Number, metaclass=Singleton):
             if expt_real.is_zero:
                 return S.NaN
 
-            return self**expt.evalf()
+            return self**exp.evalf()
 
     def _as_mpf_val(self, prec):
         return mlib.finf
@@ -3071,9 +3057,9 @@ class NegativeInfinity(Number, metaclass=Singleton):
     def __neg__(self):
         return S.Infinity
 
-    def _eval_power(self, expt):
+    def _eval_power(self, exp):
         """
-        ``expt`` is symbolic object but not equal to 0 or 1.
+        ``exp`` is symbolic object but not equal to 0 or 1.
 
         ================ ======= ==============================
         Expression       Result  Notes
@@ -3093,19 +3079,19 @@ class NegativeInfinity(Number, metaclass=Singleton):
         NaN
 
         """
-        if expt.is_number:
-            if expt is S.NaN or \
-                expt is S.Infinity or \
-                    expt is S.NegativeInfinity:
+        if exp.is_number:
+            if exp is S.NaN or \
+                exp is S.Infinity or \
+                    exp is S.NegativeInfinity:
                 return S.NaN
 
-            if isinstance(expt, Integer) and expt.is_extended_positive:
-                if expt.is_odd:
+            if isinstance(exp, Integer) and exp.is_positive:
+                if exp.is_odd:
                     return S.NegativeInfinity
                 else:
                     return S.Infinity
 
-            return S.NegativeOne**expt*S.Infinity**expt
+            return S.NegativeOne**exp*S.Infinity**exp
 
     def _as_mpf_val(self, prec):
         return mlib.fninf
@@ -3332,15 +3318,15 @@ class ComplexInfinity(AtomicExpr, metaclass=Singleton):
     def __neg__():
         return S.ComplexInfinity
 
-    def _eval_power(self, expt):
-        if expt is S.ComplexInfinity:
+    def _eval_power(self, exp):
+        if exp is S.ComplexInfinity:
             return S.NaN
 
-        if isinstance(expt, Number):
-            if expt.is_zero:
+        if isinstance(exp, Number):
+            if exp is S.Zero:
                 return S.NaN
             else:
-                if expt.is_positive:
+                if exp.is_positive:
                     return S.ComplexInfinity
                 else:
                     return S.Zero
@@ -3464,9 +3450,9 @@ class Exp1(NumberSymbol, metaclass=Singleton):
         elif issubclass(number_cls, Rational):
             pass
 
-    def _eval_power(self, expt):
+    def _eval_power(self, exp):
         from sympy import exp
-        return exp(expt)
+        return C.exp(exp)
 
     def _eval_rewrite_as_sin(self, **kwargs):
         from sympy import sin
@@ -3863,7 +3849,7 @@ class ImaginaryUnit(AtomicExpr, metaclass=Singleton):
     def _eval_conjugate(self):
         return -S.ImaginaryUnit
 
-    def _eval_power(self, expt):
+    def _eval_power(self, exp):
         """
         b is I = sqrt(-1)
         e is symbolic object but not equal to 0, 1
@@ -3875,16 +3861,17 @@ class ImaginaryUnit(AtomicExpr, metaclass=Singleton):
         I**3 mod 4 -> -I
         """
 
-        if isinstance(expt, Number):
-            if isinstance(expt, Integer):
-                expt = expt.p % 4
-                if expt == 0:
+        if isinstance(exp, Number):
+            if isinstance(exp, Integer):
+                exp = exp.p % 4
+                if exp == 0:
                     return S.One
-                if expt == 1:
+                if exp == 1:
                     return S.ImaginaryUnit
-                if expt == 2:
+                if exp == 2:
                     return -S.One
                 return -S.ImaginaryUnit
+            return (S.NegativeOne)**(exp*S.Half)
         return
 
     def as_base_exp(self):
