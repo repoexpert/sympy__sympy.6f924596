@@ -1,4 +1,6 @@
-from sympy import Basic, Expr, sympify, S
+from __future__ import print_function, division
+
+from sympy import Basic, Expr, S
 from sympy.matrices.matrices import MatrixBase
 from sympy.matrices.common import NonSquareMatrixError
 
@@ -27,8 +29,6 @@ class Trace(Expr):
     is_commutative = True
 
     def __new__(cls, mat):
-        mat = sympify(mat)
-
         if not mat.is_Matrix:
             raise TypeError("input to Trace, %s, is not a matrix" % str(mat))
 
