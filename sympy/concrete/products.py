@@ -86,7 +86,7 @@ class Product(ExprWithIntLimits):
     Direct computation currently fails:
 
     >>> W.doit()
-    Product(4*i**2/((2*i - 1)*(2*i + 1)), (i, 1, oo))
+    nan
 
     But we can approach the infinite product by a limit of finite products:
 
@@ -268,7 +268,7 @@ class Product(ExprWithIntLimits):
                 f = 1 / f
 
             g = self._eval_product(f, (i, a, b))
-            if g in (None, S.NaN):
+            if g is None:
                 return self.func(powsimp(f), *self.limits[index:])
             else:
                 f = g
@@ -294,8 +294,6 @@ class Product(ExprWithIntLimits):
         (k, a, n) = limits
 
         if k not in term.free_symbols:
-            if (term - 1).is_zero:
-                return S.One
             return term**(n - a + 1)
 
         if a == n:
