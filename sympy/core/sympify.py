@@ -462,25 +462,8 @@ def sympify(a, locals=None, convert_xor=True, strict=False, rational=False,
             deprecated_since_version='1.6'
         ).warn()
 
-    from sympy.parsing.sympy_parser import (parse_expr, TokenError,
-                                            standard_transformations)
-    from sympy.parsing.sympy_parser import convert_xor as t_convert_xor
-    from sympy.parsing.sympy_parser import rationalize as t_rationalize
-
-    transformations = standard_transformations
-
-    if rational:
-        transformations += (t_rationalize,)
-    if convert_xor:
-        transformations += (t_convert_xor,)
-
-    try:
-        a = a.replace('\n', '')
-        expr = parse_expr(a, local_dict=locals, transformations=transformations, evaluate=evaluate)
-    except (TokenError, SyntaxError) as exc:
-        raise SympifyError('could not parse %r' % a, exc)
-
-    return expr
+    import ast_parser
+    return ast_parser.parse_expr(a, locals or {})
 
 
 def _sympify(a):

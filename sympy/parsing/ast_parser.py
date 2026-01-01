@@ -19,8 +19,7 @@ to bother with lineno and col_offset, just call fix_missing_locations()
 before returning the node.
 """
 
-from sympy.core.basic import Basic
-from sympy.core.sympify import SympifyError
+from sympy import Basic
 
 from ast import parse, NodeTransformer, Call, Name, Load, \
     fix_missing_locations, Str, Tuple
@@ -68,6 +67,7 @@ def parse_expr(s, local_dict):
     It converts all numbers to Integers before feeding it to Python and
     automatically creates Symbols.
     """
+    from sympify import SympifyError
     global_dict = {}
     exec('from sympy import *', global_dict)
     try:
