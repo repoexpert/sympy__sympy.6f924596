@@ -16,7 +16,7 @@ from .special import ZeroMatrix, Identity, GenericIdentity, OneMatrix
 
 
 # XXX: MatMul should perhaps not subclass directly from Mul
-class MatMul(MatrixExpr, Mul):
+class MatMul(MatrixExpr):
     """
     A product of matrix expressions
 

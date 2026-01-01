@@ -12,9 +12,10 @@ from sympy.strategies import (rm_id, unpack, flatten, sort, condition,
 from sympy.matrices.expressions.matexpr import MatrixExpr
 from sympy.matrices.expressions.special import ZeroMatrix, GenericZeroMatrix
 from sympy.utilities import default_sort_key, sift
+from sympy.core.operations import AssocOp
 
 # XXX: MatAdd should perhaps not subclass directly from Add
-class MatAdd(MatrixExpr, Add):
+class MatAdd(MatrixExpr, AssocOp):
     """A Sum of Matrix Expressions
 
     MatAdd inherits from and operates like SymPy Add
@@ -33,28 +34,13 @@ class MatAdd(MatrixExpr, Add):
 
     identity = GenericZeroMatrix()
 
-    def __new__(cls, *args, evaluate=False, check=False, _sympify=True):
-        if not args:
-            return cls.identity
-
-        # This must be removed aggressively in the constructor to avoid
-        # TypeErrors from GenericZeroMatrix().shape
-        args = list(filter(lambda i: cls.identity != i, args))
-        if _sympify:
-            args = list(map(sympify, args))
+    def __new__(cls, *args, **kwargs):
+        args = list(map(sympify, args))
+        check = kwargs.get('check', True)
 
         obj = Basic.__new__(cls, *args)
-
         if check:
-            if all(not isinstance(i, MatrixExpr) for i in args):
-                return Add.fromiter(args)
             validate(*args)
-
-        if evaluate:
-            if all(not isinstance(i, MatrixExpr) for i in args):
-                return Add(*args, evaluate=True)
-            obj = canonicalize(obj)
-
         return obj
 
     @property

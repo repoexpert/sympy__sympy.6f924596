@@ -287,7 +287,7 @@ class Mul(Expr, AssocOp):
                         return [S.NaN], [], None
                 continue
 
-            elif isinstance(o, AccumBounds):
+            elif isinstance(o, MatrixExpr):
                 coeff = o.__mul__(coeff)
                 continue
 
