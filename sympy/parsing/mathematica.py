@@ -5,7 +5,7 @@ import re
 from sympy import sympify
 
 
-def mathematica(s, additional_translations=None):
+def mathematica(s):
     '''
     Users can add their own translation dictionary.
     variable-length argument needs '*' character.
