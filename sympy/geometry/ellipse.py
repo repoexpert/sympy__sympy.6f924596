@@ -10,7 +10,7 @@ from sympy import Expr, Eq
 from sympy.core import S, pi, sympify
 from sympy.core.parameters import global_parameters
 from sympy.core.logic import fuzzy_bool
-from sympy.core.numbers import Rational, oo
+from sympy.core.numbers import oo
 from sympy.core.compatibility import ordered
 from sympy.core.symbol import Dummy, uniquely_named_symbol, _symbol
 from sympy.simplify import simplify, trigsimp
@@ -481,38 +481,6 @@ class Ellipse(GeometrySet):
             t1 = (dx/self.hradius)**2
             t2 = (dy/self.vradius)**2
             return t1 + t2 - 1
-
-    def evolute(self, x='x', y='y'):
-        """The equation of evolute of the ellipse.
-
-        Parameters
-        ==========
-
-        x : str, optional
-            Label for the x-axis. Default value is 'x'.
-        y : str, optional
-            Label for the y-axis. Default value is 'y'.
-
-        Returns
-        =======
-
-        equation : sympy expression
-
-        Examples
-        ========
-
-        >>> from sympy import Point, Ellipse
-        >>> e1 = Ellipse(Point(1, 0), 3, 2)
-        >>> e1.evolute()
-        2**(2/3)*y**(2/3) + (3*x - 3)**(2/3) - 5**(2/3)
-        """
-        if len(self.args) != 3:
-            raise NotImplementedError('Evolute of arbitrary Ellipse is not supported.')
-        x = _symbol(x, real=True)
-        y = _symbol(y, real=True)
-        t1 = (self.hradius*(x - self.center.x))**Rational(2, 3)
-        t2 = (self.vradius*(y - self.center.y))**Rational(2, 3)
-        return t1 + t2 - (self.hradius**2 - self.vradius**2)**Rational(2, 3)
 
     @property
     def foci(self):
@@ -1193,26 +1161,18 @@ class Ellipse(GeometrySet):
     def rotate(self, angle=0, pt=None):
         """Rotate ``angle`` radians counterclockwise about Point ``pt``.
 
-        Note: since the general ellipse is not supported, only rotations that
-        are integer multiples of pi/2 are allowed.
+        Note: since the general ellipse is not supported, the axes of
+        the ellipse will not be rotated. Only the center is rotated to
+        a new position.
 
         Examples
         ========
 
         >>> from sympy import Ellipse, pi
         >>> Ellipse((1, 0), 2, 1).rotate(pi/2)
-        Ellipse(Point2D(0, 1), 1, 2)
-        >>> Ellipse((1, 0), 2, 1).rotate(pi)
-        Ellipse(Point2D(-1, 0), 2, 1)
+        Ellipse(Point2D(0, 1), 2, 1)
         """
-        if self.hradius == self.vradius:
-            return self.func(self.center.rotate(angle, pt), self.hradius)
-        if (angle/S.Pi).is_integer:
-            return super().rotate(angle, pt)
-        if (2*angle/S.Pi).is_integer:
-            return self.func(self.center.rotate(angle, pt), self.vradius, self.hradius)
-        # XXX see https://github.com/sympy/sympy/issues/2815 for general ellipes
-        raise NotImplementedError('Only rotations of pi/2 are currently supported for Ellipse.')
+        return super().rotate(angle, pt)
 
     def scale(self, x=1, y=1, pt=None):
         """Override GeometryEntity.scale since it is the major and minor
