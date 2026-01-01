@@ -70,7 +70,7 @@ def _monotonic_sign(self):
         rv = _monotonic_sign(-self)
         return rv if rv is None else -rv
 
-    if not self.is_Add and self.as_numer_denom()[1].is_number:
+    if self.is_Symbol:
         s = self
         if s.is_prime:
             if s.is_odd:
