@@ -1845,19 +1845,8 @@ class Mul(Expr, AssocOp):
             if power < n:
                 res += Mul(*coeffs)*(x**power)
 
-        if self.is_polynomial(x):
-            try:
-                if degree(self, x) != degree(res, x):
-                    res += Order(x**n, x)
-            except PolynomialError:
-                pass
-            else:
-                return res
-
-        for i in (1, 2, 3):
-            if (res - self).subs(x, i) is not S.Zero:
-                res += Order(x**n, x)
-                break
+        if (res - self).cancel() is not S.Zero:
+            res += Order(x**n, x)
         return res
 
     def _eval_as_leading_term(self, x, cdir=0):
