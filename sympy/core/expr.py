@@ -288,7 +288,7 @@ class Expr(Basic, EvalfMixin):
     @call_highest_priority('__floordiv__')
     def __rfloordiv__(self, other):
         from sympy.functions.elementary.integers import floor
-        return floor(other / self)
+        return floor(self / other)
 
 
     @sympify_return([('other', 'Expr')], NotImplemented)
