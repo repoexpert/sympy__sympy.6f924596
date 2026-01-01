@@ -21,7 +21,7 @@ from sympy.solvers.solveset import solveset
 from sympy.utilities.misc import filldedent
 
 
-def singularities(expression, symbol, domain=None):
+def singularities(expression, symbol):
     """
     Find singularities of a given function.
 
@@ -85,23 +85,15 @@ def singularities(expression, symbol, domain=None):
     from sympy.functions.elementary.exponential import log
     from sympy.functions.elementary.trigonometric import sec, csc, cot, tan, cos
     from sympy.core.power import Pow
+    from sympy.simplify.simplify import simplify
 
-    if domain is None:
-        domain = S.Reals if symbol.is_real else S.Complexes
-    try:
-        sings = S.EmptySet
-        for i in expression.rewrite([sec, csc, cot, tan], cos).atoms(Pow):
-            if i.exp.is_infinite:
-                raise NotImplementedError
-            if i.exp.is_negative:
-                sings += solveset(i.base, symbol, domain)
-        for i in expression.atoms(log):
-            sings += solveset(i.args[0], symbol, domain)
-        return sings
-    except NotImplementedError:
-        raise NotImplementedError(filldedent('''
-            Methods for determining the singularities
-            of this function have not been developed.'''))
+    if not expression.is_rational_function(symbol):
+        raise NotImplementedError(
+            "Singularity finding for non-rational"
+            " functions are not yet implemented."
+        )
+    else:
+        return solveset(simplify(1 / expression), symbol)
 
 
 ###########################################################################
