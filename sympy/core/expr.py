@@ -317,8 +317,6 @@ class Expr(Basic, EvalfMixin):
         # (regardless of how much extra work we do to calculate extra decimal
         # places) we need to test whether we are off by one.
         from sympy import Dummy
-        if not self.is_number:
-            raise TypeError("can't convert symbols to int")
         r = self.round(2)
         if not r.is_Number:
             raise TypeError("can't convert complex to int")
@@ -3738,9 +3736,7 @@ class Expr(Basic, EvalfMixin):
 
         x = self
 
-        if not x.is_number:
-            raise TypeError("can't round symbolic expression")
-        if not x.is_Atom:
+        if x.is_number and not x.is_Atom:
             if not pure_complex(x.n(2), or_real=True):
                 raise TypeError(
                     'Expected a number but got %s:' % func_name(x))
