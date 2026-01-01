@@ -1379,6 +1379,7 @@ class Float(Number):
 
     def __eq__(self, other):
         from sympy.logic.boolalg import Boolean
+        from sympy.core.function import FunctionClass
         try:
             other = _sympify(other)
         except SympifyError:
@@ -1387,10 +1388,11 @@ class Float(Number):
             return not other
         if isinstance(other, Boolean):
             return False
-        if other.is_NumberSymbol:
-            if other.is_irrational:
-                return False
+        if isinstance(other, NumberSymbol):
+            if other.is_irrational: return False
             return other.__eq__(self)
+        if isinstance(other, FunctionClass): #cos as opposed to cos(x)
+            return False
         if other.is_Float:
             # comparison is exact
             # so Float(.1, 3) != Float(.1, 33)
@@ -1408,7 +1410,19 @@ class Float(Number):
         return False    # Float != non-Number
 
     def __ne__(self, other):
-        return not self == other
+        from sympy.core.function import FunctionClass
+        try:
+            other = _sympify(other)
+        except SympifyError:
+            return True     # sympy != other
+        if isinstance(other, NumberSymbol):
+            if other.is_irrational: return True
+            return other.__ne__(self)
+        if isinstance(other, FunctionClass): #cos as opposed to cos(x)
+            return True
+        if isinstance(other, Number):
+            return bool(not mlib.mpf_eq(self._mpf_, other._as_mpf_val(self._prec)))
+        return True     # Float != non-Number
 
     def _Frel(self, other, op):
         from sympy.core.numbers import prec_to_dps
@@ -1858,6 +1872,7 @@ class Rational(Number):
 
     def __eq__(self, other):
         from sympy.core.power import integer_log
+        from sympy.core.function import FunctionClass
         try:
             other = _sympify(other)
         except SympifyError:
@@ -1869,9 +1884,12 @@ class Rational(Number):
         if not self:
             return not other
         if other.is_NumberSymbol:
-            if other.is_irrational:
-                return False
+            if other.is_irrational: return False
             return other.__eq__(self)
+        if isinstance(other, FunctionClass): #cos as opposed to cos(x)
+            return False
+        if other.is_comparable and not isinstance(other, Rational):
+            other = other.evalf()
         if other.is_Rational:
             # a Rational is always in reduced form so will never be 2/4
             # so we can just check equivalence of args
@@ -2238,7 +2256,11 @@ class Integer(Rational):
         return Rational.__eq__(self, other)
 
     def __ne__(self, other):
-        return not self == other
+        if isinstance(other, int):
+            return (self.p != other)
+        elif isinstance(other, Integer):
+            return (self.p != other.p)
+        return Rational.__ne__(self, other)
 
     def __gt__(self, other):
         try:
@@ -2733,10 +2755,8 @@ class NegativeOne(IntegerConstant, metaclass=Singleton):
         return S.One
 
     def _eval_power(self, expt):
-        if expt.is_odd:
-            return S.NegativeOne
-        if expt.is_even:
-            return S.One
+        if expt.is_odd: return S.NegativeOne
+        if expt.is_even: return S.One
         if isinstance(expt, Number):
             if isinstance(expt, Float):
                 return Float(-1.0)**expt
@@ -3388,7 +3408,16 @@ class NumberSymbol(AtomicExpr):
         return False    # NumberSymbol != non-(Number|self)
 
     def __ne__(self, other):
-        return not self == other
+        try:
+            other = _sympify(other)
+        except SympifyError:
+            return True     # sympy != other
+        if self is other:
+            return False
+        if isinstance(other, Number) and self.is_irrational:
+            return True
+
+        return True     # NumberSymbol != non(Number|self)
 
     def __le__(self, other):
         if self is other:
@@ -3942,6 +3971,7 @@ def sympify_complex(a):
 
 converter[complex] = sympify_complex
 
+from .function import FunctionClass
 from .power import Pow, integer_nthroot
 from .mul import Mul
 Mul.identity = One()

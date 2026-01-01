@@ -603,6 +603,8 @@ class Pow(Expr):
                 return False
         if b.is_Number and e.is_Number:
             check = self.func(*self.args)
+            if self == check:
+                return False
             return check.is_Integer
         if e.is_negative and b.is_positive and (b - 1).is_positive:
             return False
