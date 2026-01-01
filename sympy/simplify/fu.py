@@ -4,7 +4,7 @@ from sympy.core.add import Add
 from sympy.core.basic import S
 from sympy.core.compatibility import ordered
 from sympy.core.expr import Expr
-from sympy.core.exprtools import Factors, gcd_terms, factor_terms
+from sympy.core.exprtools import Factors, gcd_terms
 from sympy.core.function import expand_mul
 from sympy.core.mul import Mul
 from sympy.core.numbers import pi, I
@@ -152,7 +152,7 @@ def TR2i(rv, half=False):
         def factorize(d, ddone):
             newk = []
             for k in d:
-                if k.is_Add and len(k.args) > 1:
+                if k.is_Add and len(k.args) > 2:
                     knew = factor(k) if half else factor_terms(k)
                     if knew != k:
                         newk.append((k, knew))
@@ -162,11 +162,10 @@ def TR2i(rv, half=False):
                     newk[i] = knew
                 newk = Mul(*newk).as_powers_dict()
                 for k in newk:
-                    v = d[k] + newk[k]
-                    if ok(k, v):
-                        d[k] = v
+                    if ok(k, d[k]):
+                        d[k] += newk[k]
                     else:
-                        ddone.append((k, v))
+                        ddone.append((k, d[k]))
                 del newk
         factorize(n, ndone)
         factorize(d, ddone)
@@ -947,7 +946,7 @@ def TR12i(rv):
     >>> TR12i(eq.expand())
     -3*tan(a + b)*tan(a + c)/(2*(tan(a) + tan(b) - 1))
     """
-    from sympy import factor
+    from sympy import factor, fraction, factor_terms
 
     def f(rv):
         if not (rv.is_Add or rv.is_Mul or rv.is_Pow):
