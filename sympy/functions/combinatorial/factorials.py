@@ -3,7 +3,6 @@ from functools import reduce
 
 from sympy.core import S, sympify, Dummy, Mod
 from sympy.core.cache import cacheit
-from sympy.core.compatibility import HAS_GMPY
 from sympy.core.function import Function, ArgumentIndexError
 from sympy.core.logic import fuzzy_and
 from sympy.core.numbers import Integer, pi
@@ -162,11 +161,6 @@ class factorial(CombinatorialFunction):
                                 result *= i
                                 cls._small_factorials.append(result)
                         result = cls._small_factorials[n-1]
-
-                    # GMPY factorial is faster, use it when available
-                    elif HAS_GMPY:
-                        from sympy.core.compatibility import gmpy
-                        result = gmpy.fac(n)
 
                     else:
                         bits = bin(n).count('1')
