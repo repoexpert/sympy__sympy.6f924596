@@ -2355,9 +2355,11 @@ class Integer(Rational):
         if p is not False:
             dict = {p[0]: p[1]}
         else:
-            dict = Integer(b_pos).factors(limit=2**15)
+            dict = Integer(self).factors(limit=2**15)
 
         # now process the dict of factors
+        if self.is_negative:
+            dict[-1] = 1
         out_int = 1  # integer part
         out_rad = 1  # extracted radicals
         sqr_int = 1
@@ -2387,12 +2389,10 @@ class Integer(Rational):
                     break
         for k, v in sqr_dict.items():
             sqr_int *= k**(v//sqr_gcd)
-        if sqr_int == b_pos and out_int == 1 and out_rad == 1:
+        if sqr_int == self and out_int == 1 and out_rad == 1:
             result = None
         else:
             result = out_int*out_rad*Pow(sqr_int, Rational(sqr_gcd, expt.q))
-            if self.is_negative:
-                result *= Pow(S.NegativeOne, expt)
         return result
 
     def _eval_is_prime(self):
