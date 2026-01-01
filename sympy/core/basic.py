@@ -507,10 +507,6 @@ class Basic(Printable, metaclass=ManagedProperties):
         free_symbols method."""
         return set().union(*[a.free_symbols for a in self.args])
 
-    @property
-    def expr_free_symbols(self):
-        return set()
-
     def as_dummy(self):
         """Return the expression with any objects having structurally
         bound symbols replaced with unique, canonical symbols within
