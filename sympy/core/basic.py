@@ -1217,11 +1217,10 @@ class Basic(Printable, metaclass=ManagedProperties):
             return any(f.func == pattern or f == pattern
             for f in self.atoms(Function, UndefinedFunction))
 
+        pattern = sympify(pattern)
         if isinstance(pattern, BasicMeta):
-            subtrees = preorder_traversal(self)
-            return any(isinstance(arg, pattern) for arg in subtrees)
-
-        pattern = _sympify(pattern)
+            return any(isinstance(arg, pattern)
+            for arg in preorder_traversal(self))
 
         _has_matcher = getattr(pattern, '_has_matcher', None)
         if _has_matcher is not None:

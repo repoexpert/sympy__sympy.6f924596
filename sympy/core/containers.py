@@ -201,7 +201,6 @@ class Dict(Basic):
     Examples
     ========
 
-    >>> from sympy import Symbol
     >>> from sympy.core.containers import Dict
 
     >>> D = Dict({1: 'one', 2: 'two'})
@@ -215,7 +214,7 @@ class Dict(Basic):
 
     >>> 1 in D
     True
-    >>> D.has(Symbol('one')) # searches keys and values
+    >>> D.has('one') # searches keys and values
     True
     >>> 'one' in D # not in the keys
     False
