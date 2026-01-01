@@ -430,6 +430,15 @@ def translate(s, a, b=None, c=None):
     >>> translate(abc, {'ab': 'x', 'bc': 'y'}) in ('xc', 'ay')
     True
     """
+    from sympy.core.compatibility import maketrans
+
+    # when support for Python 2 is dropped, this try/except can be
+    #removed
+    try:
+        ''.translate(None, '')
+        py3 = False
+    except TypeError:
+        py3 = True
 
     mr = {}
     if a is None:
@@ -454,12 +463,18 @@ def translate(s, a, b=None, c=None):
         elif len(a) != len(b):
             raise ValueError('oldchars and newchars have different lengths')
 
-    if c:
-        val = str.maketrans('', '', c)
-        s = s.translate(val)
-    s = replace(s, mr)
-    n = str.maketrans(a, b)
-    return s.translate(n)
+    if py3:
+        if c:
+            val = str.maketrans('', '', c)
+            s = s.translate(val)
+        s = replace(s, mr)
+        n = str.maketrans(a, b)
+        return s.translate(n)
+    else:
+        if c:
+            s = s.translate(None, c)
+        s = replace(s, mr)
+        return s.translate(maketrans(a, b))
 
 
 def ordinal(num):
