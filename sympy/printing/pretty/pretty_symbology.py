@@ -487,7 +487,6 @@ atoms_table = {
     'SymmetricDifference':     U('INCREMENT'),
     'Intersection':            U('INTERSECTION'),
     'Ring':                    U('RING OPERATOR'),
-    'Modifier Letter Low Ring':U('Modifier Letter Low Ring'),
     'EmptySequence':           'EmptySequence',
 }
 

@@ -1334,7 +1334,7 @@ class PrettyPrinter(Printer):
     def _print_hyper(self, e):
         # FIXME refactor Matrix, Piecewise, and this into a tabular environment
         ap = [self._print(a) for a in e.ap]
-        bq = [self._print(b) for b in e.bq]
+        bq = [self._print(b) for a in e.bq]
 
         P = self._print(e.argument)
         P.baseline = P.height()//2
@@ -1486,29 +1486,14 @@ class PrettyPrinter(Printer):
     def _print_mathieusprime(self, e):
         return self._print_Function(e, func_name="S'")
 
-    def _helper_print_function(self, func, args, sort=False, func_name=None, delimiter=', ', elementwise=False):
+    def _helper_print_function(self, func, args, sort=False, func_name=None, delimiter=', '):
         if sort:
             args = sorted(args, key=default_sort_key)
 
-        if not func_name and hasattr(func, "__name__"):
+        if not func_name:
             func_name = func.__name__
 
-        if func_name:
-            prettyFunc = self._print(Symbol(func_name))
-        else:
-            prettyFunc = prettyForm(*self._print(func).parens())
-
-        if elementwise:
-            if self._use_unicode:
-                circ = pretty_atom('Modifier Letter Low Ring')
-            else:
-                circ = '.'
-            circ = self._print(circ)
-            prettyFunc = prettyForm(
-                binding=prettyForm.LINE,
-                *stringPict.next(prettyFunc, circ)
-            )
-
+        prettyFunc = self._print(Symbol(func_name))
         prettyArgs = prettyForm(*self._print_seq(args, delimiter=delimiter).parens())
 
         pform = prettyForm(
@@ -1523,8 +1508,8 @@ class PrettyPrinter(Printer):
     def _print_ElementwiseApplyFunction(self, e):
         func = e.function
         arg = e.expr
-        args = [arg]
-        return self._helper_print_function(func, args, delimiter="", elementwise=True)
+        args = [arg, "..."]
+        return self._helper_print_function(func, args, delimiter="")
 
     @property
     def _special_function_classes(self):
