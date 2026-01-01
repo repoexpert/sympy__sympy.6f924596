@@ -5,7 +5,6 @@ from sympy.core import sympify
 from sympy.core.compatibility import ordered
 from sympy.core.evalf import pure_complex
 from sympy.polys.domains import ZZ, QQ, ZZ_I, QQ_I, EX
-from sympy.polys.domains.complexfield import ComplexField
 from sympy.polys.domains.realfield import RealField
 from sympy.polys.polyoptions import build_options
 from sympy.polys.polyutils import parallel_dict_from_basic
@@ -14,8 +13,7 @@ from sympy.utilities import public
 
 def _construct_simple(coeffs, opt):
     """Handle simple domains, e.g.: ZZ, QQ, RR and algebraic domains. """
-    rationals = floats = complexes = algebraics = False
-    float_numbers = []
+    rationals = reals = gaussians = algebraics = False
 
     if opt.extension is True:
         is_algebraic = lambda coeff: coeff.is_number and coeff.is_algebraic
@@ -27,53 +25,51 @@ def _construct_simple(coeffs, opt):
             if not coeff.is_Integer:
                 rationals = True
         elif coeff.is_Float:
-            if algebraics:
+            if algebraics or gaussians:
                 # there are both reals and algebraics -> EX
                 return False
             else:
-                floats = True
-                float_numbers.append(coeff)
+                reals = True
         else:
             is_complex = pure_complex(coeff)
             if is_complex:
-                complexes = True
+                # there are both reals and algebraics -> EX
+                if reals:
+                    return False
                 x, y = is_complex
                 if x.is_Rational and y.is_Rational:
+                    gaussians = True
                     if not (x.is_Integer and y.is_Integer):
                         rationals = True
                     continue
-                else:
-                    floats = True
-                    if x.is_Float:
-                        float_numbers.append(x)
-                    if y.is_Float:
-                        float_numbers.append(y)
             if is_algebraic(coeff):
-                if floats:
+                if not reals:
+                    algebraics = True
+                else:
                     # there are both algebraics and reals -> EX
                     return False
-                algebraics = True
             else:
                 # this is a composite domain, e.g. ZZ[X], EX
                 return None
 
-    # Use the maximum precision of all coefficients for the RR or CC
-    # precision
-    max_prec = max(c._prec for c in float_numbers) if float_numbers else 53
-
     if algebraics:
         domain, result = _construct_algebraic(coeffs, opt)
     else:
-        if floats and complexes:
-            domain = ComplexField(prec=max_prec)
-        elif floats:
+        if reals:
+            # Use the maximum precision of all coefficients for the RR's
+            # precision
+            max_prec = max([c._prec for c in coeffs])
             domain = RealField(prec=max_prec)
-        elif rationals or opt.field:
-            domain = QQ_I if complexes else QQ
         else:
-            domain = ZZ_I if complexes else ZZ
+            if opt.field or rationals:
+                domain = QQ_I if gaussians else QQ
+            else:
+                domain = ZZ_I if gaussians else ZZ
 
-        result = [domain.from_sympy(coeff) for coeff in coeffs]
+        result = []
+
+        for coeff in coeffs:
+            result.append(domain.from_sympy(coeff))
 
     return domain, result
 
@@ -191,38 +187,30 @@ def _construct_composite(coeffs, opt):
             coeffs.update(list(numer.values()))
             coeffs.update(list(denom.values()))
 
-    rationals = floats = complexes = False
-    float_numbers = []
+    rationals = reals = gaussians = False
 
     for coeff in coeffs:
         if coeff.is_Rational:
             if not coeff.is_Integer:
                 rationals = True
         elif coeff.is_Float:
-            floats = True
-            float_numbers.append(coeff)
+            reals = True
+            break
         else:
             is_complex = pure_complex(coeff)
             if is_complex is not None:
-                complexes = True
                 x, y = is_complex
                 if x.is_Rational and y.is_Rational:
                     if not (x.is_Integer and y.is_Integer):
                         rationals = True
+                    gaussians = True
                 else:
-                    floats = True
-                    if x.is_Float:
-                        float_numbers.append(x)
-                    if y.is_Float:
-                        float_numbers.append(y)
+                    pass # XXX: CC?
 
-    max_prec = max(c._prec for c in float_numbers) if float_numbers else 53
-
-    if floats and complexes:
-        ground = ComplexField(prec=max_prec)
-    elif floats:
+    if reals:
+        max_prec = max([c._prec for c in coeffs])
         ground = RealField(prec=max_prec)
-    elif complexes:
+    elif gaussians:
         if rationals:
             ground = QQ_I
         else:
