@@ -4,6 +4,7 @@ Boolean algebra module for SymPy
 
 from collections import defaultdict
 from itertools import chain, combinations, product
+
 from sympy.core.add import Add
 from sympy.core.basic import Basic
 from sympy.core.cache import cacheit
@@ -14,7 +15,7 @@ from sympy.core.numbers import Number
 from sympy.core.operations import LatticeOp
 from sympy.core.singleton import Singleton, S
 from sympy.core.sympify import converter, _sympify, sympify
-from sympy.utilities.iterables import sift, ibin
+from sympy.utilities.iterables import sift
 from sympy.utilities.misc import filldedent
 
 
@@ -1692,10 +1693,7 @@ def to_cnf(expr, simplify=False, force=False):
     """
     Convert a propositional logical sentence s to conjunctive normal
     form: ((A | ~B | ...) & (B | C | ...) & ...).
-    If simplify is True, the expr is evaluated to its simplest CNF
-    form using the Quine-McCluskey algorithm; this may take a long
-    time if there are more than 8 variables and requires that the
-    ``force`` flag be set to True (default is False).
+    If simplify is True, the expr is evaluated to its simplest CNF form.
 
     Examples
     ========
@@ -1734,10 +1732,7 @@ def to_dnf(expr, simplify=False, force=False):
     """
     Convert a propositional logical sentence s to disjunctive normal
     form: ((A & ~B & ...) | (B & C & ...) | ...).
-    If simplify is True, the expr is evaluated to its simplest DNF form using
-    the Quine-McCluskey algorithm; this may take a long
-    time if there are more than 8 variables and requires that the
-    ``force`` flag be set to True (default is False).
+    If simplify is True, the expr is evaluated to its simplest DNF form.
 
     Examples
     ========
@@ -2061,7 +2056,7 @@ def integer_to_term(k, n_bits=None):
     >>> integer_to_term(4, 6)
     [0, 0, 0, 1, 0, 0]
     """
-
+    from sympy.utilities.iterables import ibin
     s = '{0:0{1}b}'.format(abs(as_int(k)), as_int(abs(n_bits or 0)))
     return list(map(int, s))
 
@@ -2210,6 +2205,7 @@ def _get_odd_parity_terms(n):
     Returns a list of lists, with all possible combinations of n zeros and ones
     with an odd number of ones.
     """
+    from sympy.utilities.iterables import ibin
     op = []
     for i in range(1, 2**n):
         e = ibin(i, n)
@@ -2223,6 +2219,7 @@ def _get_even_parity_terms(n):
     Returns a list of lists, with all possible combinations of n zeros and ones
     with an even number of ones.
     """
+    from sympy.utilities.iterables import ibin
     op = []
     for i in range(2**n):
         e = ibin(i, n)
@@ -2269,85 +2266,27 @@ def _rem_redundancy(l1, terms):
     implicant table method to recognize and eliminate redundant pairs,
     and return the essential arguments.
     """
-
-    if len(terms):
-        # Create dominating matrix
-        dommatrix = [[0]*len(l1) for n in range(len(terms))]
-        for primei, prime in enumerate(l1):
-            for termi, term in enumerate(terms):
-                if _compare_term(term, prime):
-                    dommatrix[termi][primei] = 1
-
-        # Non-dominated prime implicants, dominated set to None
-        ndprimeimplicants = list(range(len(l1)))
-        # Non-dominated terms, dominated set to None
-        ndterms = list(range(len(terms)))
-
-        # Mark dominated rows and columns
-        oldndterms = None
-        oldndprimeimplicants = None
-        while ndterms != oldndterms or \
-                ndprimeimplicants != oldndprimeimplicants:
-            oldndterms = ndterms[:]
-            oldndprimeimplicants = ndprimeimplicants[:]
-            for rowi, row in enumerate(dommatrix):
-                if ndterms[rowi] is not None:
-                    row = [row[i] for i in
-                           [_ for _ in ndprimeimplicants if _ is not None]]
-                    for row2i, row2 in enumerate(dommatrix):
-                        if rowi != row2i and ndterms[row2i] is not None:
-                            row2 = [row2[i] for i in
-                                    [_ for _ in ndprimeimplicants
-                                     if _ is not None]]
-                            if all(a >= b for (a, b) in zip(row2, row)):
-                                # row2 dominating row, keep row
-                                ndterms[row2i] = None
-            for coli in range(len(l1)):
-                if ndprimeimplicants[coli] is not None:
-                    col = [dommatrix[a][coli] for a in range(len(terms))]
-                    col = [col[i] for i in
-                           [_ for _ in oldndterms if _ is not None]]
-                    for col2i in range(len(l1)):
-                        if coli != col2i and \
-                                ndprimeimplicants[col2i] is not None:
-                            col2 = [dommatrix[a][col2i]
-                                    for a in range(len(terms))]
-                            col2 = [col2[i] for i in
-                                    [_ for _ in oldndterms if _ is not None]]
-                            if all(a >= b for (a, b) in zip(col, col2)):
-                                # col dominating col2, keep col
-                                ndprimeimplicants[col2i] = None
-        l1 = [l1[i] for i in [_ for _ in ndprimeimplicants if _ is not None]]
-
-        return l1
-    else:
-        return []
-
-
-def _input_to_binlist(inputlist, variables):
-    binlist = []
-    bits = len(variables)
-    for val in inputlist:
-        if isinstance(val, int):
-            binlist.append(ibin(val, bits))
-        elif isinstance(val, dict):
-            nonspecvars = list(variables)
-            for key in val.keys():
-                nonspecvars.remove(key)
-            for t in product([0, 1], repeat=len(nonspecvars)):
-                d = dict(zip(nonspecvars, t))
-                d.update(val)
-                binlist.append([d[v] for v in variables])
-        elif isinstance(val, (list, tuple)):
-            if len(val) != bits:
-                raise ValueError("Each term must contain {} bits as there are"
-                                 "\n{} variables (or be an integer)."
-                                 "".format(bits, bits))
-            binlist.append(list(val))
+    essential = []
+    for x in terms:
+        temporary = []
+        for y in l1:
+            if _compare_term(x, y):
+                temporary.append(y)
+        if len(temporary) == 1:
+            if temporary[0] not in essential:
+                essential.append(temporary[0])
+    for x in terms:
+        for y in essential:
+            if _compare_term(x, y):
+                break
         else:
-            raise TypeError("A term list can only contain lists,"
-                            " ints or dicts.")
-    return binlist
+            for z in l1:
+                if _compare_term(x, z):
+                    if z not in essential:
+                        essential.append(z)
+                    break
+
+    return essential
 
 
 def SOPform(variables, minterms, dontcares=None):
@@ -2377,27 +2316,6 @@ def SOPform(variables, minterms, dontcares=None):
     >>> SOPform([w, x, y, z], minterms, dontcares)
     (y & z) | (z & ~w)
 
-    The terms can also be represented as integers:
-
-    >>> minterms = [1, 3, 7, 11, 15]
-    >>> dontcares = [0, 2, 5]
-    >>> SOPform([w, x, y, z], minterms, dontcares)
-    (y & z) | (z & ~w)
-
-    They can also be specified using dicts, which does not have to be fully
-    specified:
-
-    >>> minterms = [{w: 0, x: 1}, {y: 1, z: 1, x: 0}]
-    >>> SOPform([w, x, y, z], minterms)
-    (x & ~w) | (y & z & ~x)
-
-    Or a combination:
-
-    >>> minterms = [4, 7, 11, [1, 1, 1, 1]]
-    >>> dontcares = [{w : 0, x : 0, y: 0}, 5]
-    >>> SOPform([w, x, y, z], minterms, dontcares)
-    (w & y & z) | (x & y & z) | (~w & ~y)
-
     References
     ==========
 
@@ -2408,8 +2326,8 @@ def SOPform(variables, minterms, dontcares=None):
     if minterms == []:
         return false
 
-    minterms = _input_to_binlist(minterms, variables)
-    dontcares = _input_to_binlist((dontcares or []), variables)
+    minterms = [list(i) for i in minterms]
+    dontcares = [list(i) for i in (dontcares or [])]
     for d in dontcares:
         if d in minterms:
             raise ValueError('%s in minterms is also in dontcares' % d)
@@ -2450,28 +2368,6 @@ def POSform(variables, minterms, dontcares=None):
     >>> POSform([w, x, y, z], minterms, dontcares)
     z & (y | ~w)
 
-    The terms can also be represented as integers:
-
-    >>> minterms = [1, 3, 7, 11, 15]
-    >>> dontcares = [0, 2, 5]
-    >>> POSform([w, x, y, z], minterms, dontcares)
-    z & (y | ~w)
-
-    They can also be specified using dicts, which does not have to be fully
-    specified:
-
-    >>> minterms = [{w: 0, x: 1}, {y: 1, z: 1, x: 0}]
-    >>> POSform([w, x, y, z], minterms)
-    (x | y) & (x | z) & (~w | ~x)
-
-    Or a combination:
-
-    >>> minterms = [4, 7, 11, [1, 1, 1, 1]]
-    >>> dontcares = [{w : 0, x : 0, y: 0}, 5]
-    >>> POSform([w, x, y, z], minterms, dontcares)
-    (w | x) & (y | ~w) & (z | ~y)
-
-
     References
     ==========
 
@@ -2482,8 +2378,8 @@ def POSform(variables, minterms, dontcares=None):
     if minterms == []:
         return false
 
-    minterms = _input_to_binlist(minterms, variables)
-    dontcares = _input_to_binlist((dontcares or []), variables)
+    minterms = [list(i) for i in minterms]
+    dontcares = [list(i) for i in (dontcares or [])]
     for d in dontcares:
         if d in minterms:
             raise ValueError('%s in minterms is also in dontcares' % d)
