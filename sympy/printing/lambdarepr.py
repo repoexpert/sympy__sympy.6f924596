@@ -175,8 +175,8 @@ class NumExprPrinter(LambdaPrinter):
     blacklisted
 
     def doprint(self, expr):
-        lstr = super().doprint(expr)
-        return "evaluate('%s', truediv=True)" % lstr
+        lstr = super(NumExprPrinter, self).doprint(expr)
+        return "evaluate('%s')" % lstr
 
 
 for k in NumExprPrinter._numexpr_functions:

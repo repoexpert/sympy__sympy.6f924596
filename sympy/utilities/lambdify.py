@@ -44,6 +44,7 @@ NUMEXPR = NUMEXPR_DEFAULT.copy()
 
 # Mappings between sympy and other modules function names.
 MATH_TRANSLATIONS = {
+    "Abs": "fabs",
     "ceiling": "ceil",
     "E": "e",
     "ln": "log",
@@ -80,7 +81,7 @@ MPMATH_TRANSLATIONS = {
     "FallingFactorial": "ff",
 }
 
-NUMPY_TRANSLATIONS = {}  # type: Dict[str, str]
+NUMPY_TRANSLATIONS = {"Abs": "abs"}  # type: Dict[str, str]
 SCIPY_TRANSLATIONS = {}  # type: Dict[str, str]
 
 TENSORFLOW_TRANSLATIONS = {}  # type: Dict[str, str]
@@ -151,16 +152,6 @@ def _import(module, reload=False):
     for sympyname, translation in translations.items():
         namespace[sympyname] = namespace[translation]
 
-    # For computing the modulus of a sympy expression we use the builtin abs
-    # function, instead of the previously used fabs function for all
-    # translation modules. This is because the fabs function in the math
-    # module does not accept complex valued arguments. (see issue 9474). The
-    # only exception, where we don't use the builtin abs function is the
-    # mpmath translation module, because mpmath.fabs returns mpf objects in
-    # contrast to abs().
-    if 'Abs' not in namespace:
-        namespace['Abs'] = abs
-
 
 # Used for dynamically generated filenames that are inserted into the
 # linecache.
@@ -168,7 +159,7 @@ _lambdify_generated_counter = 1
 
 @doctest_depends_on(modules=('numpy', 'tensorflow', ), python_version=(3,))
 def lambdify(args: Iterable, expr, modules=None, printer=None, use_imps=True,
-             dummify=False):
+        dummify=True):
     """Convert a SymPy expression into a function that allows for fast
     numeric evaluation.
 
