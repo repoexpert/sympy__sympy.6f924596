@@ -1,9 +1,11 @@
-from sympy.core import cacheit, Dummy, Ne, Integer, Rational, S, Wild
-from sympy.functions import binomial, sin, cos, Piecewise
+from sympy.core import cacheit, Dummy, Wild, S
+from sympy.core.numbers import Rational
+from sympy.functions import sin, cos, binomial, tan, sec, csc, cot
+import sympy
 
 # TODO sin(a*x)*cos(b*x) -> sin((a+b)x) + sin((a-b)x) ?
 
-# creating, each time, Wild's and sin/cos/Mul is expensive. Also, our match &
+# creating each time Wild's and sin/cos/Mul is expensive. Also, our match &
 # subs are very slow when not cached, and if we create Wild each time, we
 # effectively block caching.
 #
@@ -16,16 +18,29 @@ def _integer_instance(n):
 
 @cacheit
 def _pat_sincos(x):
-    a = Wild('a', exclude=[x])
-    n, m = [Wild(s, exclude=[x], properties=[_integer_instance])
-                for s in 'nm']
+    a, n, m = [Wild(s, exclude=[x]) for s in 'anm']
     pat = sin(a*x)**n * cos(a*x)**m
-    return pat, a, n, m
+    return pat, a,n,m
+
+def _pat_gen(x):
+    s = Wild('s')
+    t = Wild('t')
+    q = Wild('q')
+    r = Wild('r')
+    pat1 = (s**q) * (t**r)
+    return pat1, s, t, q, r
 
 _u = Dummy('u')
 
 
-def trigintegrate(f, x, conds='piecewise'):
+def Trig_Check(s):
+  if sin(s.args[0])/s is S.One or cos(s.args[0])/s is S.One \
+     or csc(s.args[0])/s is S.One or sec(s.args[0])/s is S.One \
+         or tan(s.args[0])/s is S.One or cot(s.args[0])/s is S.One:
+      return True
+
+
+def trigintegrate(f, x):
     """
     Integrate f = Mul(trig) over x.
 
@@ -42,16 +57,13 @@ def trigintegrate(f, x, conds='piecewise'):
     >>> trigintegrate(sin(x)**2, x)
     x/2 - sin(x)*cos(x)/2
 
-    >>> trigintegrate(tan(x)*sec(x), x)
+    >>> trigintegrate(tan(x)*sec(x),x)
     1/cos(x)
 
-    >>> trigintegrate(sin(x)*tan(x), x)
+    >>> trigintegrate(sin(x)*tan(x),x)
     -log(sin(x) - 1)/2 + log(sin(x) + 1)/2 - sin(x)
 
-    References
-    ==========
-
-    .. [1] http://en.wikibooks.org/wiki/Calculus/Integration_techniques
+    http://en.wikibooks.org/wiki/Calculus/Further_integration_techniques
 
     See Also
     ========
@@ -59,11 +71,46 @@ def trigintegrate(f, x, conds='piecewise'):
     sympy.integrals.integrals.Integral.doit
     sympy.integrals.integrals.Integral
     """
-    from sympy.integrals.integrals import integrate
-    pat, a, n, m = _pat_sincos(x)
+    pat, a,n,m = _pat_sincos(x)
+    pat1, s,t,q,r = _pat_gen(x)
 
-    f = f.rewrite('sincos')
-    M = f.match(pat)
+
+    M_ = f.match(pat1)
+
+
+    if M_ is None:
+        return
+
+    q = M_[q]
+    r = M_[r]
+
+
+  ###
+  ###  f =  function1(written in terms of sincos) X function2(written in terms of sincos)
+  ###
+    if q is not S.Zero and r is not S.Zero:
+        s = M_[s]
+        t = M_[t]
+        if s.args is not () and t.args is not () \
+            and Trig_Check(s) and Trig_Check(t):
+
+            f = s._eval_rewrite_as_sincos(s.args[0])**q * t._eval_rewrite_as_sincos(t.args[0])**r
+
+    if q is S.Zero and r is S.Zero:
+        return x
+
+    if q is S.Zero and r is not S.Zero:
+        t = M_[t]
+        if t.args is not () and Trig_Check(t):
+            f = t._eval_rewrite_as_sincos(t.args[0])**r
+
+    if r is S.Zero and q is not S.Zero:
+        s = M_[s]
+        if s.args is not () and Trig_Check(s):
+            f = s._eval_rewrite_as_sincos(s.args[0])**q
+
+
+    M= f.match(pat)   # matching the rewritten function with the sincos pattern
 
     if M is None:
         return
@@ -71,189 +118,136 @@ def trigintegrate(f, x, conds='piecewise'):
     n, m = M[n], M[m]
     if n.is_zero and m.is_zero:
         return x
-    zz = x if n.is_zero else S.Zero
+    zz = S.Zero
 
     a = M[a]
 
-    if n.is_odd or m.is_odd:
-        u = _u
-        n_, m_ = n.is_odd, m.is_odd
+    if n.is_integer and m.is_integer:
 
-        # take smallest n or m -- to choose simplest substitution
-        if n_ and m_:
+        if n.is_odd or m.is_odd:
+            u = _u
+            n_, m_ = n.is_odd, m.is_odd
 
-            # Make sure to choose the positive one
-            # otherwise an incorrect integral can occur.
-            if n < 0 and m > 0:
-                m_ = True
-                n_ = False
-            elif m < 0 and n > 0:
-                n_ = True
-                m_ = False
-            # Both are negative so choose the smallest n or m
-            # in absolute value for simplest substitution.
-            elif (n < 0 and m < 0):
-                n_ = n > m
-                m_ = not (n > m)
+            # take smallest n or m -- to choose simplest substitution
+            if n_ and m_:
+                n_ = n_ and     (n < m)  # NB: careful here, one of the
+                m_ = m_ and not (n < m)  #     conditions *must* be true
 
-            # Both n and m are odd and positive
-            else:
-                n_ = (n < m)      # NB: careful here, one of the
-                m_ = not (n < m)  # conditions *must* be true
+            #  n      m       u=C        (n-1)/2    m
+            # S(x) * C(x) dx  --> -(1-u^2)       * u  du
+            if n_:
+                ff = -(1-u**2)**((n-1)/2) * u**m
+                uu = cos(a*x)
 
-        #  n      m       u=C        (n-1)/2    m
-        # S(x) * C(x) dx  --> -(1-u^2)       * u  du
-        if n_:
-            ff = -(1 - u**2)**((n - 1)/2) * u**m
-            uu = cos(a*x)
+            #  n      m       u=S   n         (m-1)/2
+            # S(x) * C(x) dx  -->  u  * (1-u^2)       du
+            elif m_:
+                ff = u**n * (1-u**2)**((m-1)/2)
+                uu = sin(a*x)
 
-        #  n      m       u=S   n         (m-1)/2
-        # S(x) * C(x) dx  -->  u  * (1-u^2)       du
-        elif m_:
-            ff = u**n * (1 - u**2)**((m - 1)/2)
-            uu = sin(a*x)
+            fi= sympy.integrals.integrate(ff, u)    # XXX cyclic deps
+            fx= fi.subs(u, uu)
+            return fx / a
 
-        fi = integrate(ff, u)  # XXX cyclic deps
-        fx = fi.subs(u, uu)
-        if conds == 'piecewise':
-            return Piecewise((fx / a, Ne(a, 0)), (zz, True))
-        return fx / a
-
-    # n & m are both even
-    #
-    #               2k      2m                         2l       2l
-    # we transform S (x) * C (x) into terms with only S (x) or C (x)
-    #
-    # example:
-    #  100     4       100        2    2    100          4         2
-    # S (x) * C (x) = S (x) * (1-S (x))  = S (x) * (1 + S (x) - 2*S (x))
-    #
-    #                  104       102     100
-    #               = S (x) - 2*S (x) + S (x)
-    #       2k
-    # then S   is integrated with recursive formula
-
-    # take largest n or m -- to choose simplest substitution
-    n_ = (abs(n) > abs(m))
-    m_ = (abs(m) > abs(n))
-    res = S.Zero
-
-    if n_:
-        #  2k         2 k             i             2i
-        # C   = (1 - S )  = sum(i, (-) * B(k, i) * S  )
-        if m > 0:
-            for i in range(0, m//2 + 1):
-                res += ((-1)**i * binomial(m//2, i) *
-                        _sin_pow_integrate(n + 2*i, x))
-
-        elif m == 0:
-            res = _sin_pow_integrate(n, x)
+        # n & m are even
         else:
-
-            # m < 0 , |n| > |m|
-            #  /
-            # |
-            # |    m       n
-            # | cos (x) sin (x) dx =
-            # |
-            # |
-            #/
-            #                                      /
-            #                                     |
-            #   -1        m+1     n-1     n - 1   |     m+2     n-2
-            # ________ cos (x) sin (x) + _______  |  cos (x) sin (x) dx
-            #                                     |
-            #   m + 1                     m + 1   |
-            #                                    /
-
-            res = (Rational(-1, m + 1) * cos(x)**(m + 1) * sin(x)**(n - 1) +
-                   Rational(n - 1, m + 1) *
-                   trigintegrate(cos(x)**(m + 2)*sin(x)**(n - 2), x))
-
-    elif m_:
-        #  2k         2 k            i             2i
-        # S   = (1 - C ) = sum(i, (-) * B(k, i) * C  )
-        if n > 0:
-
-            #      /                            /
-            #     |                            |
-            #     |    m       n               |    -m         n
-            #     | cos (x)*sin (x) dx  or     | cos (x) * sin (x) dx
-            #     |                            |
-            #    /                            /
+            #               2k      2m                         2l       2l
+            # we transform S (x) * C (x) into terms with only S (x) or C (x)
             #
-            #    |m| > |n| ; m, n >0 ; m, n belong to Z - {0}
-            #       n                                         2
-            #    sin (x) term is expanded here in terms of cos (x),
-            #    and then integrated.
+            # example:
+            #  100     4       100        2    2    100          4         2
+            # S (x) * C (x) = S (x) * (1-S (x))  = S (x) * (1 + S (x) - 2*S (x))
             #
+            #                  104       102     100
+            #               = S (x) - 2*S (x) + S (x)
+            #       2k
+            # then S   is integrated with recursive formula
 
-            for i in range(0, n//2 + 1):
-                res += ((-1)**i * binomial(n//2, i) *
-                        _cos_pow_integrate(m + 2*i, x))
+            # take largest n or m -- to choose simplest substitution
+            n_ =  (abs(n) > abs(m))
+            m_ =  (abs(m) > abs(n))
+            res = S.Zero
 
-        elif n == 0:
+            if n_:
+                #  2k       2 k             i            2i
+                # C   = (1-S )  = sum(i, (-) * B(k,i) * S  )
+                if m > 0 :
+                    for i in range(0,m/2+1):
+                        res += (-1)**i * binomial(m/2,i) * _sin_pow_integrate(n+2*i, x)
 
-            #   /
-            #  |
-            #  |  1
-            #  | _ _ _
-            #  |    m
-            #  | cos (x)
-            # /
-            #
-
-            res = _cos_pow_integrate(m, x)
-        else:
-
-            # n < 0 , |m| > |n|
-            #  /
-            # |
-            # |    m       n
-            # | cos (x) sin (x) dx =
-            # |
-            # |
-            #/
-            #                                      /
-            #                                     |
-            #    1        m-1     n+1     m - 1   |     m-2     n+2
-            #  _______ cos (x) sin (x) + _______  |  cos (x) sin (x) dx
-            #                                     |
-            #   n + 1                     n + 1   |
-            #                                    /
-
-            res = (Rational(1, n + 1) * cos(x)**(m - 1)*sin(x)**(n + 1) +
-                   Rational(m - 1, n + 1) *
-                   trigintegrate(cos(x)**(m - 2)*sin(x)**(n + 2), x))
-
-    else:
-        if m == n:
-            ##Substitute sin(2x)/2 for sin(x)cos(x) and then Integrate.
-            res = integrate((sin(2*x)*S.Half)**m, x)
-        elif (m == -n):
-            if n < 0:
-                # Same as the scheme described above.
-                # the function argument to integrate in the end will
-                # be 1 , this cannot be integrated by trigintegrate.
-                # Hence use sympy.integrals.integrate.
-                res = (Rational(1, n + 1) * cos(x)**(m - 1) * sin(x)**(n + 1) +
-                       Rational(m - 1, n + 1) *
-                       integrate(cos(x)**(m - 2) * sin(x)**(n + 2), x))
-            else:
-                res = (Rational(-1, m + 1) * cos(x)**(m + 1) * sin(x)**(n - 1) +
-                       Rational(n - 1, m + 1) *
-                       integrate(cos(x)**(m + 2)*sin(x)**(n - 2), x))
-    if conds == 'piecewise':
-        return Piecewise((res.subs(x, a*x) / a, Ne(a, 0)), (zz, True))
-    return res.subs(x, a*x) / a
+                elif m == 0:
+                    res=_sin_pow_integrate(n,x)
+                else:
+                    # m < 0 , |n| > |m|
+                    #  /                                                           /
+                    # |                                                           |
+                    # |    m       n            -1        m+1     n-1     n - 1   |     m+2     n-2
+                    # | cos (x) sin (x) dx =  ________ cos (x) sin (x) + _______  |  cos (x) sin (x) dx
+                    # |                                                           |
+                    # |                         m + 1                     m + 1   |
+                    #/                                                           /
+                    #
+                    #
+                    res=Rational(-1,m+1)*cos(x)**(m+1)*sin(x)**(n-1) + Rational(n-1,m+1)*trigintegrate(cos(x)**(m+2)*sin(x)**(n-2),x)
 
 
-def _sin_pow_integrate(n, x):
-    if n > 0:
+            elif m_:
+                #  2k        2 k            i            2i
+                # S   = (1 -C ) = sum(i, (-) * B(k,i) * C  )
+                if n > 0:
+                    #      /                            /
+                    #     |                            |
+                    #     |    m       n               |    -m         n
+                    #     | cos (x)*sin (x) dx  or     | cos (x) * sin (x) dx
+                    #     |                            |
+                    #    /                            /
+                    #
+                    #    |m| > |n| ; m,n >0 ; m,n belong to Z - {0}
+                    #       n                                        2
+                    #    sin (x) term is expanded here interms of cos (x), and then integrated.
+                    for i in range(0,n/2+1):
+                        res += (-1)**i * binomial(n/2,i) * _cos_pow_integrate(m+2*i, x)
+
+                elif n == 0 :
+                    ##  /
+                    ## |
+                    #  |  1
+                    #  | _ _ _
+                    #  |    m
+                    #  | cos (x)
+                    # /
+                    res= _cos_pow_integrate(m,x)
+                else:
+                    # n < 0 , |m| > |n|
+                    #  /                                                         /
+                    # |                                                         |
+                    # |    m       n           1        m-1     n+1     m - 1   |     m-2     n+2
+                    # | cos (x) sin (x) dx = _______ cos (x) sin (x) + _______  |  cos (x) sin (x) dx
+                    # |                                                         |
+                    # |                       n + 1                     n + 1   |
+                    #/                                                         /
+                    #
+                    #
+                    res= Rational(1,(n+1))*cos(x)**(m-1)*sin(x)**(n+1) + Rational(m-1,n+1)*trigintegrate(cos(x)**(m-2)*sin(x)**(n+2),x)
+
+            else :
+                if m == n:
+                    ##Substitute sin(2x)/2 for sin(x)cos(x) and then Integrate.
+                    res=sympy.integrals.integrate((Rational(1,2)*sin(2*x))**m,x)
+                elif (m == -n):
+                    if n < 0:
+                        ##Same as the scheme described above.
+                        res= Rational(1,(n+1))*cos(x)**(m-1)*sin(x)**(n+1) + Rational(m-1,n+1)*sympy.integrals.integrate(cos(x)**(m-2)*sin(x)**(n+2),x) ##the function argument to integrate in the end will be 1 , this cannot be integrated by trigintegrate. Hence use sympy.integrals.integrate.
+                    else:
+                        res=Rational(-1,m+1)*cos(x)**(m+1)*sin(x)**(n-1) + Rational(n-1,m+1)*sympy.integrals.integrate(cos(x)**(m+2)*sin(x)**(n-2),x)
+            return res.subs(x, a*x) / a
+
+def _sin_pow_integrate(n,x):
+    if n > 0 :
         if n == 1:
             #Recursion break
             return -cos(x)
-
+        #
         # n > 0
         #  /                                                 /
         # |                                                 |
@@ -265,15 +259,14 @@ def _sin_pow_integrate(n, x):
         #
         #
 
-        return (Rational(-1, n) * cos(x) * sin(x)**(n - 1) +
-                Rational(n - 1, n) * _sin_pow_integrate(n - 2, x))
+        return Rational(-1,n)*cos(x)*sin(x)**(n-1)+Rational(n-1,n)*_sin_pow_integrate(n-2,x)
 
     if n < 0:
         if n == -1:
             ##Make sure this does not come back here again.
             ##Recursion breaks here or at n==0.
-            return trigintegrate(1/sin(x), x)
-
+            return trigintegrate(1/sin(x),x)
+        #
         # n < 0
         #  /                                                 /
         # |                                                 |
@@ -283,9 +276,8 @@ def _sin_pow_integrate(n, x):
         # |               n + 1                     n + 1   |
         #/                                                 /
         #
-
-        return (Rational(1, n + 1) * cos(x) * sin(x)**(n + 1) +
-                Rational(n + 2, n + 1) * _sin_pow_integrate(n + 2, x))
+        #
+        return Rational(1,n+1)*cos(x)*sin(x)**(n+1) + Rational(n+2,n+1) * _sin_pow_integrate(n+2,x)
 
     else:
         #n == 0
@@ -293,9 +285,9 @@ def _sin_pow_integrate(n, x):
         return x
 
 
-def _cos_pow_integrate(n, x):
-    if n > 0:
-        if n == 1:
+def _cos_pow_integrate(n,x):
+    if n > 0 :
+        if n==1:
             #Recursion break.
             return sin(x)
 
@@ -308,15 +300,15 @@ def _cos_pow_integrate(n, x):
         # |                 n                         n     |
         #/                                                 /
         #
+        #
 
-        return (Rational(1, n) * sin(x) * cos(x)**(n - 1) +
-                Rational(n - 1, n) * _cos_pow_integrate(n - 2, x))
+        return Rational(1,n)*sin(x)*cos(x)**(n-1)+Rational(n-1,n)*_cos_pow_integrate(n-2,x)
 
     if n < 0:
         if n == -1:
             ##Recursion break
-            return trigintegrate(1/cos(x), x)
-
+            return trigintegrate(1/cos(x),x)
+        #
         # n < 0
         #  /                                                 /
         # |                                                 |
@@ -326,10 +318,11 @@ def _cos_pow_integrate(n, x):
         # |               n + 1                     n + 1   |
         #/                                                 /
         #
+        #
 
-        return (Rational(-1, n + 1) * sin(x) * cos(x)**(n + 1) +
-                Rational(n + 2, n + 1) * _cos_pow_integrate(n + 2, x))
-    else:
+
+        return Rational(-1,n+1)*sin(x)*cos(x)**(n+1) + Rational(n+2,n+1) * _cos_pow_integrate(n+2,x)
+    else :
         # n == 0
         #Recursion Break.
         return x

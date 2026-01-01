@@ -508,6 +508,10 @@ class sin(TrigonometricFunction):
                 or self.args[0].is_complex:
             return True
 
+    def _is_Trig(self):
+        if self/sin(self.args[0]) is S.One:
+            return True
+
 
 class cos(TrigonometricFunction):
     """
@@ -957,6 +961,10 @@ class cos(TrigonometricFunction):
             or self.args[0].is_complex:
             return True
 
+    def _is_Trig(self):
+        if self/cos(self.args[0]) is S.One:
+            return True
+
 
 class tan(TrigonometricFunction):
     """
@@ -1295,6 +1303,10 @@ class tan(TrigonometricFunction):
         if arg.is_real and (arg/pi - S.Half).is_integer is False:
             return True
 
+    def _is_Trig(self):
+        if self/tan(self.args[0]) is S.One:
+            return True
+
 
 class cot(TrigonometricFunction):
     """
@@ -1603,6 +1615,10 @@ class cot(TrigonometricFunction):
             return S.ComplexInfinity
         return cot(argnew)
 
+    def _is_Trig(self):
+        if self/cot(self.args[0]) is S.One:
+            return True
+
 
 class ReciprocalTrigonometricFunction(TrigonometricFunction):
     """Base class for reciprocal functions of trigonometric functions. """
@@ -1776,6 +1792,10 @@ class sec(ReciprocalTrigonometricFunction):
     def _eval_rewrite_as_sincos(self, arg, **kwargs):
         return sin(arg)/(cos(arg)*sin(arg))
 
+    def _is_Trig(self):
+        if self/sec(self.args[0]) is S.One:
+            return True
+
     def _eval_rewrite_as_sin(self, arg, **kwargs):
         return (1/cos(arg).rewrite(sin))
 
@@ -1866,6 +1886,10 @@ class csc(ReciprocalTrigonometricFunction):
 
     def _eval_rewrite_as_sincos(self, arg, **kwargs):
         return cos(arg)/(sin(arg)*cos(arg))
+
+    def _is_Trig(self):
+        if self/csc(self.args[0]) is S.One:
+            return True
 
     def _eval_rewrite_as_cot(self, arg, **kwargs):
         cot_half = cot(arg/2)
