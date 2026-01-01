@@ -62,7 +62,7 @@ def textplot_str(expr, a, b, W=55, H=21):
         try:
             y.append(f(val))
         # Not sure what exceptions to catch here or why...
-        except (ValueError, TypeError, ZeroDivisionError):
+        except TypeError:
             y.append(None)
 
     # Normalize height to screen space
