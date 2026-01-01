@@ -527,132 +527,81 @@ class Piecewise(Function):
             args.append((sum, cond))
         return Piecewise(*args)
 
-    def _eval_interval(self, sym, a, b, _first=True):
+    def _eval_interval(self, sym, a, b):
         """Evaluates the function along the sym in a given interval [a, b]"""
         # FIXME: Currently complex intervals are not supported.  A possible
         # replacement algorithm, discussed in issue 5227, can be found in the
         # following papers;
         #     http://portal.acm.org/citation.cfm?id=281649
         #     http://citeseerx.ist.psu.edu/viewdoc/download?doi=10.1.1.70.4127&rep=rep1&type=pdf
-        from sympy.core.symbol import Dummy
+        int_expr = []
+        mul = 1
+        if a > b:
+            a, b, mul = b, a, -1
+        default = None
 
-        if a is None or b is None:
-            # In this case, it is just simple substitution
-            return super()._eval_interval(sym, a, b)
-        else:
-            x, lo, hi = map(as_Basic, (sym, a, b))
+        # Determine what intervals the expr,cond pairs affect.
+        # 1) If cond is True, then log it as default
+        # 1.1) Currently if cond can't be evaluated, throw NotImplementedError.
+        # 2) For each inequality, if previous cond defines part of the interval
+        #    update the new conds interval.
+        #    -  eg x < 1, x < 3 -> [oo,1],[1,3] instead of [oo,1],[oo,3]
+        # 3) Sort the intervals to make it easier to find correct exprs
+        for expr, cond in self.args:
+            if cond is True:
+                default = expr
+                break
+            elif isinstance(cond, Equality):
+                continue
 
-        if _first:  # get only x-dependent relationals
-            def handler(ipw):
-                if isinstance(ipw, self.func):
-                    return ipw._eval_interval(x, lo, hi, _first=None)
-                else:
-                    return ipw._eval_interval(x, lo, hi)
-            irv = self._handle_irel(x, handler)
-            if irv is not None:
-                return irv
-
-            if (lo < hi) is S.false or (
-                    lo is S.Infinity or hi is S.NegativeInfinity):
-                rv = self._eval_interval(x, hi, lo, _first=False)
-                if isinstance(rv, Piecewise):
-                    rv = Piecewise(*[(-e, c) for e, c in rv.args])
-                else:
-                    rv = -rv
-                return rv
-
-            if (lo < hi) is S.true or (
-                    hi is S.Infinity or lo is S.NegativeInfinity):
-                pass
+            lower, upper = cond.lts, cond.gts # part 1: initialize with givens
+            if cond.lts.has(sym):     # part 1a: expand the side ...
+                lower = S.NegativeInfinity   # e.g. x <= 0 ---> -oo <= 0
+            elif cond.gts.has(sym):   # part 1a: ... that can be expanded
+                upper = S.Infinity           # e.g. x >= 0 --->  oo >= 0
             else:
-                _a = Dummy('lo')
-                _b = Dummy('hi')
-                a = lo if lo.is_comparable else _a
-                b = hi if hi.is_comparable else _b
-                pos = self._eval_interval(x, a, b, _first=False)
-                if a == _a and b == _b:
-                    # it's purely symbolic so just swap lo and hi and
-                    # change the sign to get the value for when lo > hi
-                    neg, pos = (-pos.xreplace({_a: hi, _b: lo}),
-                        pos.xreplace({_a: lo, _b: hi}))
-                else:
-                    # at least one of the bounds was comparable, so allow
-                    # _eval_interval to use that information when computing
-                    # the interval with lo and hi reversed
-                    neg, pos = (-self._eval_interval(x, hi, lo, _first=False),
-                        pos.xreplace({_a: lo, _b: hi}))
+                raise NotImplementedError(
+                        "Unable to handle interval evaluation of expression.")
 
-                # allow simplification based on ordering of lo and hi
-                p = Dummy('', positive=True)
-                if lo.is_Symbol:
-                    pos = pos.xreplace({lo: hi - p}).xreplace({p: hi - lo})
-                    neg = neg.xreplace({lo: hi + p}).xreplace({p: lo - hi})
-                elif hi.is_Symbol:
-                    pos = pos.xreplace({hi: lo + p}).xreplace({p: hi - lo})
-                    neg = neg.xreplace({hi: lo - p}).xreplace({p: lo - hi})
+            # part 1b: Reduce (-)infinity to what was passed in.
+            lower, upper = max(a, lower), min(b, upper)
 
-                # assemble return expression; make the first condition be Lt
-                # b/c then the first expression will look the same whether
-                # the lo or hi limit is symbolic
-                if a == _a:  # the lower limit was symbolic
-                    rv = Piecewise(
-                        (pos,
-                            lo < hi),
-                        (neg,
-                            True))
-                else:
-                    rv = Piecewise(
-                        (neg,
-                            hi < lo),
-                        (pos,
-                            True))
+            # part 2: remove intervals defined by previous conditions
+            for n in range(len(int_expr)):
+                if self.__eval_cond(lower < int_expr[n][1] and \
+                                    upper > int_expr[n][0]):
+                    # Overlap, update interval
+                    if self.__eval_cond(lower < int_expr[n][0]):
+                        lower = int_expr[n][1]
+                    else:
+                        upper = int_expr[n][0]
+            if self.__eval_cond(lower < upper):  # Is it still an interval?
+                int_expr.append((lower, upper, expr))
+        int_expr.sort(key=lambda x:x[0])
 
-                if rv == Undefined:
-                    raise ValueError("Can't integrate across undefined region.")
-                if any(isinstance(i, Piecewise) for i in (pos, neg)):
-                    rv = piecewise_fold(rv)
-                return rv
+        # Add holes to list of intervals if there is a default value,
+        # otherwise raise a ValueError.
+        holes = []
+        curr = a
+        for int_a, int_b, expr in int_expr:
+            if self.__eval_cond(curr < int_a):
+                holes.append((curr, int_a, default))
+            curr = int_b
+        if self.__eval_cond(curr < b):
+            holes.append((curr, b, default))
 
-        # handle a Piecewise with lo <= hi and no x-independent relationals
-        # -----------------------------------------------------------------
-        try:
-            abei = self._intervals(x)
-        except NotImplementedError:
-            from sympy import Integral
-            # not being able to do the interval of f(x) can
-            # be stated as not being able to do the integral
-            # of f'(x) over the same range
-            return Integral(self.diff(x), (x, lo, hi))  # unevaluated
+        if holes and default is not None:
+            int_expr.extend(holes)
+        elif holes and default == None:
+            raise ValueError("Called interval evaluation over piecewise " \
+                             "function on undefined intervals %s" % \
+                             ", ".join([str((h[0], h[1])) for h in holes]))
 
-        pieces = [(a, b) for a, b, _, _ in abei]
-        done = [(lo, hi, -1)]
-        oo = S.Infinity
-        for k, p in enumerate(pieces):
-            if p[:2] == (-oo, oo):
-                # all undone intervals will get this key
-                for j, (a, b, i) in enumerate(done):
-                    if i == -1:
-                        done[j] = a, b, k
-                break  # nothing else to consider
-            N = len(done) - 1
-            for j, (a, b, i) in enumerate(reversed(done)):
-                if i == -1:
-                    j = N - j
-                    done[j: j + 1] = _clip(p, (a, b), k)
-        done = [(a, b, i) for a, b, i in done if a != b]
-
-        # return the sum of the intervals
-        sum = S.Zero
-        upto = None
-        for a, b, i in done:
-            if i == -1:
-                if upto is None:
-                    return Undefined
-                # TODO simplify hi <= upto
-                return Piecewise((sum, hi <= upto), (Undefined, True))
-            sum += abei[i][-2]._eval_interval(x, a, b)
-            upto = b
-        return sum
+        # Finally run through the intervals and sum the evaluation.
+        ret_fun = 0
+        for int_a, int_b, expr in int_expr:
+            ret_fun += expr._eval_interval(sym,  max(a, int_a), min(b, int_b))
+        return mul * ret_fun
 
     def _intervals(self, sym):
         """Return a list of unique tuples, (a, b, e, i), where a and b
