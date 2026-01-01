@@ -3650,15 +3650,15 @@ class Expr(Basic, EvalfMixin):
         from sympy.simplify import trigsimp
         return trigsimp(self, **args)
 
-    def radsimp(self, **kwargs):
+    def radsimp(self):
         """See the radsimp function in sympy.simplify"""
         from sympy.simplify import radsimp
-        return radsimp(self, **kwargs)
+        return radsimp(self)
 
-    def powsimp(self, *args, **kwargs):
+    def powsimp(self, deep=False, combine='all'):
         """See the powsimp function in sympy.simplify"""
         from sympy.simplify import powsimp
-        return powsimp(self, *args, **kwargs)
+        return powsimp(self, deep, combine)
 
     def combsimp(self):
         """See the combsimp function in sympy.simplify"""
