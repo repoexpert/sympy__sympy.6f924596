@@ -23,7 +23,7 @@ class QuantumError(Exception):
     pass
 
 
-def _qsympify_sequence(seq):
+def _qsympify_sequence(*seq):
     """Convert elements of a sequence to standard form.
 
     This is like sympify, but it performs special logic for arguments passed
@@ -36,43 +36,20 @@ def _qsympify_sequence(seq):
     * other => sympify
 
     Strings are passed to Symbol, not sympify to make sure that variables like
-    'pi' are kept as Symbols, not the SymPy built-in number subclasses.
-
-    Examples
-    ========
-
-    >>> from sympy.physics.quantum.qexpr import _qsympify_sequence
-    >>> _qsympify_sequence((1,2,[3,4,[1,]]))
-    (1, 2, (3, 4, (1,)))
-
+    'pi' are kept as Symbols, not the Sympy built-in number subclasses.
     """
-
-    return tuple(__qsympify_sequence_helper(seq))
-
-
-def __qsympify_sequence_helper(seq):
-    """
-       Helper function for _qsympify_sequence
-       This function does the actual work.
-    """
-    #base case. If not a list, do Sympification
-    if not is_sequence(seq):
-        if isinstance(seq, Matrix):
-            return seq
-        elif isinstance(seq, str):
-            return Symbol(seq)
+    result = []
+    for item in seq:
+        if isinstance(item, (list, tuple, Tuple)):
+            newitem = Tuple(*[_qsympify_sequence(it) for it in item])
+        elif isinstance(item, Matrix):
+            newitem = item
+        elif isinstance(item, str):
+            newitem = Symbol(item)
         else:
-            return sympify(seq)
-
-    # base condition, when seq is QExpr and also
-    # is iterable.
-    if isinstance(seq, QExpr):
-        return seq
-
-    #if list, recurse on each item in the list
-    result = [__qsympify_sequence_helper(item) for item in seq]
-
-    return Tuple(*result)
+            newitem = sympify(item)
+        result.append(newitem)
+    return tuple(result)
 
 
 #-----------------------------------------------------------------------------
@@ -200,7 +177,7 @@ class QExpr(Expr):
 
         This simply runs args through _qsympify_sequence.
         """
-        return _qsympify_sequence(args)
+        return _qsympify_sequence(*args)
 
     @classmethod
     def _eval_hilbert_space(cls, args):
