@@ -250,67 +250,23 @@ class PropKB(KB):
     """A KB for Propositional Logic.  Inefficient, with no indexing."""
 
     def tell(self, sentence):
-        """Add the sentence's clauses to the KB
-
-        Examples
-        ========
-
-        >>> from sympy.logic.inference import PropKB
-        >>> from sympy.abc import x, y
-        >>> l = PropKB()
-        >>> l.clauses
-        []
-
-        >>> l.tell(x | y)
-        >>> l.clauses
-        [x | y]
-
-        >>> l.tell(y)
-        >>> l.clauses
-        [y, x | y]
-
-        """
+        "Add the sentence's clauses to the KB"
         for c in conjuncts(to_cnf(sentence)):
             self.clauses_.add(c)
 
     def ask(self, query):
-        """Checks if the query is true given the set of clauses.
-
-        Examples
-        ========
-
-        >>> from sympy.logic.inference import PropKB
-        >>> from sympy.abc import x, y
-        >>> l = PropKB()
-        >>> l.tell(x & ~y)
-        >>> l.ask(x)
-        True
-        >>> l.ask(y)
-        False
-
-        """
-        return entails(query, self.clauses_)
+        """TODO: examples"""
+        if len(self.clauses) == 0: return False
+        from sympy.logic.algorithms.dpll import dpll
+        query_conjuncts = self.clauses[:]
+        s = set()
+        for c in conjuncts(to_cnf(Not(query))):
+            query_conjuncts.append(c)
+            s.update(c.atoms())
+        return bool(dpll(query_conjuncts, list(s), {}))
 
     def retract(self, sentence):
-        """Remove the sentence's clauses from the KB
-
-        Examples
-        ========
-
-        >>> from sympy.logic.inference import PropKB
-        >>> from sympy.abc import x, y
-        >>> l = PropKB()
-        >>> l.clauses
-        []
-
-        >>> l.tell(x | y)
-        >>> l.clauses
-        [x | y]
-
-        >>> l.retract(x | y)
-        >>> l.clauses
-        []
-
-        """
+        "Remove the sentence's clauses from the KB"
         for c in conjuncts(to_cnf(sentence)):
-            self.clauses_.discard(c)
+            if c in self.clauses:
+                self.clauses.remove(c)

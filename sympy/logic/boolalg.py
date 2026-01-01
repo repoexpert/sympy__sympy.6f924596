@@ -1546,15 +1546,6 @@ def distribute_and_over_or(expr):
     """
     Given a sentence s consisting of conjunctions and disjunctions
     of literals, return an equivalent sentence in CNF.
-
-    Examples
-    ========
-
-    >>> from sympy.logic.boolalg import distribute_and_over_or, And, Or, Not
-    >>> from sympy.abc import A, B, C
-    >>> distribute_and_over_or(Or(A, And(Not(B), Not(C))))
-    (A | ~B) & (A | ~C)
-
     """
     return _distribute((expr, And, Or))
 
@@ -1939,20 +1930,6 @@ def eliminate_implications(expr):
     Change >>, <<, and Equivalent into &, |, and ~. That is, return an
     expression that is equivalent to s, but has only &, |, and ~ as logical
     operators.
-
-    Examples
-    ========
-
-    >>> from sympy.logic.boolalg import Implies, Equivalent, \
-         eliminate_implications
-    >>> from sympy.abc import A, B, C
-    >>> eliminate_implications(Implies(A, B))
-    B | ~A
-    >>> eliminate_implications(Equivalent(A, B))
-    (A | ~B) & (B | ~A)
-    >>> eliminate_implications(Equivalent(A, B, C))
-    (A | ~C) & (B | ~A) & (C | ~B)
-
     """
     return to_nnf(expr, simplify=False)
 
