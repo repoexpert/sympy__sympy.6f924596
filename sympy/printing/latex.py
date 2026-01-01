@@ -1042,11 +1042,6 @@ class LatexPrinter(Printer):
         return self._do_exponent(tex, exp)
 
     def _print_Not(self, e):
-        from sympy import Equivalent, Implies
-        if isinstance(e.args[0], Equivalent):
-            return self._print_Equivalent(e.args[0], r"\not\Leftrightarrow")
-        if isinstance(e.args[0], Implies):
-            return self._print_Implies(e.args[0], r"\not\Rightarrow")
         if (e.args[0].is_Boolean):
             return r"\neg \left(%s\right)" % self._print(e.args[0])
         else:
@@ -1079,12 +1074,11 @@ class LatexPrinter(Printer):
         args = sorted(e.args, key=default_sort_key)
         return self._print_LogOp(args, r"\veebar")
 
-    def _print_Implies(self, e, altchar=None):
-        return self._print_LogOp(e.args, altchar or r"\Rightarrow")
+    def _print_Implies(self, e):
+        return r"%s \Rightarrow %s" % (self._print(e.args[0]), self._print(e.args[1]))
 
-    def _print_Equivalent(self, e, altchar=None):
-        args = sorted(e.args, key=default_sort_key)
-        return self._print_LogOp(args, altchar or r"\Leftrightarrow")
+    def _print_Equivalent(self, e):
+        return r"%s \Leftrightarrow %s" % (self._print(e.args[0]), self._print(e.args[1]))
 
     def _print_conjugate(self, expr, exp=None):
         tex = r"\overline{%s}" % self._print(expr.args[0])

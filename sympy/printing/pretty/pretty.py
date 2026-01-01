@@ -227,14 +227,9 @@ class PrettyPrinter(Printer):
         return pform
 
     def _print_Not(self, e):
-        from sympy import Equivalent, Implies
         if self._use_unicode:
             arg = e.args[0]
             pform = self._print(arg)
-            if isinstance(arg, Equivalent):
-                return self._print_Equivalent(arg, altchar="\N{LEFT RIGHT DOUBLE ARROW WITH STROKE}")
-            if isinstance(arg, Implies):
-                return self._print_Implies(arg, altchar="\N{RIGHTWARDS ARROW WITH STROKE}")
 
             if arg.is_Boolean and not arg.is_Not:
                 pform = prettyForm(*pform.parens())
@@ -294,15 +289,15 @@ class PrettyPrinter(Printer):
         else:
             return self._print_Function(e, sort=True)
 
-    def _print_Implies(self, e, altchar=None):
+    def _print_Implies(self, e):
         if self._use_unicode:
-            return self.__print_Boolean(e, altchar or "\N{RIGHTWARDS ARROW}", sort=False)
+            return self.__print_Boolean(e, "\u2192", sort=False)
         else:
             return self._print_Function(e)
 
-    def _print_Equivalent(self, e, altchar=None):
+    def _print_Equivalent(self, e):
         if self._use_unicode:
-            return self.__print_Boolean(e, altchar or "\N{LEFT RIGHT DOUBLE ARROW}")
+            return self.__print_Boolean(e, "\u2261")
         else:
             return self._print_Function(e, sort=True)
 
