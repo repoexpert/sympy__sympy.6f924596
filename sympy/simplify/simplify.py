@@ -1486,10 +1486,9 @@ def nsimplify(expr, constants=(), tolerance=None, full=False, rational=None,
     # SymPy's default tolerance for Rationals is 15; other numbers may have
     # lower tolerances set, so use them to pick the largest tolerance if None
     # was given
-    if tolerance is None:
-        tolerance = 10**-min([15] +
-             [mpmath.libmp.libmpf.prec_to_dps(n._prec)
-             for n in expr.atoms(Float)])
+    tolerance = tolerance or 10**-min([15] +
+                                     [mpmath.libmp.libmpf.prec_to_dps(n._prec)
+                                     for n in expr.atoms(Float)])
     # XXX should prec be set independent of tolerance or should it be computed
     # from tolerance?
     prec = 30
@@ -1506,8 +1505,8 @@ def nsimplify(expr, constants=(), tolerance=None, full=False, rational=None,
     exprval = expr.evalf(prec, chop=True)
     re, im = exprval.as_real_imag()
 
-    # safety check to make sure that this evaluated to a number
-    if not (re.is_Number and im.is_Number):
+    # Must be numerical
+    if not ((re.is_Float or re.is_Integer) and (im.is_Float or im.is_Integer)):
         return expr
 
     def nsimplify_real(x):
@@ -1585,7 +1584,6 @@ def _real_to_rational(expr, tolerance=None, rational_conversion='base10'):
     if tolerance is not None and tolerance < 1:
         reduce_num = ceiling(1/tolerance)
     for fl in p.atoms(Float):
-        key = fl
         if reduce_num is not None:
             r = Rational(fl).limit_denominator(reduce_num)
         elif (tolerance is not None and tolerance >= 1 and
@@ -1595,7 +1593,7 @@ def _real_to_rational(expr, tolerance=None, rational_conversion='base10'):
         else:
             if rational_conversion == 'exact':
                 r = Rational(fl)
-                reps[key] = r
+                reps[fl] = r
                 continue
             elif rational_conversion != 'base10':
                 raise ValueError("rational_conversion must be 'base10' or 'exact'")
@@ -1616,7 +1614,7 @@ def _real_to_rational(expr, tolerance=None, rational_conversion='base10'):
                     r = Rational(str(fl/d))*d
                 else:
                     r = Integer(0)
-        reps[key] = r
+        reps[fl] = r
     return p.subs(reps, simultaneous=True)
 
 
