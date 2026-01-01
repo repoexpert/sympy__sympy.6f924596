@@ -182,22 +182,6 @@ from .definitions import (
     planck_time,
     planck_temperature,
     planck_length,
-    planck_charge,
-    planck_area,
-    planck_volume,
-    planck_momentum,
-    planck_energy,
-    planck_force,
-    planck_power,
-    planck_density,
-    planck_energy_density,
-    planck_intensity,
-    planck_angular_frequency,
-    planck_pressure,
-    planck_current,
-    planck_voltage,
-    planck_impedance,
-    planck_acceleration,
     bit, bits,
     byte,
     kibibyte, kibibytes,
@@ -213,13 +197,13 @@ from .systems import (
 )
 
 
-def find_unit(quantity, unit_system="SI"):
+def find_unit(quantity):
     """
     Return a list of matching units or dimension names.
 
-    - If ``quantity`` is a string -- units/dimensions containing the string
+    - If `quantity` is a string -- units/dimensions containing the string
     `quantity`.
-    - If ``quantity`` is a unit or dimension -- units having matching base
+    - If `quantity` is a unit or dimension -- units having matching base
     units or dimensions.
 
     Examples
@@ -227,17 +211,16 @@ def find_unit(quantity, unit_system="SI"):
 
     >>> from sympy.physics import units as u
     >>> u.find_unit('charge')
-    ['C', 'coulomb', 'coulombs', 'planck_charge', 'elementary_charge']
+    ['C', 'coulomb', 'coulombs']
     >>> u.find_unit(u.charge)
-    ['C', 'coulomb', 'coulombs', 'planck_charge', 'elementary_charge']
+    ['C', 'coulomb', 'coulombs']
     >>> u.find_unit("ampere")
     ['ampere', 'amperes']
     >>> u.find_unit('volt')
-    ['volt', 'volts', 'electronvolt', 'electronvolts', 'planck_voltage']
+    ['volt', 'volts', 'electronvolt', 'electronvolts']
     >>> u.find_unit(u.inch**3)[:5]
     ['l', 'cl', 'dl', 'ml', 'liter']
     """
-    unit_system = UnitSystem.get_unit_system(unit_system)
 
     import sympy.physics.units as u
     rv = []
@@ -257,9 +240,10 @@ def find_unit(quantity, unit_system="SI"):
             elif isinstance(quantity, Dimension):
                 if other.dimension == quantity:
                     rv.append(str(i))
-            elif other.dimension == Dimension(unit_system.get_dimensional_expr(quantity)):
+            elif other.dimension == Dimension(Quantity.get_dimensional_expr(quantity)):
                 rv.append(str(i))
-    return sorted(set(rv), key=lambda x: (len(x), x))
+
+    return sorted(rv, key=len)
 
 # NOTE: the old units module had additional variables:
 # 'density', 'illuminance', 'resistance'.
