@@ -14,7 +14,6 @@ from sympy.functions import conjugate, adjoint
 from sympy.functions.special.tensor_functions import KroneckerDelta
 from sympy.matrices.common import NonSquareMatrixError
 from sympy.simplify import simplify
-from sympy.utilities.misc import filldedent
 from sympy.multipledispatch import dispatch
 
 
@@ -268,8 +267,7 @@ class MatrixExpr(Expr):
         def is_valid(idx):
             return isinstance(idx, (int, Integer, Symbol, Expr))
         return (is_valid(i) and is_valid(j) and
-                (self.rows is None or
-                (0 <= i) != False and (i < self.rows) != False) and
+                (0 <= i) != False and (i < self.rows) != False and
                 (0 <= j) != False and (j < self.cols) != False)
 
     def __getitem__(self, key):
@@ -289,12 +287,9 @@ class MatrixExpr(Expr):
         elif isinstance(key, (SYMPY_INTS, Integer)):
             # row-wise decomposition of matrix
             rows, cols = self.shape
-            # allow single indexing if number of columns is known
-            if not isinstance(cols, Integer):
-                raise IndexError(filldedent('''
-                    Single indexing is only supported when the number
-                    of columns is known.'''))
-            key = _sympify(key)
+            if not (isinstance(rows, Integer) and isinstance(cols, Integer)):
+                raise IndexError("Single index only supported for "
+                                 "non-symbolic matrix shapes.")
             i = key // cols
             j = key % cols
             if self.valid_index(i, j) != False:
@@ -302,9 +297,8 @@ class MatrixExpr(Expr):
             else:
                 raise IndexError("Invalid index %s" % key)
         elif isinstance(key, (Symbol, Expr)):
-                raise IndexError(filldedent('''
-                    Only integers may be used when addressing the matrix
-                    with a single index.'''))
+                raise IndexError("Single index only supported for "
+                                 "non-symbolic indices.")
         raise IndexError("Invalid index, wanted %s[i,j]" % self)
 
     def as_explicit(self):
