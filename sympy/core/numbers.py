@@ -3305,7 +3305,7 @@ class ComplexInfinity(AtomicExpr, metaclass=Singleton):
 
     is_commutative = True
     is_infinite = True
-    is_number = True
+    is_number = False
     is_prime = False
     is_complex = False
     is_extended_real = False
