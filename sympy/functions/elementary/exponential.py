@@ -1,5 +1,4 @@
 from sympy.core import sympify
-from sympy.core.add import Add
 from sympy.core.cache import cacheit
 from sympy.core.function import (Function, ArgumentIndexError, _coeff_isneg,
         expand_mul)
@@ -1001,7 +1000,11 @@ class log(Function):
 
         pterms = {}
 
-        for term in Add.make_args(p):
+        if p.is_Add:
+            args = p.args
+        else:
+            args = [p]
+        for term in args:
             co1, e1 = coeff_exp(term, x)
             pterms[e1] = pterms.get(e1, S.Zero) + co1.removeO()
 
