@@ -771,7 +771,7 @@ class Max(MinMaxBase, Application):
     identity = S.NegativeInfinity
 
     def fdiff( self, argindex ):
-        from sympy import Heaviside
+        from sympy.functions.special.delta_functions import Heaviside
         n = len(self.args)
         if 0 < argindex and argindex <= n:
             argindex -= 1
@@ -781,11 +781,6 @@ class Max(MinMaxBase, Application):
             return Heaviside(self.args[argindex] - Max(*newargs))
         else:
             raise ArgumentIndexError(self, argindex)
-
-    def _eval_rewrite_as_Heaviside(self, *args, **kwargs):
-        from sympy import Heaviside
-        return Add(*[j*Mul(*[Heaviside(j - i) for i in args if i!=j]) \
-                for j in args])
 
     def _eval_rewrite_as_Piecewise(self, *args, **kwargs):
         return _minmax_as_Piecewise('>=', *args)
@@ -834,7 +829,7 @@ class Min(MinMaxBase, Application):
     identity = S.Infinity
 
     def fdiff( self, argindex ):
-        from sympy import Heaviside
+        from sympy.functions.special.delta_functions import Heaviside
         n = len(self.args)
         if 0 < argindex and argindex <= n:
             argindex -= 1
@@ -844,11 +839,6 @@ class Min(MinMaxBase, Application):
             return Heaviside( Min(*newargs) - self.args[argindex] )
         else:
             raise ArgumentIndexError(self, argindex)
-
-    def _eval_rewrite_as_Heaviside(self, *args, **kwargs):
-        from sympy import Heaviside
-        return Add(*[j*Mul(*[Heaviside(i-j) for i in args if i!=j]) \
-                for j in args])
 
     def _eval_rewrite_as_Piecewise(self, *args, **kwargs):
         return _minmax_as_Piecewise('<=', *args)

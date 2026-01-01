@@ -3,7 +3,7 @@ from sympy.core.decorators import deprecated
 from sympy.core.function import Function, ArgumentIndexError
 from sympy.core.logic import fuzzy_not
 from sympy.core.relational import Eq, Ne
-from sympy.functions.elementary.complexes import im, sign
+from sympy.functions.elementary.complexes import im
 from sympy.functions.elementary.piecewise import Piecewise
 from sympy.polys.polyerrors import PolynomialError
 from sympy.utilities import filldedent
@@ -595,58 +595,6 @@ class Heaviside(Function):
         if H0 == 1:
             return Piecewise((0, arg < 0), (1, arg >= 0))
         return Piecewise((0, arg < 0), (H0, Eq(arg, 0)), (1, arg > 0))
-
-    def _eval_rewrite_as_sign(self, arg, H0=None, **kwargs):
-        """
-        Represents the Heaviside function in the form of sign function.
-
-        Explanation
-        ===========
-
-        The value of the second argument of Heaviside must specify Heaviside(0)
-        = 1/2 for rewritting as sign to be strictly equivalent. For easier
-        usage, we also allow this rewriting when Heaviside(0) is undefined.
-
-        Examples
-        ========
-
-        >>> from sympy import Heaviside, Symbol, sign, S
-        >>> x = Symbol('x', real=True)
-
-        >>> Heaviside(x, H0=S.Half).rewrite(sign)
-        sign(x)/2 + 1/2
-
-        >>> Heaviside(x, 0).rewrite(sign)
-        Piecewise((sign(x)/2 + 1/2, Ne(x, 0)), (0, True))
-
-        >>> Heaviside(x - 2, H0=S.Half).rewrite(sign)
-        sign(x - 2)/2 + 1/2
-
-        >>> Heaviside(x**2 - 2*x + 1, H0=S.Half).rewrite(sign)
-        sign(x**2 - 2*x + 1)/2 + 1/2
-
-        >>> y = Symbol('y')
-
-        >>> Heaviside(y).rewrite(sign)
-        Heaviside(y)
-
-        >>> Heaviside(y**2 - 2*y + 1).rewrite(sign)
-        Heaviside(y**2 - 2*y + 1)
-
-        See Also
-        ========
-
-        sign
-
-        """
-        if arg.is_extended_real:
-            pw1 = Piecewise(
-                ((sign(arg) + 1)/2, Ne(arg, 0)),
-                (Heaviside(0, H0=H0), True))
-            pw2 = Piecewise(
-                ((sign(arg) + 1)/2, Eq(Heaviside(0, H0=H0), S(1)/2)),
-                (pw1, True))
-            return pw2
 
     def _eval_rewrite_as_SingularityFunction(self, args, **kwargs):
         """
