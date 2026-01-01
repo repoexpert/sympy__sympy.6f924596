@@ -1157,13 +1157,6 @@ class Ei(Function):
     def _eval_rewrite_as_tractable(self, z, limitvar=None, **kwargs):
         return exp(z) * _eis(z)
 
-    def _eval_nseries(self, x, n, logx, cdir=0):
-        x0 = self.args[0].limit(x, 0)
-        if x0.is_zero:
-            f = self._eval_rewrite_as_Si(*self.args)
-            return f._eval_nseries(x, n, logx)
-        return super()._eval_nseries(x, n, logx)
-
 
 class expint(Function):
     r"""
@@ -2545,10 +2538,3 @@ class _eis(Function):
 
     def _eval_rewrite_as_intractable(self, z, **kwargs):
         return exp(-z)*Ei(z)
-
-    def _eval_nseries(self, x, n, logx, cdir=0):
-        x0 = self.args[0].limit(x, 0)
-        if x0.is_zero:
-            f = self._eval_rewrite_as_intractable(*self.args)
-            return f._eval_nseries(x, n, logx)
-        return super()._eval_nseries(x, n, logx)
