@@ -1465,11 +1465,35 @@ class Derivative(Expr):
                     # _eval_derivative defined
                     expr *= old_v.diff(old_v)
 
-            obj = cls._dispatch_eval_derivative_n_times(expr, v, count)
-            if obj is not None and obj.is_zero:
-                return obj
-
-            nderivs += count
+            from sympy import derive_by_array
+            if isinstance(v, (collections.Iterable, Tuple, MatrixCommon, NDimArray)):
+                deriv_fun = derive_by_array
+                is_symbol = True
+            else:
+                deriv_fun = lambda x, y: x._eval_derivative(y)
+            if not is_symbol:
+                new_v = Dummy('xi_%i' % i, dummy_index=hash(v))
+                expr = expr.xreplace({v: new_v})
+                old_v = v
+                v = new_v
+            obj = expr
+            if count.is_Integer:
+                for i in range(count):
+                    obj2 = deriv_fun(obj, v)
+                    if obj == obj2:
+                        break
+                    obj = obj2
+                    nderivs += 1
+            elif obj.is_Derivative:
+                dict_var_count = dict(obj.variable_count)
+                if v in dict_var_count:
+                    dict_var_count[v] += count
+                else:
+                    dict_var_count[v] = count
+                obj = Derivative(obj.expr, *dict_var_count.items())
+                nderivs += count
+            else:
+                obj = None
 
             if old_v is not None:
                 if obj is not None:
@@ -1921,14 +1945,6 @@ class Derivative(Expr):
     @classmethod
     def _get_zero_with_shape_like(cls, expr):
         return S.Zero
-
-    @classmethod
-    def _dispatch_eval_derivative_n_times(cls, expr, v, count):
-        # Evaluate the derivative `n` times.  If
-        # `_eval_derivative_n_times` is not overridden by the current
-        # object, the default in `Basic` will call a loop over
-        # `_eval_derivative`:
-        return expr._eval_derivative_n_times(v, count)
 
 
 def _derivative_dispatch(expr, *variables, **kwargs):

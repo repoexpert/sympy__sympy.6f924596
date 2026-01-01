@@ -3871,17 +3871,6 @@ class AtomicExpr(Atom, Expr):
             return S.One
         return S.Zero
 
-    def _eval_derivative_n_times(self, s, n):
-        from sympy import Piecewise, Eq
-        from sympy import Tuple, MatrixExpr
-        from sympy.matrices.common import MatrixCommon
-        if isinstance(s, (MatrixCommon, Tuple, Iterable, MatrixExpr)):
-            return super()._eval_derivative_n_times(s, n)
-        if self == s:
-            return Piecewise((self, Eq(n, 0)), (1, Eq(n, 1)), (0, True))
-        else:
-            return Piecewise((self, Eq(n, 0)), (0, True))
-
     def _eval_is_polynomial(self, syms):
         return True
 

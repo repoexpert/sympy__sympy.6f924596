@@ -1692,25 +1692,6 @@ class Basic(Printable, metaclass=ManagedProperties):
 
         return self.func(*args) if hints.get('evaluate', True) else self
 
-    def _eval_derivative_n_times(self, s, n):
-        # This is the default evaluator for derivatives (as called by `diff`
-        # and `Derivative`), it will attempt a loop to derive the expression
-        # `n` times by calling the corresponding `_eval_derivative` method,
-        # while leaving the derivative unevaluated if `n` is symbolic.  This
-        # method should be overridden if the object has a closed form for its
-        # symbolic n-th derivative.
-        from sympy import Integer
-        if isinstance(n, (int, Integer)):
-            obj = self
-            for i in range(n):
-                obj2 = obj._eval_derivative(s)
-                if obj == obj2 or obj2 is None:
-                    break
-                obj = obj2
-            return obj2
-        else:
-            return None
-
     def rewrite(self, *args, **hints):
         """ Rewrite functions in terms of other functions.
 
