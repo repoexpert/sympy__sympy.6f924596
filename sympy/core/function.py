@@ -1096,23 +1096,6 @@ class Derivative(Expr):
     Notes
     =====
 
-    Simplification of high-order derivatives:
-
-    Because there can be a significant amount of simplification that can be
-    done when multiple differentiations are performed, results will be
-    automatically simplified in a fairly conservative fashion unless the
-    keyword ``simplify`` is set to False.
-
-        >>> from sympy import sqrt, diff, Function, symbols
-        >>> from sympy.abc import x, y, z
-        >>> f, g = symbols('f,g', cls=Function)
-
-        >>> e = sqrt((x + 1)**2 + x)
-        >>> diff(e, (x, 5), simplify=False).count_ops()
-        136
-        >>> diff(e, (x, 5)).count_ops()
-        30
-
     Ordering of variables:
 
     If evaluate is set to True and the expression cannot be evaluated, the
@@ -1438,7 +1421,6 @@ class Derivative(Expr):
         # evaluate the derivative by calling _eval_derivative method
         # of expr for each variable
         # -------------------------------------------------------------
-        nderivs = 0  # how many derivatives were performed
         unhandled = []
         for i, (v, count) in enumerate(variable_count):
 
@@ -1469,7 +1451,6 @@ class Derivative(Expr):
             if obj is not None and obj.is_zero:
                 return obj
 
-            nderivs += count
 
             if old_v is not None:
                 if obj is not None:
@@ -1500,10 +1481,6 @@ class Derivative(Expr):
                 expr = expr.expr
             expr = Expr.__new__(cls, expr, *unhandled)
 
-        if (nderivs > 1) == True and kwargs.get('simplify', True):
-            from sympy.core.exprtools import factor_terms
-            from sympy.simplify.simplify import signsimp
-            expr = factor_terms(signsimp(expr))
         return expr
 
     @property

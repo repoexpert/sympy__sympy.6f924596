@@ -768,7 +768,7 @@ class Sum(AddWithLimits, ExprWithIntLimits):
             if (eps and term and abs(term.evalf(3)) < eps) or (k > n):
                 break
             s += term
-            g = g.diff(i, 2, simplify=False)
+            g = g.diff(i, 2)
         return s + iterm, abs(term)
 
 
