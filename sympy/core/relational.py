@@ -305,16 +305,10 @@ class Relational(Boolean, EvalfMixin):
         r = self
         r = r.func(*[i.simplify(**kwargs) for i in r.args])
         if r.is_Relational:
-            dif = r.lhs - r.rhs
-            # replace dif with a valid Number that will
-            # allow a definitive comparison with 0
-            v = None
-            if dif.is_comparable:
-                v = dif.n(2)
-            elif dif.equals(0):  # XXX this is expensive
-                v = S.Zero
-            if v is not None:
-                r = r.func._eval_relation(v, S.Zero)
+            # simplify lhs-rhs to see if it simplifies to a number
+            diff = r.lhs - r.rhs
+            if diff.is_number:
+                r = r.func._eval_relation(diff, S.Zero)
             r = r.canonical
             # If there is only one symbol in the expression,
             # try to write it on a simplified form
