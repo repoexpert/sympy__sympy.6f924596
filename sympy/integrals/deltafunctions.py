@@ -1,6 +1,5 @@
 from sympy.core import Mul
 from sympy.functions import DiracDelta, Heaviside
-from sympy.core.compatibility import default_sort_key
 from sympy.core.singleton import S
 
 
@@ -52,7 +51,7 @@ def change_mul(node, x):
     sorted_args = sorted(c, key=default_sort_key)
     sorted_args.extend(nc)
 
-    for arg in sorted_args:
+    for arg in node.args:
         if arg.is_Pow and isinstance(arg.base, DiracDelta):
             new_args.append(arg.func(arg.base, arg.exp - 1))
             arg = arg.base
@@ -62,14 +61,14 @@ def change_mul(node, x):
             new_args.append(arg)
     if not dirac:  # there was no simple dirac
         new_args = []
-        for arg in sorted_args:
+        for arg in node.args:
             if isinstance(arg, DiracDelta):
                 new_args.append(arg.expand(diracdelta=True, wrt=x))
             elif arg.is_Pow and isinstance(arg.base, DiracDelta):
                 new_args.append(arg.func(arg.base.expand(diracdelta=True, wrt=x), arg.exp))
             else:
                 new_args.append(arg)
-        if new_args != sorted_args:
+        if tuple(new_args) != node.args:
             nnode = Mul(*new_args).expand()
         else:  # if the node didn't change there is nothing to do
             nnode = None
