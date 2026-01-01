@@ -565,7 +565,21 @@ def solve_univariate_inequality(expr, gen, relational=True, domain=S.Reals, cont
             if not continuous:
                 domain = continuous_domain(expanded_e, gen, domain)
 
-            include_x = '=' in expr.rel_op and expr.rel_op != '!='
+            include_x = expr.func(0, 0)
+            def valid(x):
+                v = e.subs(gen, x)
+                r = expr.func(v, 0)
+                if r in (S.true, S.false):
+                    return r
+                if v.is_real is False:
+                    return S.false
+                else:
+                    v = v.n(2)
+                    if v.is_comparable:
+                        return expr.func(v, 0)
+                    # not comparable or couldn't be evaluated
+                    raise NotImplementedError(
+                        'relationship did not evaluate: %s' % r)
 
             try:
                 discontinuities = set(domain.boundary -
@@ -645,7 +659,12 @@ def solve_univariate_inequality(expr, gen, relational=True, domain=S.Reals, cont
             for x in reals:
                 end = x
 
-                if valid(_pt(start, end)):
+                if ((end is S.NegativeInfinity and expr.rel_op in ['>', '>=']) or
+                   (end is S.Infinity and expr.rel_op in ['<', '<='])):
+                    sol_sets.append(Interval(start, S.Infinity, True, True))
+                    break
+
+                if valid((start + end)/2 if start != S.NegativeInfinity else end - 1):
                     sol_sets.append(Interval(start, end, True, True))
 
                 if x in singularities:
