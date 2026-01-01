@@ -12,11 +12,10 @@ from sympy.core.symbol import Dummy, Wild, Symbol
 from sympy.functions.special.zeta_functions import zeta
 from sympy.functions.elementary.piecewise import Piecewise
 from sympy.logic.boolalg import And
-from sympy.polys import apart, PolynomialError, together
+from sympy.polys import apart, PolynomialError
 from sympy.series.limitseq import limit_seq
 from sympy.series.order import O
 from sympy.sets.sets import FiniteSet
-from sympy.simplify import denom
 from sympy.simplify.combsimp import combsimp
 from sympy.simplify.powsimp import powsimp
 from sympy.solvers import solve
@@ -1194,25 +1193,6 @@ def eval_sum_symbolic(f, limits):
             return Piecewise((l, Eq(q, S.One)), (r, True))
 
         r = gosper_sum(f, (i, a, b))
-
-        if isinstance(r, (Mul,Add)):
-            from sympy import ordered, Tuple
-            non_limit = r.free_symbols - Tuple(*limits[1:]).free_symbols
-            den = denom(together(r))
-            den_sym = non_limit & den.free_symbols
-            args = []
-            for v in ordered(den_sym):
-                try:
-                    s = solve(den, v)
-                    m = Eq(v, s[0]) if s else S.false
-                    if m != False:
-                        args.append((Sum(f_orig.subs(*m.args), limits).doit(), m))
-                    break
-                except NotImplementedError:
-                    continue
-
-            args.append((r, True))
-            return Piecewise(*args)
 
         if not r in (None, S.NaN):
             return r
