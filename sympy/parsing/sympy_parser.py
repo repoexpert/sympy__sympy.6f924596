@@ -1054,13 +1054,7 @@ class EvaluateFalseTransformer(ast.NodeTransformer):
             if isinstance(node.left, ast.UnaryOp) and (isinstance(node.right, ast.UnaryOp) == 0) and sympy_class in ('Mul',):
                 left, right = right, left
             if isinstance(node.op, ast.Sub):
-                right = ast.Call(
-                    func=ast.Name(id='Mul', ctx=ast.Load()),
-                    args=[ast.UnaryOp(op=ast.USub(), operand=ast.Num(1)), right],
-                    keywords=[ast.keyword(arg='evaluate', value=ast.NameConstant(value=False, ctx=ast.Load()))],
-                    starargs=None,
-                    kwargs=None
-                )
+                right = ast.UnaryOp(op=ast.USub(), operand=right)
             if isinstance(node.op, ast.Div):
                 if isinstance(node.left, ast.UnaryOp):
                     if isinstance(node.right,ast.UnaryOp):
