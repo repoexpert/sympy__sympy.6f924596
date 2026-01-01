@@ -105,7 +105,7 @@ def dup_root_upper_bound(f, K):
     if not P:
         return None
     else:
-        return K.get_field()(2)**(max(P) + 1)
+        return 2.0**(max(P) + 1)
 
 def dup_root_lower_bound(f, K):
     """Compute the LMQ lower bound for the positive roots of `f`;
@@ -120,7 +120,7 @@ def dup_root_lower_bound(f, K):
     bound = dup_root_upper_bound(dup_reverse(f), K)
 
     if bound is not None:
-        return 1/bound
+        return 1.0 / bound
     else:
         return None
 
