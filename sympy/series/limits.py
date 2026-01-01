@@ -266,16 +266,11 @@ class Limit(Expr):
                 inve = e.subs(z, -1/u)
             else:
                 inve = e.subs(z, 1/u)
-            try:
-                f = inve.as_leading_term(u).gammasimp()
-                if f.is_meromorphic(u, S.Zero):
-                    r = limit(f, u, S.Zero, "+")
-                    if isinstance(r, Limit):
-                        return self
-                    else:
-                        return r
-            except (ValueError, NotImplementedError, PoleError):
-                pass
+            r = limit(inve.as_leading_term(u), u, S.Zero, "+")
+            if isinstance(r, Limit):
+                return self
+            else:
+                return r
 
         if e.is_Order:
             return Order(limit(e.expr, z, z0), *e.args[1:])
