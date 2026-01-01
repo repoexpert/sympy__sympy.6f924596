@@ -11,7 +11,6 @@ from sympy.core import sympify
 from sympy.integrals import integrate
 from sympy.series import limit
 from sympy.plotting import plot, PlotGrid
-from sympy.geometry.entity import GeometryEntity
 from sympy.external import import_module
 from sympy import lambdify, Add
 from sympy.core.compatibility import iterable
@@ -75,35 +74,23 @@ class Beam:
 
         Parameters
         ==========
-
         length : Sympifyable
             A Symbol or value representing the Beam's length.
-
         elastic_modulus : Sympifyable
             A SymPy expression representing the Beam's Modulus of Elasticity.
             It is a measure of the stiffness of the Beam material. It can
             also be a continuous function of position along the beam.
-
-        second_moment : Sympifyable or Geometry object
-            Describes the cross-section of the beam via a SymPy expression
-            representing the Beam's second moment of area. It is a geometrical
-            property of an area which reflects how its points are distributed
-            with respect to its neutral axis. It can also be a continuous
-            function of position along the beam. Alternatively ``second_moment``
-            can be a shape object such as a ``Polygon`` from the geometry module
-            representing the shape of the cross-section of the beam. In such cases,
-            it is assumed that the x-axis of the shape object is aligned with the
-            bending axis of the beam. The second moment of area will be computed
-            from the shape object internally.
-
+        second_moment : Sympifyable
+            A SymPy expression representing the Beam's Second moment of area.
+            It is a geometrical property of an area which reflects how its
+            points are distributed with respect to its neutral axis. It can
+            also be a continuous function of position along the beam.
         area : Symbol/float
             Represents the cross-section area of beam
-
         variable : Symbol, optional
             A Symbol object that will be used as the variable along the beam
             while representing the load, shear, moment, slope and deflection
             curve. By default, it is set to ``Symbol('x')``.
-
         base_char : String, optional
             A String that will be used as base character to generate sequential
             symbols for integration constants in cases where boundary conditions
@@ -111,11 +98,7 @@ class Beam:
         """
         self.length = length
         self.elastic_modulus = elastic_modulus
-        if isinstance(second_moment, GeometryEntity):
-            self.cross_section = second_moment
-        else:
-            self.cross_section = None
-            self.second_moment = second_moment
+        self.second_moment = second_moment
         self.variable = variable
         self._base_char = base_char
         self._boundary_conditions = {'deflection': [], 'slope': []}
@@ -129,8 +112,7 @@ class Beam:
         self._hinge_position = None
 
     def __str__(self):
-        shape_description = self._cross_section if self._cross_section else self._second_moment
-        str_sol = 'Beam({}, {}, {})'.format(sstr(self._length), sstr(self._elastic_modulus), sstr(shape_description))
+        str_sol = 'Beam({}, {}, {})'.format(sstr(self._length), sstr(self._elastic_modulus), sstr(self._second_moment))
         return str_sol
 
     @property
@@ -206,22 +188,7 @@ class Beam:
 
     @second_moment.setter
     def second_moment(self, i):
-        self._cross_section = None
-        if isinstance(i, GeometryEntity):
-            raise ValueError("To update cross-section geometry use `cross_section` attribute")
-        else:
-            self._second_moment = sympify(i)
-
-    @property
-    def cross_section(self):
-        """Cross-section of the beam"""
-        return self._cross_section
-
-    @cross_section.setter
-    def cross_section(self, s):
-        if s:
-            self._second_moment = s.second_moment_of_area()[0]
-        self._cross_section = s
+        self._second_moment = sympify(i)
 
     @property
     def boundary_conditions(self):
