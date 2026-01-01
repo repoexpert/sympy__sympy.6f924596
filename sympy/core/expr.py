@@ -529,17 +529,13 @@ class Expr(Basic, EvalfMixin):
         # never got any significance
         return None
 
-    def is_constant(self, *wrt, **flags):
-        """Return True if self is constant, False if not, or None if
-        the constancy could not be determined conclusively.
-
-        Explanation
-        ===========
+    def is_constant(self, *wrt):
+        """Return True if self is constant, otherwise False.
 
         If an expression has no free symbols then it is a constant. If
         there are free symbols it is possible that the expression is a
         constant, perhaps (but not necessarily) zero. To test such
-        expressions, a few strategies are tried:
+        expessions, two strategies are used:
 
         1) numerical evaluation at two random points. If two such evaluations
         give two different values and the values have a precision greater than
@@ -547,29 +543,17 @@ class Expr(Basic, EvalfMixin):
         obtained with any precision, no decision is made. The numerical testing
         is done only if ``wrt`` is different than the free symbols.
 
-        2) differentiation with respect to variables in 'wrt' (or all free
-        symbols if omitted) to see if the expression is constant or not. This
-        will not always lead to an expression that is zero even though an
-        expression is constant (see added test in test_expr.py). If
-        all derivatives are zero then self is constant with respect to the
-        given symbols.
+        2) differentiation with respect to variables in `wrt` (or all free
+        symbols if omitted) to see if the expression is constant or not.
 
-        3) finding out zeros of denominator expression with free_symbols.
-        It won't be constant if there are zeros. It gives more negative
-        answers for expression that are not constant.
-
-        If neither evaluation nor differentiation can prove the expression is
-        constant, None is returned unless two numerical values happened to be
-        the same and the flag ``failing_number`` is True -- in that case the
-        numerical value will be returned.
-
-        If flag simplify=False is passed, self will not be simplified;
-        the default is True since self should be simplified before testing.
+        Although it is tempting to use numerical methods to test
+        expessions that have free symbols, results thus obtained
+        are not definitive and are not used in this routine.
 
         Examples
         ========
 
-        >>> from sympy import cos, sin, Sum, S, pi
+        >>> from sympy import cos, sin, Sum, S
         >>> from sympy.abc import a, n, x, y
         >>> x.is_constant()
         False
@@ -604,101 +588,30 @@ class Expr(Basic, EvalfMixin):
         True
         """
 
-        def check_denominator_zeros(expression):
-            from sympy.solvers.solvers import denoms
-
-            retNone = False
-            for den in denoms(expression):
-                z = den.is_zero
-                if z is True:
-                    return True
-                if z is None:
-                    retNone = True
-            if retNone:
-                return None
-            return False
-
-        simplify = flags.get('simplify', True)
-
-        if self.is_number:
-            return True
         free = self.free_symbols
-        if not free:
-            return True  # assume f(1) is some constant
+        # only one of these should be necessary since if something is
+        # known to be a number it should also know that there are no
+        # free symbols.
+        if self.is_number or not free:
+            return True
 
         # if we are only interested in some symbols and they are not in the
         # free symbols then this expression is constant wrt those symbols
-        wrt = set(wrt)
-        if wrt and not wrt & free:
+        if wrt and not set(wrt) & free:
             return True
-        wrt = wrt or free
-
-        # simplify unless this has already been done
-        expr = self
-        if simplify:
-            expr = expr.simplify()
-
-        # is_zero should be a quick assumptions check; it can be wrong for
-        # numbers (see test_is_not_constant test), giving False when it
-        # shouldn't, but hopefully it will never give True unless it is sure.
-        if expr.is_zero:
+        # is_zero should be a quick assumptions check; it can be wrong for numbers
+        # (see test_is_not_constant test), giving False when it shouldn't, but hopefully
+        # it will never give True unless it is sure.
+        if self.is_zero:
             return True
-
-        # try numerical evaluation to see if we get two different values
-        failing_number = None
-        if wrt == free:
-            # try 0 (for a) and 1 (for b)
-            try:
-                a = expr.subs(list(zip(free, [0]*len(free))),
-                    simultaneous=True)
-                if a is S.NaN:
-                    # evaluation may succeed when substitution fails
-                    a = expr._random(None, 0, 0, 0, 0)
-            except ZeroDivisionError:
-                a = None
-            if a is not None and a is not S.NaN:
-                try:
-                    b = expr.subs(list(zip(free, [1]*len(free))),
-                        simultaneous=True)
-                    if b is S.NaN:
-                        # evaluation may succeed when substitution fails
-                        b = expr._random(None, 1, 0, 1, 0)
-                except ZeroDivisionError:
-                    b = None
-                if b is not None and b is not S.NaN and b.equals(a) is False:
-                    return False
-                # try random real
-                b = expr._random(None, -1, 0, 1, 0)
-                if b is not None and b is not S.NaN and b.equals(a) is False:
-                    return False
-                # try random complex
-                b = expr._random()
-                if b is not None and b is not S.NaN:
-                    if b.equals(a) is False:
-                        return False
-                    failing_number = a if a.is_number else b
 
         # now we will test each wrt symbol (or all free symbols) to see if the
         # expression depends on them or not using differentiation. This is
         # not sufficient for all expressions, however, so we don't return
         # False if we get a derivative other than 0 with free symbols.
-        for w in wrt:
-            deriv = expr.diff(w)
-            if simplify:
-                deriv = deriv.simplify()
-            if deriv != 0:
-                if not (pure_complex(deriv, or_real=True)):
-                    if flags.get('failing_number', False):
-                        return failing_number
-                    elif deriv.free_symbols:
-                        # dead line provided _random returns None in such cases
-                        return None
+        for w in wrt or free:
+            if self.diff(w) != 0:
                 return False
-        cd = check_denominator_zeros(self)
-        if cd is True:
-            return False
-        elif cd is None:
-            return None
         return True
 
     def equals(self, other, failing_expression=False):
@@ -3321,13 +3234,7 @@ class Expr(Basic, EvalfMixin):
         never call this method directly (use .nseries() instead), so you don't
         have to write docstrings for _eval_nseries().
         """
-        from sympy.utilities.misc import filldedent
-        raise NotImplementedError(filldedent("""
-                     The _eval_nseries method should be added to
-                     %s to give terms up to O(x**n) at x=0
-                     from the positive direction so it is available when
-                     nseries calls it.""" % self.func)
-                     )
+        raise NotImplementedError("(%s).nseries(%s, %s, %s)" % (self, x, n, logx))
 
     def limit(self, x, xlim, dir='+'):
         """ Compute limit x->xlim.

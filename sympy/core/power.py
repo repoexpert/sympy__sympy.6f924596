@@ -1709,10 +1709,8 @@ class Pow(Expr):
                 return c, self.func(_keep_coeff(m, t), e)
         return S.One, self.func(b, e)
 
-    def is_constant(self, *wrt, **flags):
+    def is_constant(self, *wrt):
         expr = self
-        if flags.get('simplify', True):
-            expr = expr.simplify()
         b, e = expr.as_base_exp()
         bz = b.equals(0)
         if bz:  # recalculate with assumptions in case it's unevaluated

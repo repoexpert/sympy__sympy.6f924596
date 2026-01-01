@@ -804,7 +804,7 @@ class Number(AtomicExpr):
     def __hash__(self):
         return super().__hash__()
 
-    def is_constant(self, *wrt, **flags):
+    def is_constant(self, *wrt):
         return True
 
     def as_coeff_mul(self, *deps, rational=True, **kwargs):
