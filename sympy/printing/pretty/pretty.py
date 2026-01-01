@@ -1193,17 +1193,12 @@ class PrettyPrinter(Printer):
         return self._printer_tensor_indices(name, indices, index_map)
 
     def _print_TensMul(self, expr):
-        sign, args = expr._get_args_for_traditional_printer()
         args = [
             prettyForm(*self._print(i).parens()) if
             precedence_traditional(i) < PRECEDENCE["Mul"] else self._print(i)
-            for i in args
+            for i in expr.args
         ]
-        pform = prettyForm.__mul__(*args)
-        if sign:
-            return prettyForm(*pform.left(sign))
-        else:
-            return pform
+        return prettyForm.__mul__(*args)
 
     def _print_TensAdd(self, expr):
         args = [

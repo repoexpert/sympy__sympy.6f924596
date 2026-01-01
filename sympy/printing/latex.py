@@ -1830,39 +1830,11 @@ class LatexPrinter(Printer):
             out_str += "}"
         return out_str
 
-    def _print_Tensor(self, expr):
-        name = expr.args[0].args[0]
-        indices = expr.get_indices()
-        return self._printer_tensor_indices(name, indices)
-
     def _print_TensorElement(self, expr):
         name = expr.expr.args[0].args[0]
         indices = expr.expr.get_indices()
         index_map = expr.index_map
         return self._printer_tensor_indices(name, indices, index_map)
-
-    def _print_TensMul(self, expr):
-        # prints expressions like "A(a)", "3*A(a)", "(1+x)*A(a)"
-        sign, args = expr._get_args_for_traditional_printer()
-        return sign + "".join(
-            [self.parenthesize(arg, precedence(expr)) for arg in args]
-        )
-
-    def _print_TensAdd(self, expr):
-        a = []
-        args = expr.args
-        for x in args:
-            a.append(self.parenthesize(x, precedence(expr)))
-        a.sort()
-        s = ' + '.join(a)
-        s = s.replace('+ -', '- ')
-        return s
-
-    def _print_TensorIndex(self, expr):
-        return "{}%s{%s}" % (
-            "^" if expr.is_up else "_",
-            self._print(expr.args[0])
-        )
 
     def _print_PartialDerivative(self, expr):
         if len(expr.variables) == 1:
