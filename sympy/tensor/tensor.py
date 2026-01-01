@@ -36,7 +36,7 @@ from abc import abstractmethod, ABCMeta
 from collections import defaultdict
 import operator
 import itertools
-from sympy import Rational, prod, Integer, default_sort_key
+from sympy import Rational, prod, default_sort_key
 from sympy.combinatorics import Permutation
 from sympy.combinatorics.tensor_can import get_symmetric_group_sgs, \
     bsgs_direct_product, canonicalize, riemann_bsgs
@@ -1146,7 +1146,7 @@ class TensorIndexType(Basic):
     @deprecated(useinstead=".delta", issue=17517,
                 deprecated_since_version="1.5")
     def get_epsilon(self):
-        if not isinstance(self._eps_dim, (SYMPY_INTS, Integer)):
+        if not isinstance(self._eps_dim, SYMPY_INTS):
             return None
         sym = TensorSymmetry(get_symmetric_group_sgs(self._eps_dim, 1))
         epsilon = TensorHead('Eps', [self]*self._eps_dim, sym)
