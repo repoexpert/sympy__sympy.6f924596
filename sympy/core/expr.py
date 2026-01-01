@@ -3620,10 +3620,10 @@ class Expr(Basic, EvalfMixin):
         from sympy.simplify import nsimplify
         return nsimplify(self, constants, tolerance, full)
 
-    def separate(self, deep=False, force=False):
+    def separate(self, deep=False):
         """See the separate function in sympy.simplify"""
-        from sympy.core.function import expand_power_base
-        return expand_power_base(self, deep=deep, force=force)
+        from sympy.simplify import separate
+        return separate(self, deep)
 
     def collect(self, syms, func=None, evaluate=True, exact=False, distribute_order_term=True):
         """See the collect function in sympy.simplify"""

@@ -35,7 +35,7 @@ import mpmath
 
 
 
-def separatevars(expr, symbols=[], dict=False, force=False):
+def separatevars(expr, symbols=[], dict=False):
     """
     Separates variables in an expression, if possible.  By
     default, it separates with respect to all symbols in an
@@ -72,11 +72,6 @@ def separatevars(expr, symbols=[], dict=False, force=False):
 
     >>> from sympy.abc import x, y, z, alpha
     >>> from sympy import separatevars, sin
-    >>> separatevars((x*y)**y)
-    (x*y)**y
-    >>> separatevars((x*y)**y, force=True)
-    x**y*y**y
-
     >>> e = 2*x**2*z*sin(y)+2*z*x**2
     >>> separatevars(e)
     2*x**2*z*(sin(y) + 1)
@@ -104,44 +99,24 @@ def separatevars(expr, symbols=[], dict=False, force=False):
     """
     expr = sympify(expr)
     if dict:
-        return _separatevars_dict(_separatevars(expr, force), symbols)
+        return _separatevars_dict(_separatevars(expr), *symbols)
     else:
-        return _separatevars(expr, force)
+        return _separatevars(expr)
 
 
-def _separatevars(expr, force):
-    if isinstance(expr, Abs):
-        arg = expr.args[0]
-        if arg.is_Mul and not arg.is_number:
-            s = separatevars(arg, dict=True, force=force)
-            if s is not None:
-                return Mul(*map(expr.func, s.values()))
-            else:
-                return expr
-
-    if len(expr.free_symbols) < 2:
-        return expr
-
-    # don't destroy a Mul since much of the work may already be done
-    if expr.is_Mul:
-        args = list(expr.args)
-        changed = False
-        for i, a in enumerate(args):
-            args[i] = separatevars(a, force)
-            changed = changed or args[i] != a
-        if changed:
-            expr = expr.func(*args)
-        return expr
-
+def _separatevars(expr):
     # get a Pow ready for expansion
     if expr.is_Pow:
-        expr = Pow(separatevars(expr.base, force=force), expr.exp)
+        expr = separatevars(expr.base)**expr.exp
 
     # First try other expansion methods
-    expr = expr.expand(mul=False, multinomial=False, force=force)
+    expr = expr.expand(mul=False, multinomial=False)
 
-    _expr, reps = posify(expr) if force else (expr, {})
-    expr = factor(_expr).subs(reps)
+    _expr = expr.expand(power_exp=False, deep=False)
+    _expr = factor(_expr, expand=False)
+
+    if not _expr.is_Add:
+        expr = _expr
 
     if not expr.is_Add:
         return expr
@@ -163,44 +138,39 @@ def _separatevars(expr, force):
     nonsepar = Add(*args)
 
     if len(nonsepar.free_symbols) > 1:
-        _expr = nonsepar
-        _expr, reps = posify(_expr) if force else (_expr, {})
-        _expr = (factor(_expr)).subs(reps)
-
+        _expr = factor(nonsepar, expand=False)
         if not _expr.is_Add:
             nonsepar = _expr
 
     return commonc*nonsepar
 
 
-def _separatevars_dict(expr, symbols):
+def _separatevars_dict(expr, *symbols):
     if symbols:
-        if not all(t.is_Atom for t in symbols):
-            raise ValueError("symbols must be Atoms.")
-        symbols = list(symbols)
-    elif symbols is None:
-        return {'coeff': expr}
+        assert all((t.is_Atom for t in symbols)), "symbols must be Atoms."
+    ret = dict(((i,sympify(1)) for i in symbols))
+    ret['coeff'] = sympify(1)
+    if expr.is_Mul:
+        for i in expr.args:
+            expsym = i.atoms(Symbol)
+            intersection = set(symbols).intersection(expsym)
+            if len(intersection) > 1:
+                return None
+            if len(intersection) == 0:
+                # There are no symbols, so it is part of the coefficient
+                ret['coeff'] *= i
+            else:
+                ret[intersection.pop()] *= i
     else:
-        symbols = list(expr.free_symbols)
-        if not symbols:
-            return None
-
-    ret = {i: [] for i in symbols + ['coeff']}
-
-    for i in Mul.make_args(expr):
-        expsym = i.free_symbols
+        expsym = expr.atoms(Symbol)
         intersection = set(symbols).intersection(expsym)
         if len(intersection) > 1:
             return None
         if len(intersection) == 0:
             # There are no symbols, so it is part of the coefficient
-            ret['coeff'].append(i)
+            ret['coeff'] *= expr
         else:
-            ret[intersection.pop()].append(i)
-
-    # rebuild
-    for k, v in ret.items():
-        ret[k] = Mul(*v)
+            ret[intersection.pop()] *= expr
 
     return ret
 
@@ -701,6 +671,8 @@ def simplify(expr, ratio=1.7, measure=count_ops, rational=False, inverse=False, 
 
     from sympy.physics.units import Quantity
     from sympy.physics.units.util import quantity_simplify
+
+
 
     if expr.has(Quantity):
         expr = quantity_simplify(expr)
