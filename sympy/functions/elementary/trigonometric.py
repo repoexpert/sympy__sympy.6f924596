@@ -3344,7 +3344,7 @@ class atan2(InverseTrigonometricFunction):
 
     >>> from sympy import atan
     >>> atan2(y, x).rewrite(atan)
-    Piecewise((2*atan(y/(x + sqrt(x**2 + y**2))), Ne(y, 0)), (pi, re(x) < 0), (0, Ne(x, 0)), (nan, True))
+    2*atan(y/(x + sqrt(x**2 + y**2)))
 
     but note that this form is undefined on the negative real axis.
 
@@ -3407,11 +3407,7 @@ class atan2(InverseTrigonometricFunction):
         return -S.ImaginaryUnit*log((x + S.ImaginaryUnit*y)/sqrt(x**2 + y**2))
 
     def _eval_rewrite_as_atan(self, y, x, **kwargs):
-        from sympy import re
-        return Piecewise((2*atan(y/(x + sqrt(x**2 + y**2))), Ne(y, 0)),
-                         (pi, re(x) < 0),
-                         (0, Ne(x, 0)),
-                         (S.NaN, True))
+        return 2*atan(y / (sqrt(x**2 + y**2) + x))
 
     def _eval_rewrite_as_arg(self, y, x, **kwargs):
         from sympy import arg
