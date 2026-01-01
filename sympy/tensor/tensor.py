@@ -2402,7 +2402,7 @@ class TensAdd(TensExpr, AssocOp):
         def sort_key(t):
             if not isinstance(t, TensExpr):
                 return [], [], []
-            if hasattr(t, "_index_structure") and hasattr(t, "components"):
+            if hasattr(t, "_index_structure"):
                 x = get_index_structure(t)
                 return t.components, x.free, x.dum
             return [], [], []
@@ -3239,9 +3239,7 @@ class TensMul(TensExpr, AssocOp):
                 replacements[pos1contra][-old_index] = -dummy
                 indices[pos2cov] = dummy
                 indices[pos2contra] = -dummy
-            args = [
-                arg._replace_indices(repl) if isinstance(arg, TensExpr) else arg
-                for arg, repl in zip(args, replacements)]
+            args = [arg.xreplace(repl) for arg, repl in zip(args, replacements)]
 
         dum = TensMul._dummy_data_to_dum(dummy_data)
         return args, indices, free, dum
