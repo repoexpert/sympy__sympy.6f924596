@@ -71,7 +71,7 @@ def ratint(f, x, **flags):
         if not isinstance(symbol, Symbol):
             t = Dummy(symbol)
         else:
-            t = symbol.as_dummy()
+            t = symbol
 
         L = ratint_logpart(r, Q, x, t)
 
@@ -279,7 +279,7 @@ def log_to_atan(f, g):
     Given a real field K and polynomials f and g in K[x], with g != 0,
     returns a sum h of arctangents of polynomials in K[x], such that:
 
-                   dh   d         f + I g
+                   df   d         f + I g
                    -- = -- I log( ------- )
                    dx   dx        f - I g
 
@@ -352,7 +352,7 @@ def log_to_real(h, q, x, t):
     log_to_atan
     """
     from sympy import collect
-    u, v = symbols('u,v', cls=Dummy)
+    u, v = symbols('u,v')
 
     H = h.as_expr().subs({t: u + I*v}).expand()
     Q = q.as_expr().subs({t: u + I*v}).expand()
