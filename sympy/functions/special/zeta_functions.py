@@ -244,7 +244,7 @@ class polylog(Function):
     >>> polylog(s, 1)
     zeta(s)
     >>> polylog(s, -1)
-    -dirichlet_eta(s)
+    dirichlet_eta(s)
 
     If $s$ is a negative integer, $0$ or $1$, the polylogarithm can be
     expressed using elementary functions. This can be done using
@@ -281,7 +281,7 @@ class polylog(Function):
         if z is S.One:
             return zeta(s)
         elif z is S.NegativeOne:
-            return -dirichlet_eta(s)
+            return dirichlet_eta(s)
         elif z is S.Zero:
             return S.Zero
         elif s == 2:
