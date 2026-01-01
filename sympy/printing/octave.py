@@ -49,8 +49,6 @@ known_fcns_src2 = {
     "LambertW": "lambertw",
     "li": "logint",
     "loggamma": "gammaln",
-    "Max": "max",
-    "Min": "min",
     "Mod": "mod",
     "polygamma": "psi",
     "re": "real",
@@ -89,7 +87,7 @@ class OctaveCodePrinter(CodePrinter):
 
 
     def __init__(self, settings={}):
-        super().__init__(settings)
+        super(OctaveCodePrinter, self).__init__(settings)
         self.known_functions = dict(zip(known_fcns_src1, known_fcns_src1))
         self.known_functions.update(dict(known_fcns_src2))
         userfuncs = settings.get('user_functions', {})
@@ -414,7 +412,7 @@ class OctaveCodePrinter(CodePrinter):
             self._print(expr.args[0]), self._print(expr.args[1]))
 
 
-    def _print_uppergamma(self, expr):
+    def _print_uppergamma(selfexpr):
         return "(gammainc({1}, {0}, 'upper').*gamma({0}))".format(
             self._print(expr.args[0]), self._print(expr.args[1]))
 
@@ -481,16 +479,6 @@ class OctaveCodePrinter(CodePrinter):
 
 
     _print_DiracDelta = _print_LambertW = _one_or_two_reversed_args
-
-
-    def _nested_binary_math_func(self, expr):
-        return '{name}({arg1}, {arg2})'.format(
-            name=self.known_functions[expr.__class__.__name__],
-            arg1=self._print(expr.args[0]),
-            arg2=self._print(expr.func(*expr.args[1:]))
-            )
-
-    _print_Max = _print_Min = _nested_binary_math_func
 
 
     def _print_Piecewise(self, expr):
