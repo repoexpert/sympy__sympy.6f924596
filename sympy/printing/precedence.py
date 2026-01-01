@@ -46,8 +46,6 @@ PRECEDENCE_VALUES = {
     "HadamardProduct": PRECEDENCE["Mul"],
     "HadamardPower": PRECEDENCE["Pow"],
     "KroneckerProduct": PRECEDENCE["Mul"],
-    "Equality": PRECEDENCE["Mul"],
-    "Unequality": PRECEDENCE["Mul"],
 }
 
 # Sometimes it's not enough to assign a fixed precedence value to a
