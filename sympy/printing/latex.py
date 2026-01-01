@@ -296,34 +296,17 @@ class LatexPrinter(Printer):
             else:
                 return False
 
-    def _needs_mul_brackets(self, expr, first=False, last=False):
+    def _needs_mul_brackets(self, expr, last=False):
         """
         Returns True if the expression needs to be wrapped in brackets when
         printed as part of a Mul, False otherwise. This is True for Add,
         but also for some container objects that would not need brackets
         when appearing last in a Mul, e.g. an Integral. ``last=True``
         specifies that this expr is the last to appear in a Mul.
-        ``first=True`` specifies that this expr is the first to appear in
-        a Mul.
         """
-        from sympy import Integral, Product, Sum
-
-        if expr.is_Mul:
-            if not first and _coeff_isneg(expr):
-                return True
-        elif precedence_traditional(expr) < PRECEDENCE["Mul"]:
-            return True
-        elif expr.is_Relational:
-            return True
-        if expr.is_Piecewise:
-            return True
-        if any([expr.has(x) for x in (Mod,)]):
-            return True
-        if (not last and
-                any([expr.has(x) for x in (Integral, Product, Sum)])):
-            return True
-
-        return False
+        from sympy import Integral, Piecewise, Product, Sum
+        return expr.is_Add or (not last and
+            any([expr.has(x) for x in (Integral, Piecewise, Product, Sum)]))
 
     def _needs_add_brackets(self, expr):
         """
@@ -524,11 +507,10 @@ class LatexPrinter(Printer):
                 for i, term in enumerate(args):
                     term_tex = self._print(term)
 
-                    if self._needs_mul_brackets(term, first=(i == 0),
-                                                last=(i == len(args) - 1)):
+                    if self._needs_mul_brackets(term, last=(i == len(args) - 1)):
                         term_tex = r"\left(%s\right)" % term_tex
 
-                    if _between_two_numbers_p[0].search(last_term_tex) and \
+                    if re.search("[0-9][} ]*$", last_term_tex) and \
                             _between_two_numbers_p[1].match(term_tex):
                         # between two numbers
                         _tex += numbersep
@@ -550,14 +532,16 @@ class LatexPrinter(Printer):
                 return convert_args(args)
 
         include_parens = False
-        if _coeff_isneg(expr):
+        coeff, _ = expr.as_coeff_Mul()
+
+        if not coeff.is_negative:
+            tex = ""
+        else:
             expr = -expr
             tex = "- "
             if expr.is_Add:
                 tex += "("
                 include_parens = True
-        else:
-            tex = ""
 
         numer, denom = fraction(expr, exact=True)
 
