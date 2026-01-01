@@ -758,17 +758,16 @@ class Mul(Expr, AssocOp):
         return d
 
     @cacheit
-    def as_coeff_mul(self, *deps, rational=True, **kwargs):
+    def as_coeff_mul(self, *deps):
         if deps:
             from sympy.utilities.iterables import sift
             l1, l2 = sift(self.args, lambda x: x.has(*deps), binary=True)
             return self._new_rawargs(*l2), tuple(l1)
         args = self.args
-        if args[0].is_Number:
-            if not rational or args[0].is_Rational:
-                return args[0], args[1:]
-            elif args[0].is_extended_negative:
-                return S.NegativeOne, (-args[0],) + args[1:]
+        if args[0].is_Rational:
+            return args[0], args[1:]
+        elif args[0] is S.NegativeInfinity:
+            return S.NegativeOne, (-args[0],) + args[1:]
         return S.One, args
 
     def as_coeff_Mul(self, rational=False):
@@ -777,15 +776,13 @@ class Mul(Expr, AssocOp):
         """
         coeff, args = self.args[0], self.args[1:]
 
-        if coeff.is_Number:
-            if not rational or coeff.is_Rational:
-                if len(args) == 1:
-                    return coeff, args[0]
-                else:
-                    return coeff, self._new_rawargs(*args)
-            elif coeff.is_extended_negative:
-                return S.NegativeOne, self._new_rawargs(*((-coeff,) + args))
-        return S.One, self
+        if coeff.is_Number and not (rational and not coeff.is_Rational):
+            if len(args) == 1:
+                return coeff, args[0]
+            else:
+                return coeff, self._new_rawargs(*args)
+        else:
+            return S.One, self
 
     def as_real_imag(self, deep=True, **hints):
         from sympy import Abs, expand_mul, im, re

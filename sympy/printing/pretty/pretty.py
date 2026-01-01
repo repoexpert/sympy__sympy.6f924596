@@ -1780,7 +1780,7 @@ class PrettyPrinter(Printer):
 
         for i, term in enumerate(terms):
             if term.is_Mul and _coeff_isneg(term):
-                coeff, other = term.as_coeff_mul(rational=False)
+                coeff, other = term.as_coeff_mul()
                 if coeff == -1:
                     negterm = Mul(*other, evaluate=False)
                 else:
