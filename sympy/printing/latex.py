@@ -155,7 +155,6 @@ class LatexPrinter(Printer):
         "root_notation": True,
         "mat_symbol_style": "plain",
         "imaginary_unit": "i",
-        "gothic_re_im": False,
         "decimal_separator": "period",
         "perm_cyclic": True,
         "parenthesize_super": True,
@@ -232,7 +231,7 @@ class LatexPrinter(Printer):
             return self._add_parens(self._print(item))
 
         if (prec_val < level) or ((not strict) and prec_val <= level):
-            return self._add_parens(self._print(item))
+            return r"\left(%s\right)" % self._print(item)
         else:
             return self._print(item)
 
@@ -360,13 +359,13 @@ class LatexPrinter(Printer):
             r"\left(%s\right)" % ", ".join(ls)
 
     def _print_bool(self, e):
-        return r"\text{%s}" % e
+        return r"\mathrm{%s}" % e
 
     _print_BooleanTrue = _print_bool
     _print_BooleanFalse = _print_bool
 
     def _print_NoneType(self, e):
-        return r"\text{%s}" % e
+        return r"\mathrm{%s}" % e
 
     def _print_Add(self, expr, order=None):
         terms = self._as_ordered_terms(expr, order=order)
@@ -1026,18 +1025,12 @@ class LatexPrinter(Printer):
     _print_Determinant = _print_Abs
 
     def _print_re(self, expr, exp=None):
-        if self._settings['gothic_re_im']:
-            tex = r"\Re{%s}" % self.parenthesize(expr.args[0], PRECEDENCE['Atom'])
-        else:
-            tex = r"\operatorname{{re}}{{{}}}".format(self.parenthesize(expr.args[0], PRECEDENCE['Atom']))
+        tex = r"\Re{%s}" % self.parenthesize(expr.args[0], PRECEDENCE['Atom'])
 
         return self._do_exponent(tex, exp)
 
     def _print_im(self, expr, exp=None):
-        if self._settings['gothic_re_im']:
-            tex = r"\Im{%s}" % self.parenthesize(expr.args[0], PRECEDENCE['Atom'])
-        else:
-            tex = r"\operatorname{{im}}{{{}}}".format(self.parenthesize(expr.args[0], PRECEDENCE['Atom']))
+        tex = r"\Im{%s}" % self.parenthesize(expr.args[0], PRECEDENCE['Func'])
 
         return self._do_exponent(tex, exp)
 
@@ -1657,7 +1650,7 @@ class LatexPrinter(Printer):
 
     def _print_Trace(self, expr):
         mat = expr.arg
-        return r"\operatorname{tr}\left(%s \right)" % self._print(mat)
+        return r"\mathrm{tr}\left(%s \right)" % self._print(mat)
 
     def _print_Adjoint(self, expr):
         mat = expr.arg
@@ -1982,12 +1975,12 @@ class LatexPrinter(Printer):
 
     def _print_RandomDomain(self, d):
         if hasattr(d, 'as_boolean'):
-            return '\\text{Domain: }' + self._print(d.as_boolean())
+            return 'Domain: ' + self._print(d.as_boolean())
         elif hasattr(d, 'set'):
-            return ('\\text{Domain: }' + self._print(d.symbols) + '\\text{ in }' +
+            return ('Domain: ' + self._print(d.symbols) + ' in ' +
                     self._print(d.set))
         elif hasattr(d, 'symbols'):
-            return '\\text{Domain on }' + self._print(d.symbols)
+            return 'Domain on ' + self._print(d.symbols)
         else:
             return self._print(None)
 
@@ -2351,38 +2344,55 @@ class LatexPrinter(Printer):
             tex = r"%s^{%s}" % (tex, exp)
         return tex
 
-    def _print_UnifiedTransform(self, expr, s, inverse=False):
-        return r"\mathcal{{{}}}{}_{{{}}}\left[{}\right]\left({}\right)".format(s, '^{-1}' if inverse else '', self._print(expr.args[1]), self._print(expr.args[0]), self._print(expr.args[2]))
-
     def _print_MellinTransform(self, expr):
-        return self._print_UnifiedTransform(expr, 'M')
+        return r"\mathcal{M}_{%s}\left[%s\right]\left(%s\right)" % \
+            (self._print(expr.args[1]), self._print(expr.args[0]),
+             self._print(expr.args[2]))
 
     def _print_InverseMellinTransform(self, expr):
-        return self._print_UnifiedTransform(expr, 'M', True)
+        return r"\mathcal{M}^{-1}_{%s}\left[%s\right]\left(%s\right)" % \
+            (self._print(expr.args[1]), self._print(expr.args[0]),
+             self._print(expr.args[2]))
 
     def _print_LaplaceTransform(self, expr):
-        return self._print_UnifiedTransform(expr, 'L')
+        return r"\mathcal{L}_{%s}\left[%s\right]\left(%s\right)" % \
+            (self._print(expr.args[1]), self._print(expr.args[0]),
+             self._print(expr.args[2]))
 
     def _print_InverseLaplaceTransform(self, expr):
-        return self._print_UnifiedTransform(expr, 'L', True)
+        return r"\mathcal{L}^{-1}_{%s}\left[%s\right]\left(%s\right)" % \
+            (self._print(expr.args[1]), self._print(expr.args[0]),
+             self._print(expr.args[2]))
 
     def _print_FourierTransform(self, expr):
-        return self._print_UnifiedTransform(expr, 'F')
+        return r"\mathcal{F}_{%s}\left[%s\right]\left(%s\right)" % \
+            (self._print(expr.args[1]), self._print(expr.args[0]),
+             self._print(expr.args[2]))
 
     def _print_InverseFourierTransform(self, expr):
-        return self._print_UnifiedTransform(expr, 'F', True)
+        return r"\mathcal{F}^{-1}_{%s}\left[%s\right]\left(%s\right)" % \
+            (self._print(expr.args[1]), self._print(expr.args[0]),
+             self._print(expr.args[2]))
 
     def _print_SineTransform(self, expr):
-        return self._print_UnifiedTransform(expr, 'SIN')
+        return r"\mathcal{SIN}_{%s}\left[%s\right]\left(%s\right)" % \
+            (self._print(expr.args[1]), self._print(expr.args[0]),
+             self._print(expr.args[2]))
 
     def _print_InverseSineTransform(self, expr):
-        return self._print_UnifiedTransform(expr, 'SIN', True)
+        return r"\mathcal{SIN}^{-1}_{%s}\left[%s\right]\left(%s\right)" % \
+            (self._print(expr.args[1]), self._print(expr.args[0]),
+             self._print(expr.args[2]))
 
     def _print_CosineTransform(self, expr):
-        return self._print_UnifiedTransform(expr, 'COS')
+        return r"\mathcal{COS}_{%s}\left[%s\right]\left(%s\right)" % \
+            (self._print(expr.args[1]), self._print(expr.args[0]),
+             self._print(expr.args[2]))
 
     def _print_InverseCosineTransform(self, expr):
-        return self._print_UnifiedTransform(expr, 'COS', True)
+        return r"\mathcal{COS}^{-1}_{%s}\left[%s\right]\left(%s\right)" % \
+            (self._print(expr.args[1]), self._print(expr.args[0]),
+             self._print(expr.args[2]))
 
     def _print_DMP(self, p):
         try:
@@ -2481,7 +2491,7 @@ class LatexPrinter(Printer):
         return component_names + pretty_morphism
 
     def _print_Category(self, morphism):
-        return r"\mathbf{{{}}}".format(self._print(Symbol(morphism.name)))
+        return "\\mathbf{%s}" % self._print(Symbol(morphism.name))
 
     def _print_Diagram(self, diagram):
         if not diagram.premises:
@@ -2514,20 +2524,20 @@ class LatexPrinter(Printer):
         return latex_result
 
     def _print_FreeModule(self, M):
-        return '{{{}}}^{{{}}}'.format(self._print(M.ring), self._print(M.rank))
+        return '{%s}^{%s}' % (self._print(M.ring), self._print(M.rank))
 
     def _print_FreeModuleElement(self, m):
         # Print as row vector for convenience, for now.
-        return r"\left[ {} \right]".format(",".join(
-            '{' + self._print(x) + '}' for x in m))
+        return r"\left[ %s \right]" % ",".join(
+            '{' + self._print(x) + '}' for x in m)
 
     def _print_SubModule(self, m):
-        return r"\left\langle {} \right\rangle".format(",".join(
-            '{' + self._print(x) + '}' for x in m.gens))
+        return r"\left\langle %s \right\rangle" % ",".join(
+            '{' + self._print(x) + '}' for x in m.gens)
 
     def _print_ModuleImplementedIdeal(self, m):
-        return r"\left\langle {} \right\rangle".format(",".join(
-            '{' + self._print(x) + '}' for [x] in m._module.gens))
+        return r"\left\langle %s \right\rangle" % ",".join(
+            '{' + self._print(x) + '}' for [x] in m._module.gens)
 
     def _print_Quaternion(self, expr):
         # TODO: This expression is potentially confusing,
@@ -2539,7 +2549,7 @@ class LatexPrinter(Printer):
 
     def _print_QuotientRing(self, R):
         # TODO nicer fractions for few generators...
-        return r"\frac{{{}}}{{{}}}".format(self._print(R.ring),
+        return r"\frac{%s}{%s}" % (self._print(R.ring),
                  self._print(R.base_ideal))
 
     def _print_QuotientRingElement(self, x):
@@ -2552,7 +2562,7 @@ class LatexPrinter(Printer):
 
     def _print_QuotientModule(self, M):
         # TODO nicer fractions for few generators...
-        return r"\frac{{{}}}{{{}}}".format(self._print(M.base),
+        return r"\frac{%s}{%s}" % (self._print(M.base),
                  self._print(M.killed_module))
 
     def _print_MatrixHomomorphism(self, h):

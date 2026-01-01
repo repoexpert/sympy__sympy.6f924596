@@ -79,6 +79,9 @@ class Manifold(Atom):
         )
         return obj
 
+    def _latex(self, printer, *args):
+        return r'\mathrm{%s}' % self.name
+
     @property
     def name(self):
         return self.args[0]
@@ -154,6 +157,9 @@ class Patch(Atom):
     @property
     def dim(self):
         return self.manifold.dim
+
+    def _latex(self, printer, *args):
+        return r'\mathrm{%s}_{%s}' % (self.name, self.manifold._latex(printer, *args))
 
 class CoordSystem(Atom):
     """A coordinate system defined on the patch.
@@ -523,6 +529,10 @@ class CoordSystem(Atom):
     def point_to_coords(self, point):
         """Calculate the coordinates of a point in this coord system."""
         return point.coords(self)
+
+    def _latex(self, printer, *args):
+        return r'\mathrm{%s}^{\mathrm{%s}}_{%s}' % (
+            self.name, self.patch.name, self.patch.manifold._latex(printer, *args))
 
     ##########################################################################
     # Base fields.

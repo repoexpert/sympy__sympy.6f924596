@@ -3215,7 +3215,7 @@ class NaN(Number, metaclass=Singleton):
         return AtomicExpr.__new__(cls)
 
     def _latex(self, printer):
-        return r"\text{NaN}"
+        return r"\mathrm{NaN}"
 
     def __neg__(self):
         return self
@@ -3670,7 +3670,7 @@ class TribonacciConstant(NumberSymbol, metaclass=Singleton):
     __slots__ = ()
 
     def _latex(self, printer):
-        return r"\text{TribonacciConstant}"
+        return r"\mathrm{TribonacciConstant}"
 
     def __int__(self):
         return 2
