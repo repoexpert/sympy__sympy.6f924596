@@ -665,12 +665,10 @@ class Unequality(Relational):
         return set()
 
     def _eval_simplify(self, **kwargs):
-        # simplify as an equality
         eq = Equality(*self.args)._eval_simplify(**kwargs)
         if isinstance(eq, Equality):
-            # send back Ne with the new args
-            return self.func(*eq.args)
-        return eq.negated  # result of Ne is the negated Eq
+            eq = self.func(*eq.args)
+        return eq
 
 
 Ne = Unequality
