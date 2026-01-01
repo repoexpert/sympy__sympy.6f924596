@@ -1014,10 +1014,7 @@ class Float(Number):
     """
     __slots__ = ('_mpf_', '_prec')
 
-    # A Float represents many real numbers,
-    # both rational and irrational.
-    is_rational = None
-    is_irrational = None
+    is_rational = True
     is_number = True
 
     is_real = True
