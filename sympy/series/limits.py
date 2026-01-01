@@ -261,15 +261,12 @@ class Limit(Expr):
 
         if e.is_Mul and abs(z0) is S.Infinity:
             e = factor_terms(e)
-            u = Dummy('u', positive=True)
-            if z0 is S.NegativeInfinity:
-                inve = e.subs(z, -1/u)
-            else:
-                inve = e.subs(z, 1/u)
+            u = Dummy('u', positive=(z0 is S.Infinity))
+            inve = e.subs(z, 1/u)
             try:
                 f = inve.as_leading_term(u).gammasimp()
                 if f.is_meromorphic(u, S.Zero):
-                    r = limit(f, u, S.Zero, "+")
+                    r = limit(f, u, S.Zero, "+" if z0 is S.Infinity else "-")
                     if isinstance(r, Limit):
                         return self
                     else:
