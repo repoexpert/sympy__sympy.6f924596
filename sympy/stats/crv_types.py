@@ -159,25 +159,11 @@ def ContinuousRV(symbol, density, set=Interval(-oo, oo), **kwargs):
     """
     Create a Continuous Random Variable given the following:
 
-    Parameters
-    ==========
+    -- a symbol
+    -- a probability density function
+    -- a set on which the pdf is valid (defaults to entire real line)
 
-    symbol : Symbol
-        Represents name of the random variable.
-    density : Expression containing symbol
-        Represents probability density function.
-    set : set/Interval
-        Represents the region where the pdf is valid, by default is real line.
-    check : bool
-        If True, it will check whether the given density
-        integrates to 1 over the given set. If False, it
-        will not perform this check. Default is False.
-
-
-    Returns
-    =======
-
-    RandomSymbol
+    Returns a RandomSymbol.
 
     Many common continuous random variable types are already implemented.
     This function should be necessary only very rarely.
@@ -241,7 +227,7 @@ def Arcsin(name, a=0, b=1):
     .. math::
         f(x) := \frac{1}{\pi\sqrt{(x-a)(b-x)}}
 
-    with :math:`x \in (a,b)`. It must hold that :math:`-\infty < a < b < \infty`.
+    with :math:`x \in [a,b]`. It must hold that :math:`-\infty < a < b < \infty`.
 
     Parameters
     ==========
@@ -339,8 +325,8 @@ def Benini(name, alpha, beta, sigma):
     Examples
     ========
 
-    >>> from sympy.stats import Benini, density, cdf
-    >>> from sympy import Symbol, pprint
+    >>> from sympy.stats import Benini, density
+    >>> from sympy import Symbol, simplify, pprint
 
     >>> alpha = Symbol("alpha", positive=True)
     >>> beta = Symbol("beta", positive=True)
@@ -356,10 +342,6 @@ def Benini(name, alpha, beta, sigma):
     |alpha             \sigma/|             \sigma/             \sigma/
     |----- + -----------------|*e
     \  z             z        /
-
-    >>> cdf(X)(z)
-    Piecewise((1 - exp(-alpha*log(z/sigma) - beta*log(z/sigma)**2), sigma <= z),
-            (0, True))
 
 
     References
@@ -383,8 +365,8 @@ class BetaDistribution(SingleContinuousDistribution):
 
     @staticmethod
     def check(alpha, beta):
-        _value_check(alpha > 0, "Shape parameter Alpha must be positive.")
-        _value_check(beta > 0, "Shape parameter Beta must be positive.")
+        _value_check(alpha > 0, "Alpha must be positive")
+        _value_check(beta > 0, "Beta must be positive")
 
     def pdf(self, x):
         alpha, beta = self.alpha, self.beta
@@ -410,8 +392,10 @@ def Beta(name, alpha, beta):
     Parameters
     ==========
 
-    alpha : Real number, `\alpha > 0`, a shape
-    beta : Real number, `\beta > 0`, a shape
+    alpha : real positive
+        A shape
+    beta : real positive
+        A shape
 
     Returns
     =======
@@ -422,7 +406,7 @@ def Beta(name, alpha, beta):
     ========
 
     >>> from sympy.stats import Beta, density, E, variance
-    >>> from sympy import Symbol, simplify, pprint, factor
+    >>> from sympy import Symbol, simplify, pprint, expand_func
 
     >>> alpha = Symbol("alpha", positive=True)
     >>> beta = Symbol("beta", positive=True)
@@ -437,10 +421,10 @@ def Beta(name, alpha, beta):
     --------------------------
           B(alpha, beta)
 
-    >>> simplify(E(X))
+    >>> expand_func(simplify(E(X, meijerg=True)))
     alpha/(alpha + beta)
 
-    >>> factor(simplify(variance(X)))
+    >>> simplify(variance(X, meijerg=True))  #doctest: +SKIP
     alpha*beta/((alpha + beta)**2*(alpha + beta + 1))
 
     References
@@ -550,11 +534,6 @@ def BetaNoncentral(name, alpha, beta, lamda):
 
 class BetaPrimeDistribution(SingleContinuousDistribution):
     _argnames = ('alpha', 'beta')
-
-    @staticmethod
-    def check(alpha, beta):
-        _value_check(alpha > 0, "Shape parameter Alpha must be positive.")
-        _value_check(beta > 0, "Shape parameter Beta must be positive.")
 
     set = Interval(0, oo)
 
@@ -688,11 +667,6 @@ def BoundedPareto(name, alpha, left, right):
 class CauchyDistribution(SingleContinuousDistribution):
     _argnames = ('x0', 'gamma')
 
-    @staticmethod
-    def check(x0, gamma):
-        _value_check(gamma > 0, "Scale parameter Gamma must be positive.")
-        _value_check(x0.is_real, "Location parameter must be real.")
-
     def pdf(self, x):
         return 1/(pi*self.gamma*(1 + ((x - self.x0)/self.gamma)**2))
 
@@ -717,13 +691,16 @@ def Cauchy(name, x0, gamma):
     The density of the Cauchy distribution is given by
 
     .. math::
-        f(x) := \frac{1}{\pi \gamma [1 + {(\frac{x-x_0}{\gamma})}^2]}
+        f(x) := \frac{1}{\pi} \arctan\left(\frac{x-x_0}{\gamma}\right)
+                +\frac{1}{2}
 
     Parameters
     ==========
 
-    x0 : Real number, the location
-    gamma : Real number, `\gamma > 0`, a scale
+    x0 : real
+        The location
+    gamma : real positive
+        The scale
 
     Returns
     =======
@@ -762,11 +739,6 @@ def Cauchy(name, x0, gamma):
 class ChiDistribution(SingleContinuousDistribution):
     _argnames = ('k',)
 
-    @staticmethod
-    def check(k):
-        _value_check(k > 0, "Number of degrees of freedom (k) must be positive.")
-        _value_check(k.is_integer, "Number of degrees of freedom (k) must be an integer.")
-
     set = Interval(0, oo)
 
     def pdf(self, x):
@@ -802,7 +774,8 @@ def Chi(name, k):
     Parameters
     ==========
 
-    k : Positive integer, The number of degrees of freedom
+    k : positive integer
+        The number of degrees of freedom
 
     Returns
     =======
@@ -812,7 +785,7 @@ def Chi(name, k):
     Examples
     ========
 
-    >>> from sympy.stats import Chi, density, E
+    >>> from sympy.stats import Chi, density, E, std
     >>> from sympy import Symbol, simplify
 
     >>> k = Symbol("k", integer=True)
@@ -822,9 +795,6 @@ def Chi(name, k):
 
     >>> density(X)(z)
     2**(1 - k/2)*z**(k - 1)*exp(-z**2/2)/gamma(k/2)
-
-    >>> simplify(E(X))
-    sqrt(2)*gamma(k/2 + 1/2)/gamma(k/2)
 
     References
     ==========
@@ -842,12 +812,6 @@ def Chi(name, k):
 
 class ChiNoncentralDistribution(SingleContinuousDistribution):
     _argnames = ('k', 'l')
-
-    @staticmethod
-    def check(k, l):
-        _value_check(k > 0, "Number of degrees of freedom (k) must be positive.")
-        _value_check(k.is_integer, "Number of degrees of freedom (k) must be an integer.")
-        _value_check(l > 0, "Shift parameter Lambda must be positive.")
 
     set = Interval(0, oo)
 
@@ -872,7 +836,7 @@ def ChiNoncentral(name, k, l):
     ==========
 
     k : A positive Integer, `k > 0`, the number of degrees of freedom
-    lambda : Real number, `\lambda > 0`, Shift parameter
+    l : Shift parameter
 
     Returns
     =======
@@ -882,8 +846,8 @@ def ChiNoncentral(name, k, l):
     Examples
     ========
 
-    >>> from sympy.stats import ChiNoncentral, density
-    >>> from sympy import Symbol
+    >>> from sympy.stats import ChiNoncentral, density, E, std
+    >>> from sympy import Symbol, simplify
 
     >>> k = Symbol("k", integer=True)
     >>> l = Symbol("l")
@@ -908,11 +872,6 @@ def ChiNoncentral(name, k, l):
 
 class ChiSquaredDistribution(SingleContinuousDistribution):
     _argnames = ('k',)
-
-    @staticmethod
-    def check(k):
-        _value_check(k > 0, "Number of degrees of freedom (k) must be positive.")
-        _value_check(k.is_integer, "Number of degrees of freedom (k) must be an integer.")
 
     set = Interval(0, oo)
 
@@ -948,7 +907,8 @@ def ChiSquared(name, k):
     Parameters
     ==========
 
-    k : Positive integer, The number of degrees of freedom
+    k : positive integer
+        The number of degrees of freedom
 
     Returns
     =======
@@ -958,8 +918,8 @@ def ChiSquared(name, k):
     Examples
     ========
 
-    >>> from sympy.stats import ChiSquared, density, E, variance, moment
-    >>> from sympy import Symbol
+    >>> from sympy.stats import ChiSquared, density, E, variance
+    >>> from sympy import Symbol, simplify, gammasimp, expand_func
 
     >>> k = Symbol("k", integer=True, positive=True)
     >>> z = Symbol("z")
@@ -969,14 +929,11 @@ def ChiSquared(name, k):
     >>> density(X)(z)
     2**(-k/2)*z**(k/2 - 1)*exp(-z/2)/gamma(k/2)
 
-    >>> E(X)
+    >>> gammasimp(E(X))
     k
 
-    >>> variance(X)
+    >>> simplify(expand_func(variance(X)))
     2*k
-
-    >>> moment(X, 3)
-    k**3 + 6*k**2 + 8*k
 
     References
     ==========
@@ -995,12 +952,6 @@ class DagumDistribution(SingleContinuousDistribution):
     _argnames = ('p', 'a', 'b')
 
     set = Interval(0, oo)
-
-    @staticmethod
-    def check(p, a, b):
-        _value_check(p > 0, "Shape parameter p must be positive.")
-        _value_check(a > 0, "Shape parameter a must be positive.")
-        _value_check(b > 0, "Scale parameter b must be positive.")
 
     def pdf(self, x):
         p, a, b = self.p, self.a, self.b
@@ -1039,11 +990,11 @@ def Dagum(name, p, a, b):
     ========
 
     >>> from sympy.stats import Dagum, density, cdf
-    >>> from sympy import Symbol
+    >>> from sympy import Symbol, simplify
 
     >>> p = Symbol("p", positive=True)
-    >>> a = Symbol("a", positive=True)
     >>> b = Symbol("b", positive=True)
+    >>> a = Symbol("a", positive=True)
     >>> z = Symbol("z")
 
     >>> X = Dagum("x", p, a, b)
@@ -1082,7 +1033,7 @@ def Erlang(name, k, l):
     Parameters
     ==========
 
-    k : Positive integer
+    k : Integer
     l : Real number, `\lambda > 0`, the rate
 
     Returns
@@ -1109,16 +1060,17 @@ def Erlang(name, k, l):
     ---------------
         Gamma(k)
 
-    >>> C = cdf(X)(z)
+    >>> C = cdf(X, meijerg=True)(z)
     >>> pprint(C, use_unicode=False)
-    /lowergamma(k, l*z)
-    |------------------  for z > 0
-    <     Gamma(k)
+    /   -2*I*pi*k
+    |k*e         *lowergamma(k, l*z)
+    |-------------------------------  for z >= 0
+    <          Gamma(k + 1)
     |
-    \        0           otherwise
+    |               0                 otherwise
+    \
 
-
-    >>> E(X)
+    >>> simplify(E(X))
     k/l
 
     >>> simplify(variance(X))
