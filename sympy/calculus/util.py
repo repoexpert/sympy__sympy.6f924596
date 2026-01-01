@@ -393,82 +393,16 @@ def periodicity(f, symbol, check=False):
     pi
     >>> periodicity(exp(x), x)
     """
-    from sympy.core.mod import Mod
-    from sympy.core.relational import Relational
-    from sympy.functions.elementary.exponential import exp
-    from sympy.functions.elementary.complexes import Abs
-    from sympy.functions.elementary.trigonometric import (
-        TrigonometricFunction, sin, cos, csc, sec)
-    from sympy.simplify.simplify import simplify
+    from sympy import simplify, lcm_list
+    from sympy.functions.elementary.trigonometric import TrigonometricFunction
     from sympy.solvers.decompogen import decompogen
-    from sympy.polys.polytools import degree
-
-    temp = Dummy('x', real=True)
-    f = f.subs(symbol, temp)
-    symbol = temp
-
-    def _check(orig_f, period):
-        '''Return the checked period or raise an error.'''
-        new_f = orig_f.subs(symbol, symbol + period)
-        if new_f.equals(orig_f):
-            return period
-        else:
-            raise NotImplementedError(filldedent('''
-                The period of the given function cannot be verified.
-                When `%s` was replaced with `%s + %s` in `%s`, the result
-                was `%s` which was not recognized as being the same as
-                the original function.
-                So either the period was wrong or the two forms were
-                not recognized as being equal.
-                Set check=False to obtain the value.''' %
-                (symbol, symbol, period, orig_f, new_f)))
 
     orig_f = f
+    f = simplify(orig_f)
     period = None
 
-    if isinstance(f, Relational):
-        f = f.lhs - f.rhs
-
-    f = simplify(f)
-
-    if symbol not in f.free_symbols:
+    if not f.has(symbol):
         return S.Zero
-
-    if isinstance(f, TrigonometricFunction):
-        try:
-            period = f.period(symbol)
-        except NotImplementedError:
-            pass
-
-    if isinstance(f, Abs):
-        arg = f.args[0]
-        if isinstance(arg, (sec, csc, cos)):
-            # all but tan and cot might have a
-            # a period that is half as large
-            # so recast as sin
-            arg = sin(arg.args[0])
-        period = periodicity(arg, symbol)
-        if period is not None and isinstance(arg, sin):
-            # the argument of Abs was a trigonometric other than
-            # cot or tan; test to see if the half-period
-            # is valid. Abs(arg) has behaviour equivalent to
-            # orig_f, so use that for test:
-            orig_f = Abs(arg)
-            try:
-                return _check(orig_f, period/2)
-            except NotImplementedError as err:
-                if check:
-                    raise NotImplementedError(err)
-            # else let new orig_f and period be
-            # checked below
-
-    if isinstance(f, exp):
-        f = f.func(expand_mul(f.args[0]))
-        if im(f) != 0:
-            period_real = periodicity(re(f), symbol)
-            period_imag = periodicity(im(f), symbol)
-            if period_real is not None and period_imag is not None:
-                period = lcim([period_real, period_imag])
 
     if f.is_Pow:
         base, expo = f.args
@@ -499,19 +433,10 @@ def periodicity(f, symbol, check=False):
 
         period = _periodicity(g.args, symbol)
 
-    elif isinstance(f, Mod):
-        a, n = f.args
+    elif isinstance(f, TrigonometricFunction):
+        period = f.period(symbol)
 
-        if a == symbol:
-            period = n
-        elif isinstance(a, TrigonometricFunction):
-            period = periodicity(a, symbol)
-        #check if 'f' is linear in 'symbol'
-        elif (a.is_polynomial(symbol) and degree(a, symbol) == 1 and
-            symbol not in n.free_symbols):
-                period = Abs(n / a.diff(symbol))
-
-    elif period is None:
+    else:
         from sympy.solvers.decompogen import compogen
         g_s = decompogen(f, symbol)
         num_of_gs = len(g_s)
@@ -526,7 +451,14 @@ def periodicity(f, symbol, check=False):
 
     if period is not None:
         if check:
-            return _check(orig_f, period)
+            if orig_f.subs(symbol, symbol + period) == orig_f:
+                return period
+
+            else:
+                raise NotImplementedError(filldedent('''
+                    The period of the given function cannot be verified.
+                    Set check=False to obtain the value.'''))
+
         return period
 
     return None
