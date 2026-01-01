@@ -541,37 +541,6 @@ class _TensorDataLazyEvaluator(CantSympify):
         newdata = self.data_tensorhead_from_tensmul(data, key, tensorhead)
         return tensorhead, newdata
 
-    def _check_permutations_on_data(self, tens, data):
-        from .array import permutedims
-        from .array.arrayop import Flatten
-
-        if isinstance(tens, TensorHead):
-            rank = tens.rank
-            generators = tens.symmetry.generators
-        elif isinstance(tens, Tensor):
-            rank = tens.rank
-            generators = tens.components[0].symmetry.generators
-        elif isinstance(tens, TensorIndexType):
-            rank = tens.metric.rank
-            generators = tens.metric.symmetry.generators
-
-        # Every generator is a permutation, check that by permuting the array
-        # by that permutation, the array will be the same, except for a
-        # possible sign change if the permutation admits it.
-        for gener in generators:
-            sign_change = +1 if (gener(rank) == rank) else -1
-            data_swapped = data
-            last_data = data
-            permute_axes = list(map(gener, list(range(rank))))
-            # the order of a permutation is the number of times to get the
-            # identity by applying that permutation.
-            for i in range(gener.order()-1):
-                data_swapped = permutedims(data_swapped, permute_axes)
-                # if any value in the difference array is non-zero, raise an error:
-                if any(Flatten(last_data - sign_change*data_swapped)):
-                    raise ValueError("Component data symmetry structure error")
-                last_data = data_swapped
-
     def __setitem__(self, key, value):
         """
         Set the components data of a tensor object/expression.
@@ -581,7 +550,6 @@ class _TensorDataLazyEvaluator(CantSympify):
         cannot be uniquely identified, it will raise an error.
         """
         data = _TensorDataLazyEvaluator.parse_data(value)
-        self._check_permutations_on_data(key, data)
 
         # TensorHead and TensorIndexType can be assigned data directly, while
         # TensMul must first convert data to a fully contravariant form, and
@@ -1096,9 +1064,6 @@ class TensorIndexType(Basic):
     @data.setter
     def data(self, data):
         deprecate_data()
-        # This assignment is a bit controversial, should metric components be assigned
-        # to the metric only or also to the TensorIndexType object? The advantage here
-        # is the ability to assign a 1D array and transform it to a 2D diagonal array.
         from .array import MutableDenseNDimArray
 
         data = _TensorDataLazyEvaluator.parse_data(data)
@@ -1621,12 +1586,11 @@ class TensorHead(Basic):
     Examples
     ========
 
-    Define a fully antisymmetric tensor of rank 2:
-
-    >>> from sympy.tensor.tensor import TensorIndexType, TensorHead, TensorSymmetry
-    >>> Lorentz = TensorIndexType('Lorentz', dummy_name='L')
-    >>> asym2 = TensorSymmetry.fully_symmetric(-2)
-    >>> A = TensorHead('A', [Lorentz, Lorentz], asym2)
+    >>> from sympy.tensor.tensor import TensorIndexType, tensorsymmetry, TensorType
+    >>> Lorentz = TensorIndexType('Lorentz', dummy_fmt='L')
+    >>> sym2 = tensorsymmetry([1], [1])
+    >>> S2 = TensorType([Lorentz]*2, sym2)
+    >>> A = S2('A')
 
     Examples with ndarray values, the components data assigned to the
     ``TensorHead`` object are assumed to be in a fully-contravariant
@@ -1651,29 +1615,21 @@ class TensorHead(Basic):
     >>> from sympy import symbols
     >>> Ex, Ey, Ez, Bx, By, Bz = symbols('E_x E_y E_z B_x B_y B_z')
     >>> c = symbols('c', positive=True)
-
-    Let's define `F`, an antisymmetric tensor:
-
-    >>> F = TensorHead('F', [Lorentz, Lorentz], asym2)
-
-    Let's update the dictionary to contain the matrix to use in the
-    replacements:
-
-    >>> repl.update({F(-i0, -i1): [
+    >>> A(-i0, -i1).data = [
     ... [0, Ex/c, Ey/c, Ez/c],
     ... [-Ex/c, 0, -Bz, By],
     ... [-Ey/c, Bz, 0, -Bx],
-    ... [-Ez/c, -By, Bx, 0]]})
+    ... [-Ez/c, -By, Bx, 0]]
 
     Now it is possible to retrieve the contravariant form of the Electromagnetic
     tensor:
 
-    >>> F(i0, i1).replace_with_arrays(repl, [i0, i1])
+    >>> A(i0, i1).data
     [[0, -E_x/c, -E_y/c, -E_z/c], [E_x/c, 0, -B_z, B_y], [E_y/c, B_z, 0, -B_x], [E_z/c, -B_y, B_x, 0]]
 
     and the mixed contravariant-covariant form:
 
-    >>> F(i0, -i1).replace_with_arrays(repl, [i0, -i1])
+    >>> A(i0, -i1).data
     [[0, E_x/c, E_y/c, E_z/c], [E_x/c, 0, B_z, -B_y], [E_y/c, -B_z, 0, B_x], [E_z/c, B_y, -B_x, 0]]
 
     Energy-momentum of a particle may be represented as:
