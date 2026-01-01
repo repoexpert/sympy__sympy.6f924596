@@ -2119,22 +2119,11 @@ class PrettyPrinter(Printer):
         else:
             inn = 'in'
             _and = 'and'
-
         variables = self._print_seq(Tuple(ts.sym))
-        as_expr = getattr(ts.condition, 'as_expr', None)
-        if as_expr is not None:
-            cond = self._print(ts.condition.as_expr())
-        else:
-            cond = self._print(ts.condition)
-            if self._use_unicode:
-                cond = self._print(cond)
-                cond = prettyForm(*cond.parens())
-
+        cond = self._print(ts.condition.as_expr())
         bar = self._print("|")
-
         if ts.base_set is S.UniversalSet:
             return self._print_seq((variables, bar, cond), "{", "}", ' ')
-
         base = self._print(ts.base_set)
         return self._print_seq((variables, bar, variables, inn,
                                 base, _and, cond), "{", "}", ' ')
