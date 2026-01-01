@@ -375,7 +375,7 @@ class SingleContinuousDistribution(ContinuousDistribution, NamedArgsMixin):
         """
         x, t = symbols('x, t', real=True, cls=Dummy)
         pdf = self.pdf(x)
-        cf = integrate(exp(I*t*x)*pdf, (x, self.set))
+        cf = integrate(exp(I*t*x)*pdf, (x, -oo, oo))
         return Lambda(t, cf)
 
     def _characteristic_function(self, t):
@@ -397,7 +397,7 @@ class SingleContinuousDistribution(ContinuousDistribution, NamedArgsMixin):
         """
         x, t = symbols('x, t', real=True, cls=Dummy)
         pdf = self.pdf(x)
-        mgf = integrate(exp(t * x) * pdf, (x, self.set))
+        mgf = integrate(exp(t * x) * pdf, (x, -oo, oo))
         return Lambda(t, mgf)
 
     def _moment_generating_function(self, t):

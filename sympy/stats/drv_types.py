@@ -16,7 +16,7 @@ Zeta
 
 from sympy import (Basic, factorial, exp, S, sympify, I, zeta, polylog, log, beta,
                    hyper, binomial, Piecewise, floor, besseli, sqrt, Sum, Dummy,
-                   Lambda, Eq)
+                   Lambda)
 from sympy.stats.drv import SingleDiscreteDistribution, SingleDiscretePSpace
 from sympy.stats.rv import _value_check, is_random
 
@@ -32,11 +32,10 @@ __all__ = ['Geometric',
 ]
 
 
-def rv(symbol, cls, *args, **kwargs):
+def rv(symbol, cls, *args):
     args = list(map(sympify, args))
     dist = cls(*args)
-    if kwargs.pop('check', True):
-        dist.check(*args)
+    dist.check(*args)
     pspace = SingleDiscretePSpace(symbol, dist)
     if any(is_random(arg) for arg in args):
         from sympy.stats.compound_rv import CompoundPSpace, CompoundDistribution
@@ -58,9 +57,9 @@ class DiscreteDistributionHandmade(SingleDiscreteDistribution):
     def check(pdf, set):
         x = Dummy('x')
         val = Sum(pdf(x), (x, set._inf, set._sup)).doit()
-        _value_check(Eq(val, 1) != S.false, "The pdf is incorrect on the given set.")
+        _value_check(val == S.One, "The pdf is incorrect on the given set.")
 
-def DiscreteRV(symbol, density, set=S.Integers, **kwargs):
+def DiscreteRV(symbol, density, set=S.Integers):
     """
     Create a Discrete Random Variable given the following:
 
@@ -73,10 +72,6 @@ def DiscreteRV(symbol, density, set=S.Integers, **kwargs):
         Represents probability density function.
     set : set
         Represents the region where the pdf is valid, by default is real line.
-    check : bool
-        If True, it will check whether the given density
-        integrates to 1 over the given set. If False, it
-        will not perform this check. Default is False.
 
     Examples
     ========
@@ -101,9 +96,7 @@ def DiscreteRV(symbol, density, set=S.Integers, **kwargs):
     set = sympify(set)
     pdf = Piecewise((density, set.as_relational(symbol)), (0, True))
     pdf = Lambda(symbol, pdf)
-    # have a default of False while `rv` should have a default of True
-    kwargs['check'] = kwargs.pop('check', False)
-    return rv(symbol.name, DiscreteDistributionHandmade, pdf, set, **kwargs)
+    return rv(symbol.name, DiscreteDistributionHandmade, pdf, set)
 
 
 #-------------------------------------------------------------------------------

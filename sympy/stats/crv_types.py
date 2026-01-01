@@ -126,11 +126,10 @@ __all__ = ['ContinuousRV',
 def _(x):
     return any([is_random(i) for i in x])
 
-def rv(symbol, cls, args, **kwargs):
+def rv(symbol, cls, args):
     args = list(map(sympify, args))
     dist = cls(*args)
-    if kwargs.pop('check', True):
-        dist.check(*args)
+    dist.check(*args)
     pspace = SingleContinuousPSpace(symbol, dist)
     if any(is_random(arg) for arg in args):
         from sympy.stats.compound_rv import CompoundPSpace, CompoundDistribution
@@ -152,10 +151,10 @@ class ContinuousDistributionHandmade(SingleContinuousDistribution):
     def check(pdf, set):
         x = Dummy('x')
         val = integrate(pdf(x), (x, set))
-        _value_check(Eq(val, 1) != S.false, "The pdf on the given set is incorrect.")
+        _value_check(val == S.One, "The pdf on the given set is incorrect.")
 
 
-def ContinuousRV(symbol, density, set=Interval(-oo, oo), **kwargs):
+def ContinuousRV(symbol, density, set=Interval(-oo, oo)):
     """
     Create a Continuous Random Variable given the following:
 
@@ -168,10 +167,6 @@ def ContinuousRV(symbol, density, set=Interval(-oo, oo), **kwargs):
         Represents probability density function.
     set : set/Interval
         Represents the region where the pdf is valid, by default is real line.
-    check : bool
-        If True, it will check whether the given density
-        integrates to 1 over the given set. If False, it
-        will not perform this check. Default is False.
 
 
     Returns
@@ -201,9 +196,7 @@ def ContinuousRV(symbol, density, set=Interval(-oo, oo), **kwargs):
     """
     pdf = Piecewise((density, set.as_relational(symbol)), (0, True))
     pdf = Lambda(symbol, pdf)
-    # have a default of False while `rv` should have a default of True
-    kwargs['check'] = kwargs.pop('check', False)
-    return rv(symbol.name, ContinuousDistributionHandmade, (pdf, set), **kwargs)
+    return rv(symbol.name, ContinuousDistributionHandmade, (pdf, set))
 
 ########################################
 # Continuous Probability Distributions #
