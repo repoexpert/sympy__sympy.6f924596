@@ -2754,7 +2754,7 @@ def _tsolve(eq, sym, **flags):
 # TODO: option for calculating J numerically
 
 @conserve_mpmath_dps
-def nsolve(*args, dict=False, **kwargs):
+def nsolve(*args, **kwargs):
     r"""
     Solve a nonlinear equation system numerically: ``nsolve(f, [args,] x0,
     modules=['mpmath'], **kwargs)``.
@@ -2929,7 +2929,7 @@ def nsolve(*args, dict=False, **kwargs):
         # e.g., issue 11768
 
         f = lambdify(fargs, f, modules)
-        x = sympify(findroot(f, x0, **kwargs))
+        x = Float(findroot(f, x0, **kwargs))
         if as_dict:
             return [{fargs: x}]
         return x

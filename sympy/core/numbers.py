@@ -3894,10 +3894,6 @@ class ImaginaryUnit(AtomicExpr, metaclass=Singleton):
         import sage.all as sage
         return sage.I
 
-    @property
-    def _mpc_(self):
-        return (Float(0)._mpf_, Float(1)._mpf_)
-
 I = S.ImaginaryUnit
 
 @dispatch(Tuple, Number) # type:ignore
