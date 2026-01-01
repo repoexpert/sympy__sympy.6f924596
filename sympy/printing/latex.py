@@ -854,7 +854,7 @@ class LatexPrinter(Printer):
         elif len(func) == 1 or func.startswith('\\'):
             name = func
         else:
-            name = r"\operatorname{%s}" % func
+            name = r"\operatorname{%s}" % func.replace("_", r"\_")
         return name
 
     def _print_Function(self, expr, exp=None):
