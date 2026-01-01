@@ -404,14 +404,8 @@ class Order(Expr):
         obj = self.func(expr, *self.args[1:])
         return self.contains(obj)
 
-    def __contains__(self, other):
-        result = self.contains(other)
-        if result is None:
-            raise TypeError('contains did not evaluate to a bool')
-        return result
-
     def _eval_subs(self, old, new):
-        if old in self.variables:
+        if old.is_Symbol and old in self.variables:
             newexpr = self.expr.subs(old, new)
             i = self.variables.index(old)
             newvars = list(self.variables)
