@@ -164,28 +164,8 @@ class Limit(Expr):
         return obj
 
 
-    @property
-    def free_symbols(self):
-        e = self.args[0]
-        isyms = e.free_symbols
-        isyms.difference_update(self.args[1].free_symbols)
-        isyms.update(self.args[2].free_symbols)
-        return isyms
-
-
     def doit(self, **hints):
-        """Evaluates the limit.
-
-        Parameters
-        ==========
-
-        deep : bool, optional (default: True)
-            Invoke the ``doit`` method of the expressions involved before
-            taking the limit.
-
-        hints : optional keyword arguments
-            To be passed to ``doit`` methods; only used if deep is True.
-        """
+        """Evaluates limit"""
         from sympy import Abs, exp, log, sign
         from sympy.calculus.util import AccumBounds
 
