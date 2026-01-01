@@ -335,8 +335,6 @@ class LatexPrinter(Printer):
             return True
         if any([expr.has(x) for x in (Mod,)]):
             return True
-        if expr.is_Add:
-            return True
         return False
 
     def _mul_is_clean(self, expr):
