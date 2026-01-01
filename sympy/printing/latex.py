@@ -1047,10 +1047,7 @@ class LatexPrinter(Printer):
             return self._print_Equivalent(e.args[0], r"\not\Leftrightarrow")
         if isinstance(e.args[0], Implies):
             return self._print_Implies(e.args[0], r"\not\Rightarrow")
-        if (e.args[0].is_Boolean):
-            return r"\neg \left(%s\right)" % self._print(e.args[0])
-        else:
-            return r"\neg %s" % self._print(e.args[0])
+        return r"\neg %s" % self._print(e.args[0])
 
     def _print_LogOp(self, args, char):
         arg = args[0]
@@ -1594,8 +1591,8 @@ class LatexPrinter(Printer):
                            self._print(expr.args[-1].expr))
         else:
             ecpairs.append(r"%s & \text{for}\: %s" %
-                           (self._print(expr.args[-1].expr),
-                            self._print(expr.args[-1].cond)))
+                           (self._print(expr.args[-1].cond),
+                            self._print(expr.args[-1].expr)))
         tex = r"\begin{cases} %s \end{cases}"
         return tex % r" \\".join(ecpairs)
 
