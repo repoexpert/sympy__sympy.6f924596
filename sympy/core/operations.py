@@ -71,9 +71,7 @@ class AssocOp(Basic):
         if evaluate is None:
             evaluate = global_parameters.evaluate
         if not evaluate:
-            obj = cls._from_args(args)
-            obj = cls._exec_constructor_postprocessors(obj)
-            return obj
+            return cls._from_args(args)
 
         args = [a for a in args if a is not cls.identity]
 

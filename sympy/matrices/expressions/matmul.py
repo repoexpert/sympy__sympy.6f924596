@@ -109,8 +109,6 @@ class MatMul(MatrixExpr, Mul):
         scalars = [x for x in self.args if not x.is_Matrix]
         matrices = [x for x in self.args if x.is_Matrix]
         coeff = Mul(*scalars)
-        if coeff.is_commutative is False:
-            raise NotImplementedError("noncommutative scalars in MatMul are not supported.")
 
         return coeff, matrices
 
@@ -178,9 +176,12 @@ class MatMul(MatrixExpr, Mul):
 
     # Needed for partial compatibility with Mul
     def args_cnc(self, **kwargs):
-        coeff_c = [x for x in self.args if x.is_commutative]
-        coeff_nc = [x for x in self.args if not x.is_commutative]
-        return [coeff_c, coeff_nc]
+        coeff, matrices = self.as_coeff_matrices()
+        # I don't know how coeff could have noncommutative factors, but this
+        # handles it.
+        coeff_c, coeff_nc = coeff.args_cnc(**kwargs)
+
+        return coeff_c, coeff_nc + matrices
 
     def _eval_derivative_matrix_lines(self, x):
         from .transpose import Transpose

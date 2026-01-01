@@ -1054,11 +1054,11 @@ def gcd_terms(terms, isprimitive=False, clear=True, fraction=True):
         reps = []
         for i, (c, nc) in enumerate(args):
             if nc:
-                nc = Mul(*nc)
+                nc = Mul._from_args(nc)
                 d = Dummy()
                 reps.append((d, nc))
                 c.append(d)
-                args[i] = Mul(*c)
+                args[i] = Mul._from_args(c)
             else:
                 args[i] = c
         return args, dict(reps)
@@ -1299,7 +1299,7 @@ def _mask_nc(eq, name=None):
     ==========
 
     name : str
-        ``name``, if given, is the name that will be used with numbered Dummy
+        ``name``, if given, is the name that will be used with numered Dummy
         variables that will replace the non-commutative objects and is mainly
         used for doctesting purposes.
 
