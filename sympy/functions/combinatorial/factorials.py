@@ -946,13 +946,30 @@ class binomial(CombinatorialFunction):
                     from sympy.core.compatibility import gmpy
                     return Integer(gmpy.bincoef(n, k))
 
-                d, result = n - k, 1
-                for i in range(1, k + 1):
-                    d += 1
-                    result = result * d // i
+                M, result = int(_sqrt(n)), 1
+
+                for prime in sieve.primerange(2, n + 1):
+                    if prime > n - k:
+                        result *= prime
+                    elif prime > n // 2:
+                        continue
+                    elif prime > M:
+                        if n % prime < k % prime:
+                            result *= prime
+                    else:
+                        N, K = n, k
+                        exp = a = 0
+
+                        while N > 0:
+                            a = int((N % prime) < (K % prime + a))
+                            N, K = N // prime, K // prime
+                            exp = a + exp
+
+                        if exp > 0:
+                            result *= prime**exp
                 return Integer(result)
             else:
-                d, result = n - k, 1
+                d = result = n - k + 1
                 for i in range(1, k + 1):
                     d += 1
                     result *= d
