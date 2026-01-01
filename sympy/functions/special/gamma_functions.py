@@ -169,13 +169,7 @@ class gamma(Function):
         return self.func(self.args[0].conjugate())
 
     def _eval_is_real(self):
-        x = self.args[0]
-        if x.is_nonpositive and x.is_integer:
-            return False
-        if intlike(x) and x <= 0:
-            return False
-        if x.is_positive or x.is_noninteger:
-            return True
+        return self.args[0].is_real
 
     def _eval_is_positive(self):
         x = self.args[0]
