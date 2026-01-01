@@ -1867,49 +1867,38 @@ def GammaInverse(name, a, b):
 
 
 #-------------------------------------------------------------------------------
-# Gumbel distribution (Maximum and Minimum) --------------------------------------------------------
+# Gumbel distribution --------------------------------------------------------
 
 
 class GumbelDistribution(SingleContinuousDistribution):
-    _argnames = ('beta', 'mu', 'minimum')
+    _argnames = ('beta', 'mu')
 
     set = Interval(-oo, oo)
 
     @staticmethod
-    def check(beta, mu, minimum):
+    def check(beta, mu):
         _value_check(beta > 0, "Scale parameter beta must be positive.")
 
     def pdf(self, x):
         beta, mu = self.beta, self.mu
         z = (x - mu)/beta
-        f_max = (1/beta)*exp(-z - exp(-z))
-        f_min = (1/beta)*exp(z - exp(z))
-        return Piecewise((f_min, self.minimum), (f_max, not self.minimum))
+        return (1/beta)*exp(-(z + exp(-z)))
 
     def _cdf(self, x):
         beta, mu = self.beta, self.mu
-        z = (x - mu)/beta
-        F_max = exp(-exp(-z))
-        F_min = 1 - exp(-exp(z))
-        return Piecewise((F_min, self.minimum), (F_max, not self.minimum))
+        return exp(-exp((mu - x)/beta))
 
     def _characteristic_function(self, t):
-        cf_max = gamma(1 - I*self.beta*t) * exp(I*self.mu*t)
-        cf_min = gamma(1 + I*self.beta*t) * exp(I*self.mu*t)
-        return Piecewise((cf_min, self.minimum), (cf_max, not self.minimum))
+        return gamma(1 - I*self.beta*t) * exp(I*self.mu*t)
 
     def _moment_generating_function(self, t):
-        mgf_max = gamma(1 - self.beta*t) * exp(self.mu*t)
-        mgf_min = gamma(1 + self.beta*t) * exp(self.mu*t)
-        return Piecewise((mgf_min, self.minimum), (mgf_max, not self.minimum))
+        return gamma(1 - self.beta*t) * exp(self.mu*t)
 
-def Gumbel(name, beta, mu, minimum=False):
+def Gumbel(name, beta, mu):
     r"""
     Create a Continuous Random Variable with Gumbel distribution.
 
     The density of the Gumbel distribution is given by
-
-    For Maximum
 
     .. math::
         f(x) := \dfrac{1}{\beta} \exp \left( -\dfrac{x-\mu}{\beta}
@@ -1917,30 +1906,21 @@ def Gumbel(name, beta, mu, minimum=False):
 
     with :math:`x \in [ - \infty, \infty ]`.
 
-    For Minimum
-
-    .. math::
-        f(x) := \frac{e^{- e^{\frac{- \mu + x}{\beta}} + \frac{- \mu + x}{\beta}}}{\beta}
-
-    with :math:`x \in [ - \infty, \infty ]`.
-
     Parameters
     ==========
 
-    mu : Real number, 'mu' is a location
-    beta : Real number, 'beta > 0' is a scale
-    minimum : Boolean, by default, False, set to True for enabling minimum distribution
+    mu: Real number, 'mu' is a location
+    beta: Real number, 'beta > 0' is a scale
 
     Returns
-    =======
+    ==========
 
-    RandomSymbol
+    A RandomSymbol
 
     Examples
-    ========
-
-    >>> from sympy.stats import Gumbel, density, cdf
-    >>> from sympy import Symbol
+    ==========
+    >>> from sympy.stats import Gumbel, density, E, variance, cdf
+    >>> from sympy import Symbol, simplify, pprint
     >>> x = Symbol("x")
     >>> mu = Symbol("mu")
     >>> beta = Symbol("beta", positive=True)
@@ -1948,18 +1928,16 @@ def Gumbel(name, beta, mu, minimum=False):
     >>> density(X)(x)
     exp(-exp(-(-mu + x)/beta) - (-mu + x)/beta)/beta
     >>> cdf(X)(x)
-    exp(-exp(-(-mu + x)/beta))
+    exp(-exp((mu - x)/beta))
 
     References
     ==========
 
     .. [1] http://mathworld.wolfram.com/GumbelDistribution.html
     .. [2] https://en.wikipedia.org/wiki/Gumbel_distribution
-    .. [3] http://www.mathwave.com/help/easyfit/html/analyses/distributions/gumbel_max.html
-    .. [4] http://www.mathwave.com/help/easyfit/html/analyses/distributions/gumbel_min.html
 
     """
-    return rv(name, GumbelDistribution, (beta, mu, minimum))
+    return rv(name, GumbelDistribution, (beta, mu))
 
 #-------------------------------------------------------------------------------
 # Gompertz distribution --------------------------------------------------------
@@ -2438,7 +2416,7 @@ def LogLogistic(name, alpha, beta):
     1/(1 + (z/alpha)**(-beta))
 
     >>> quantile(X)(p)
-    alpha*(p/(1 - p))**(1/beta)
+    alpha*(p/(1 - p))**(1/b)
 
     References
     ==========
