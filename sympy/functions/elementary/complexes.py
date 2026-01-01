@@ -394,7 +394,7 @@ class sign(Function):
                 * DiracDelta(self.args[0])
         elif self.args[0].is_imaginary:
             from sympy.functions.special.delta_functions import DiracDelta
-            return 2 * Derivative(self.args[0], x, evaluate=True) \
+            return 2 * Derivative(selfargs[0], x, evaluate=True) \
                 * DiracDelta(-S.ImaginaryUnit * self.args[0])
 
     def _eval_is_nonnegative(self):
@@ -583,11 +583,11 @@ class Abs(Function):
         if arg.is_Add and arg.has(S.Infinity, S.NegativeInfinity):
             if any(a.is_infinite for a in arg.as_real_imag()):
                 return S.Infinity
-        if arg.is_zero:
-            return S.Zero
-        if arg.is_extended_nonnegative:
+        if arg.is_zero:#equals(0):
             return arg
-        if arg.is_extended_nonpositive:
+        if arg.is_nonnegative:
+            return arg
+        if arg.is_negative:
             return -arg
         if arg.is_imaginary:
             arg2 = -S.ImaginaryUnit * arg
