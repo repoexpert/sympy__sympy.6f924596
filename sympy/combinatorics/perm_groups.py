@@ -172,9 +172,6 @@ class PermutationGroup(Basic):
 
         # these attributes are assigned after running _random_pr_init
         obj._random_gens = []
-
-        # finite presentation of the group as an instance of `FpGroup`
-        obj._fp_presentation = None
         return obj
 
     def __getitem__(self, i):
@@ -4845,9 +4842,6 @@ class PermutationGroup(Basic):
         if G._fp_presentation:
             return G._fp_presentation
 
-        if G._fp_presentation:
-            return G._fp_presentation
-
         def _factor_group_by_rels(G, rels):
             if isinstance(G, FpGroup):
                 rels.extend(G.relators)
@@ -4940,8 +4934,7 @@ class PermutationGroup(Basic):
             C_p = G_p.coset_enumeration([], strategy="coset_table",
                                 draft=C_p, max_cosets=n, incomplete=True)
 
-        G._fp_presentation = simplify_presentation(G_p)
-        return G._fp_presentation
+        return simplify_presentation(G_p)
 
     def polycyclic_group(self):
         """
