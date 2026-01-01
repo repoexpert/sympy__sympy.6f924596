@@ -50,7 +50,7 @@ class CosetTable(DefaultPrinting):
     coset_table_limit = None
     # maximum size of deduction stack above or equal to
     # which it is emptied
-    max_stack_size = 100
+    max_stack_size = 500
 
     def __init__(self, fp_grp, subgroup, max_cosets=None):
         if not max_cosets:
@@ -148,7 +148,7 @@ class CosetTable(DefaultPrinting):
         A = self.A
         table = self.table
         len_table = len(table)
-        if len_table >= self.coset_table_limit:
+        if len_table == self.coset_table_max_limit:
             # abort the further generation of cosets
             raise ValueError("the coset enumeration has defined more than "
                     "%s cosets. Try with a greater value max number of cosets "
@@ -687,7 +687,6 @@ class CosetTable(DefaultPrinting):
             if len(self.deduction_stack) >= CosetTable.max_stack_size:
                 self.look_ahead()
                 del self.deduction_stack[:]
-                continue
             else:
                 alpha, x = self.deduction_stack.pop()
                 if p[alpha] == alpha:
@@ -961,8 +960,7 @@ class CosetTable(DefaultPrinting):
 ###############################################################################
 
 # relator-based method
-def coset_enumeration_r(fp_grp, Y, max_cosets=None, draft=None,
-                                    incomplete=False, modified=False):
+def coset_enumeration_r(fp_grp, Y, max_cosets=None, modified=False):
     """
     This is easier of the two implemented methods of coset enumeration.
     and is often called the HLT method, after Hazelgrove, Leech, Trotter
@@ -970,13 +968,6 @@ def coset_enumeration_r(fp_grp, Y, max_cosets=None, draft=None,
     whenever the scan is incomplete to enable the scan to complete; this way
     we fill in the gaps in the scan of the relator or subgroup generator,
     that's why the name relator-based method.
-
-    An instance of `CosetTable` for `fp_grp` can be passed as the keyword
-    argument `draft` in which case the coset enumeration will start with
-    that instance and attempt to complete it.
-
-    When `incomplete` is `True` and the function is unable to complete for
-    some reason, the partially complete table will be returned.
 
     # TODO: complete the docstring
 
@@ -1125,9 +1116,6 @@ def coset_enumeration_r(fp_grp, Y, max_cosets=None, draft=None,
     else:
         _scan_and_fill = C.scan_and_fill
         _define = C.define
-    if draft:
-        C.table = draft.table[:]
-        C.p = draft.p[:]
     R = fp_grp.relators
     A_dict = C.A_dict
     p = C.p
@@ -1139,23 +1127,18 @@ def coset_enumeration_r(fp_grp, Y, max_cosets=None, draft=None,
     alpha = 0
     while alpha < C.n:
         if p[alpha] == alpha:
-            try:
-                for w in R:
-                    if modified:
-                        _scan_and_fill(alpha, w, C._grp.identity)
-                    else:
-                        _scan_and_fill(alpha, w)
-                    # if alpha was eliminated during the scan then break
-                    if p[alpha] < alpha:
-                        break
-                if p[alpha] == alpha:
-                    for x in A_dict:
-                        if C.table[alpha][A_dict[x]] is None:
-                            _define(alpha, x)
-            except ValueError as e:
-                if incomplete:
-                    return C
-                raise e
+            for w in R:
+                if modified:
+                    _scan_and_fill(alpha, w, C._grp.identity)
+                else:
+                    _scan_and_fill(alpha, w)
+                # if alpha was eliminated during the scan then break
+                if p[alpha] < alpha:
+                    break
+            if p[alpha] == alpha:
+                for x in A_dict:
+                    if C.table[alpha][A_dict[x]] is None:
+                        _define(alpha, x)
         alpha += 1
     return C
 
@@ -1196,8 +1179,7 @@ def modified_coset_enumeration_r(fp_grp, Y, max_cosets=None, draft=None,
 
 # Pg. 166
 # coset-table based method
-def coset_enumeration_c(fp_grp, Y, max_cosets=None, draft=None,
-                                                incomplete=False):
+def coset_enumeration_c(fp_grp, Y, max_cosets=None):
     """
     >>> from sympy.combinatorics.free_groups import free_group
     >>> from sympy.combinatorics.fp_groups import FpGroup, coset_enumeration_c
@@ -1209,16 +1191,9 @@ def coset_enumeration_c(fp_grp, Y, max_cosets=None, draft=None,
 
     """
     # Initialize a coset table C for < X|R >
+    C = CosetTable(fp_grp, Y)
     X = fp_grp.generators
     R = fp_grp.relators
-    C = CosetTable(fp_grp, Y, max_cosets=max_cosets)
-    if draft:
-        C.table = draft.table[:]
-        C.p = draft.p[:]
-        C.deduction_stack = draft.deduction_stack
-        for alpha, x in product(range(len(C.table)), X):
-            if not C.table[alpha][C.A_dict[x]] is None:
-                C.deduction_stack.append((alpha, x))
     A = C.A
     # replace all the elements by cyclic reductions
     R_cyc_red = [rel.identity_cyclic_reduction() for rel in R]
@@ -1240,16 +1215,11 @@ def coset_enumeration_c(fp_grp, Y, max_cosets=None, draft=None,
     alpha = 0
     while alpha < len(C.table):
         if C.p[alpha] == alpha:
-            try:
-                for x in C.A:
-                    if C.p[alpha] != alpha:
-                        break
-                    if C.table[alpha][C.A_dict[x]] is None:
-                        C.define_c(alpha, x)
-                        C.process_deductions(R_c_list[C.A_dict[x]], R_c_list[C.A_dict_inv[x]])
-            except ValueError as e:
-                if incomplete:
-                    return C
-                raise e
+            for x in C.A:
+                if C.p[alpha] != alpha:
+                    break
+                if C.table[alpha][C.A_dict[x]] is None:
+                    C.define_c(alpha, x)
+                    C.process_deductions(R_c_list[C.A_dict[x]], R_c_list[C.A_dict_inv[x]])
         alpha += 1
     return C

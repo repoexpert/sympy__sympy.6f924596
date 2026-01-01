@@ -831,12 +831,9 @@ class PermutationGroup(Basic):
         # 1<=l<=len(base). While H^(l) is the trivial group, T^(l)
         # contains all the elements of G^(l) so we might just as well
         # start with l = len(h_stabs)-1
-        if len(g_stabs) > len(h_stabs):
-            T = g_stabs[len(h_stabs)]._elements
-        else:
-            T = [identity]
-        l = len(h_stabs)-1
+        T = g_stabs[len(h_stabs)]._elements
         t_len = len(T)
+        l = len(h_stabs)-1
         while l > -1:
             T_next = []
             for u in transversals[l]:
@@ -854,8 +851,6 @@ class PermutationGroup(Basic):
             T += T_next
             t_len += len(T_next)
             l -= 1
-        T.remove(identity)
-        T = [identity] + T
         return T
 
     def _coset_representative(self, g, H):
@@ -908,7 +903,7 @@ class PermutationGroup(Basic):
             row = [T.index(r) for r in row]
             table.append(row)
 
-        # standardize (this is the same as the algorithm used in coset_table)
+        # standardize (this is the same as the algorithm used in fp_groups)
         # If CosetTable is made compatible with PermutationGroups, this
         # should be replaced by table.standardize()
         A = range(len(A))
@@ -927,7 +922,7 @@ class PermutationGroup(Basic):
                             elif table[i][x] == gamma:
                                 table[i][x] = beta
                 gamma += 1
-            if gamma >= n-1:
+            if gamma == n-1:
                 return table
 
     def center(self):
@@ -1231,8 +1226,6 @@ class PermutationGroup(Basic):
 
         '''
         product = []
-        if g.is_identity:
-            return []
         if g in self.strong_gens:
             if not original or g in self.generators:
                 return [g]
@@ -2380,7 +2373,7 @@ class PermutationGroup(Basic):
             return True
         if not isinstance(G, PermutationGroup):
             return False
-        if self == G or self.generators[0]==Permutation():
+        if self == G:
             return True
         if G.order() % self.order() != 0:
             return False
@@ -3497,7 +3490,7 @@ class PermutationGroup(Basic):
         self._basic_orbits = [sorted(x) for x in basic_orbits]
         self._transversal_slp = slps
 
-    def schreier_sims_incremental(self, base=None, gens=None, slp_dict=False):
+    def schreier_sims_incremental(self, base=None, gens=None):
         """Extend a sequence of points and generating set to a base and strong
         generating set.
 
@@ -3565,8 +3558,7 @@ class PermutationGroup(Basic):
         id_af = list(range(degree))
         # handle the trivial group
         if len(gens) == 1 and gens[0].is_Identity:
-            if slp_dict:
-                return base, gens, {gens[0]: [gens[0]]}
+            self._strong_gens_slp = {gens[0]: [gens[0]]}
             return base, gens
         # prevent side effects
         _base, _gens = base[:], gens[:]
@@ -3583,7 +3575,7 @@ class PermutationGroup(Basic):
                 _base.append(new)
         # distribute generators according to basic stabilizers
         strong_gens_distr = _distribute_gens_by_base(_base, _gens)
-        strong_gens_slp = []
+        strong_gens_slp = {}
         # initialize the basic stabilizers, basic orbits and basic transversals
         orbs = {}
         transversals = {}
@@ -3640,7 +3632,7 @@ class PermutationGroup(Basic):
                             # if a new strong generator is found, update the
                             # data structures and start over
                             h = _af_new(h)
-                            strong_gens_slp.append((h, slp))
+                            strong_gens_slp[h] = slp
                             for l in range(i + 1, j):
                                 strong_gens_distr[l].append(h)
                                 transversals[l], slps[l] =\
@@ -3658,28 +3650,24 @@ class PermutationGroup(Basic):
             if continue_i is True:
                 continue
             i -= 1
+        # build the strong generating set
+        strong_gens = list(uniq(i for gens in strong_gens_distr for i in gens))
 
-        strong_gens = _gens[:]
-
-        if slp_dict:
-            # create the list of the strong generators strong_gens and
-            # rewrite the indices of strong_gens_slp in terms of the
-            # elements of strong_gens
-            for k, slp in strong_gens_slp:
-                strong_gens.append(k)
-                for i in range(len(slp)):
-                    s = slp[i]
-                    if isinstance(s[1], tuple):
-                        slp[i] = strong_gens_distr[s[0]][s[1][0]]**-1
-                    else:
-                        slp[i] = strong_gens_distr[s[0]][s[1]]
-            strong_gens_slp = dict(strong_gens_slp)
-            # add the original generators
-            for g in _gens:
-                strong_gens_slp[g] = [g]
-            return (_base, strong_gens, strong_gens_slp)
-
-        strong_gens.extend([k for k, _ in strong_gens_slp])
+        # rewrite the indices of strong_gens_slp in terms of the elements
+        # of strong_gens
+        for k in strong_gens_slp:
+            slp = strong_gens_slp[k]
+            for i in range(len(slp)):
+                s = slp[i]
+                if isinstance(s[1], tuple):
+                    slp[i] = strong_gens_distr[s[0]][s[1][0]]**-1
+                else:
+                    slp[i] = strong_gens_distr[s[0]][s[1]]
+            strong_gens_slp[k] = slp
+        # add the original generators
+        for g in _gens:
+            strong_gens_slp[g] = [strong_gens.index(g)]
+        self._strong_gens_slp = strong_gens_slp
         return _base, strong_gens
 
     def schreier_sims_random(self, base=None, gens=None, consec_succ=10,
