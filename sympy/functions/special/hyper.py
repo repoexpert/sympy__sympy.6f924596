@@ -12,14 +12,6 @@ from sympy.functions import (sqrt, exp, log, sin, cos, asin, atan,
         sinh, cosh, asinh, acosh, atanh, acoth, Abs)
 from sympy.utilities.iterables import default_sort_key
 
-class TupleArg(Tuple):
-    def limit(self, x, xlim, dir='+'):
-        """ Compute limit x->xlim.
-        """
-        from sympy.series.limits import limit
-        return TupleArg(*[limit(f, x, xlim, dir) for f in self.args])
-
-
 # TODO should __new__ accept **options?
 # TODO should constructors should check if parameters are sensible?
 
@@ -42,7 +34,7 @@ def _prep_tuple(v):
 
     """
     from sympy import unpolarify
-    return TupleArg(*[unpolarify(x) for x in v])
+    return Tuple(*[unpolarify(x) for x in v])
 
 
 class TupleParametersBase(Function):
@@ -255,12 +247,12 @@ class hyper(TupleParametersBase):
     @property
     def ap(self):
         """ Numerator parameters of the hypergeometric function. """
-        return Tuple(*self.args[0])
+        return self.args[0]
 
     @property
     def bq(self):
         """ Denominator parameters of the hypergeometric function. """
-        return Tuple(*self.args[1])
+        return self.args[1]
 
     @property
     def _diffargs(self):
@@ -495,7 +487,7 @@ class meijerg(TupleParametersBase):
         def tr(p):
             if len(p) != 2:
                 raise TypeError("wrong argument")
-            return TupleArg(_prep_tuple(p[0]), _prep_tuple(p[1]))
+            return Tuple(_prep_tuple(p[0]), _prep_tuple(p[1]))
 
         arg0, arg1 = tr(args[0]), tr(args[1])
         if Tuple(arg0, arg1).has(oo, zoo, -oo):
@@ -708,32 +700,32 @@ class meijerg(TupleParametersBase):
     @property
     def an(self):
         """ First set of numerator parameters. """
-        return Tuple(*self.args[0][0])
+        return self.args[0][0]
 
     @property
     def ap(self):
         """ Combined numerator parameters. """
-        return Tuple(*(self.args[0][0] + self.args[0][1]))
+        return self.args[0][0] + self.args[0][1]
 
     @property
     def aother(self):
         """ Second set of numerator parameters. """
-        return Tuple(*self.args[0][1])
+        return self.args[0][1]
 
     @property
     def bm(self):
         """ First set of denominator parameters. """
-        return Tuple(*self.args[1][0])
+        return self.args[1][0]
 
     @property
     def bq(self):
         """ Combined denominator parameters. """
-        return Tuple(*(self.args[1][0] + self.args[1][1]))
+        return self.args[1][0] + self.args[1][1]
 
     @property
     def bother(self):
         """ Second set of denominator parameters. """
-        return Tuple(*self.args[1][1])
+        return self.args[1][1]
 
     @property
     def _diffargs(self):
