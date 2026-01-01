@@ -480,24 +480,18 @@ class prettyForm(stringPict):
         """Make a pretty power.
         """
         a = self
-        use_inline_func_form = False
         if b.binding == prettyForm.POW:
             b = stringPict(*b.parens())
         if a.binding > prettyForm.FUNC:
             a = stringPict(*a.parens())
-        elif a.binding == prettyForm.FUNC:
-            # heuristic for when to use inline power
-            if b.height() > 1:
-                a = stringPict(*a.parens())
-            else:
-                use_inline_func_form = True
 
-        if use_inline_func_form:
-            #         2
-            #  sin  +   + (x)
-            b.baseline = a.prettyFunc.baseline + b.height()
-            func = stringPict(*a.prettyFunc.right(b))
-            return prettyForm(*func.right(a.prettyArgs))
+        if a.binding == prettyForm.FUNC:
+            #     2     <-- top
+            #  sin (x)  <-- bot
+            top = stringPict(*b.left(' '*a.prettyFunc.width()))
+            top = stringPict(*top.right(' '*a.prettyArgs.width()))
+            bot = stringPict(*a.prettyFunc.right(' '*b.width()))
+            bot = stringPict(*bot.right(a.prettyArgs))
         else:
             #      2    <-- top
             # (x+y)     <-- bot
