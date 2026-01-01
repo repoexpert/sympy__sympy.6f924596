@@ -35,7 +35,6 @@ from sympy.strategies.core import switch, do_one, null_safe, condition
 from sympy.core.relational import Eq, Ne
 from sympy.polys.polytools import degree
 from sympy.ntheory.factor_ import divisors
-from sympy.utilities.misc import debug
 
 ZERO = sympy.S.Zero
 
@@ -188,7 +187,7 @@ def find_substitutions(integrand, symbol, u_var):
         if symbol not in substituted.free_symbols:
             # replaced everything already
             return False
-        debug("substituted: {}, u: {}, u_var: {}".format(substituted, u, u_var))
+
         substituted = manual_subs(substituted, u, u_var).cancel()
 
         if symbol not in substituted.free_symbols:
@@ -273,7 +272,6 @@ def rewriter(condition, rewrite):
     """Strategy that rewrites an integrand."""
     def _rewriter(integral):
         integrand, symbol = integral
-        debug("Integral: {} is rewritten with {} on symbol: {}".format(integrand, rewrite, symbol))
         if condition(*integral):
             rewritten = rewrite(*integral)
             if rewritten != integrand:
@@ -290,7 +288,6 @@ def proxy_rewriter(condition, rewrite):
     def _proxy_rewriter(criteria):
         criteria, integral = criteria
         integrand, symbol = integral
-        debug("Integral: {} is rewritten with {} on symbol: {} and criteria: {}".format(integrand, rewrite, symbol, criteria))
         args = criteria + list(integral)
         if condition(*args):
             rewritten = rewrite(*args)
@@ -313,12 +310,7 @@ def alternatives(*rules):
     """Strategy that makes an AlternativeRule out of multiple possible results."""
     def _alternatives(integral):
         alts = []
-        count = 0
-        debug("List of Alternative Rules")
         for rule in rules:
-            count = count + 1
-            debug("Rule {}: {}".format(count, rule))
-
             result = rule(integral)
             if (result and not isinstance(result, DontKnowRule) and
                 result != integral and result not in alts):
@@ -614,7 +606,6 @@ def parts_rule(integral):
     steps = []
     if result:
         u, dv, v, du, v_step = result
-        debug("u : {}, dv : {}, v : {}, du : {}, v_step: {}".format(u, dv, v, du, v_step))
         steps.append(result)
 
         if isinstance(v, sympy.Integral):
@@ -629,7 +620,6 @@ def parts_rule(integral):
 
         # Try cyclic integration by parts a few times
         for _ in range(4):
-            debug("Cyclic integration {} with v: {}, du: {}, integrand: {}".format(_, v, du, integrand))
             coefficient = ((v * du) / integrand).cancel()
             if coefficient == 1:
                 break
@@ -1091,15 +1081,10 @@ def substitution_rule(integral):
 
     u_var = sympy.Dummy("u")
     substitutions = find_substitutions(integrand, symbol, u_var)
-    count = 0
     if substitutions:
-        debug("List of Substitution Rules")
         ways = []
         for u_func, c, substituted in substitutions:
             subrule = integral_steps(substituted, u_var)
-            count = count + 1
-            debug("Rule {}: {}".format(count, subrule))
-
             if contains_dont_know(subrule):
                 continue
 
