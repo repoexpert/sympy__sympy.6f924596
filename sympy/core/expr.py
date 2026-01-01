@@ -550,6 +550,7 @@ class Expr(Basic, EvalfMixin):
         2) differentiation with respect to variables in 'wrt' (or all free
         symbols if omitted) to see if the expression is constant or not. This
         will not always lead to an expression that is zero even though an
+
         expression is constant (see added test in test_expr.py). If
         all derivatives are zero then self is constant with respect to the
         given symbols.
@@ -620,28 +621,30 @@ class Expr(Basic, EvalfMixin):
 
         simplify = flags.get('simplify', True)
 
+        free = self.free_symbols
+        # only one of these should be necessary since if something is
+        # known to be a number it should also know that there are no
+        # free symbols. But is_number quits as soon as it hits a non-number
+        # whereas free_symbols goes until all free symbols have been collected,
+        # thus is_number should be faster. But a double check on free symbols
+        # is made just in case there is a discrepancy between the two.
         if self.is_number:
             return True
         free = self.free_symbols
-        if not free:
-            return True  # assume f(1) is some constant
-
+        # if this fails, the free_symbols routine needs to recognize that
+        # if the expression is a number then there are no free_symbols
+        assert free
         # if we are only interested in some symbols and they are not in the
         # free symbols then this expression is constant wrt those symbols
-        wrt = set(wrt)
-        if wrt and not wrt & free:
+        if wrt and not set(wrt) & free:
             return True
-        wrt = wrt or free
-
         # simplify unless this has already been done
-        expr = self
         if simplify:
-            expr = expr.simplify()
-
-        # is_zero should be a quick assumptions check; it can be wrong for
-        # numbers (see test_is_not_constant test), giving False when it
-        # shouldn't, but hopefully it will never give True unless it is sure.
-        if expr.is_zero:
+            self = self.simplify()
+        # is_zero should be a quick assumptions check; it can be wrong for numbers
+        # (see test_is_not_constant test), giving False when it shouldn't, but hopefully
+        # it will never give True unless it is sure.
+        if self.is_zero:
             return True
 
         # try numerical evaluation to see if we get two different values
