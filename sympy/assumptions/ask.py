@@ -1361,9 +1361,6 @@ def ask(proposition, assumptions=True, context=global_assumptions):
     """
     from sympy.assumptions.satask import satask
 
-    if not isinstance(proposition, (BooleanFunction, AppliedPredicate, bool, BooleanAtom)):
-        raise TypeError("proposition must be a valid logical expression")
-
     if not isinstance(assumptions, (BooleanFunction, AppliedPredicate, bool, BooleanAtom)):
         raise TypeError("assumptions must be a valid logical expression")
 
