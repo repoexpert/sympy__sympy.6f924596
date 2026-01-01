@@ -523,7 +523,7 @@ class DMP(PicklableWithSlots, CantSympify):
 
     def total_degree(f):
         """Returns the total degree of ``f``. """
-        return max(sum(m) for m in f.monoms())
+        return sum(dmp_degree_list(f.rep, f.lev))
 
     def homogenize(f, s):
         """Return homogeneous polynomial of ``f``"""

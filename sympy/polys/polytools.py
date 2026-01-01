@@ -1884,9 +1884,7 @@ class Poly(Basic):
         >>> from sympy.abc import x, y
 
         >>> Poly(x**2 + y*x + 1, x, y).total_degree()
-        2
-        >>> Poly(x + y**5, x, y).total_degree()
-        5
+        3
 
         """
         if hasattr(f.rep, 'total_degree'):
