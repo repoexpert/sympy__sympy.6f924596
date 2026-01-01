@@ -1206,7 +1206,7 @@ def factor_terms(expr, radical=False, clear=False, fraction=False, sign=True):
     (x + 2)/2
 
     If a -1 is all that can be factored out, to *not* factor it out, the
-    flag ``sign`` must be False:
+    flag ``sign`` must be be False:
 
     >>> factor_terms(-x - y)
     -(x + y)
@@ -1374,7 +1374,10 @@ def _mask_nc(eq, name=None):
                 nc_syms.add(a)
                 pot.skip()
             elif not (a.is_Add or a.is_Mul or a.is_Pow):
-                nc_obj.add(a)
+                if all(s.is_commutative for s in a.free_symbols):
+                    rep.append((a, Dummy()))
+                else:
+                    nc_obj.add(a)
                 pot.skip()
 
     # If there is only one nc symbol or object, it can be factored regularly
