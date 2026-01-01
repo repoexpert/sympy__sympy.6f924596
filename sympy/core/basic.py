@@ -1895,11 +1895,11 @@ def _aresame(a, b):
     return True
 
 
-def _atomic(e, recursive=False):
+def _atomic(e):
     """Return atom-like quantities as far as substitution is
     concerned: Derivatives, Functions and Symbols. Don't
     return any 'atoms' that are inside such quantities unless
-    they also appear outside, too, unless `recursive` is True.
+    they also appear outside, too.
 
     Examples
     ========
@@ -1919,12 +1919,10 @@ def _atomic(e, recursive=False):
     from sympy import Derivative, Function, Symbol
     pot = preorder_traversal(e)
     seen = set()
-    if isinstance(e, Basic):
-        free = getattr(e, "free_symbols", None)
-        if free is None:
-            return {e}
-    else:
-        return set()
+    try:
+        free = e.free_symbols
+    except AttributeError:
+        return {e}
     atoms = set()
     for p in pot:
         if p in seen:
@@ -1934,8 +1932,7 @@ def _atomic(e, recursive=False):
         if isinstance(p, Symbol) and p in free:
             atoms.add(p)
         elif isinstance(p, (Derivative, Function)):
-            if not recursive:
-                pot.skip()
+            pot.skip()
             atoms.add(p)
     return atoms
 
