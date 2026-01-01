@@ -549,13 +549,9 @@ class LatexPrinter(Printer):
             if args[0] is S.One or any(isinstance(arg, Number) for arg in args[1:]):
                 return convert_args(args)
 
-        include_parens = False
         if _coeff_isneg(expr):
             expr = -expr
             tex = "- "
-            if expr.is_Add:
-                tex += "("
-                include_parens = True
         else:
             tex = ""
 
@@ -606,8 +602,6 @@ class LatexPrinter(Printer):
             else:
                 tex += r"\frac{%s}{%s}" % (snumer, sdenom)
 
-        if include_parens:
-            tex += ")"
         return tex
 
     def _print_Pow(self, expr):
