@@ -125,19 +125,22 @@ def express(expr, system, system2=None, variables=False):
         return expr
 
 
-def directional_derivative(field, direction_vector):
+def directional_derivative(scalar, vect):
     """
-    Returns the directional derivative of a scalar or vector field computed
-    along a given vector in coordinate system which parameters are expressed.
+    Returns the directional derivative of a scalar field computed along a given vector
+    in given coordinate system.
 
     Parameters
     ==========
 
-    field : Vector or Scalar
-        The scalar or vector field to compute the directional derivative of
+    scalar : SymPy Expr
+        The scalar field to compute the gradient of
 
-    direction_vector : Vector
-        The vector to calculated directional derivative along them.
+    vect : Vector
+        The vector operand
+
+    coord_sys : CoordSys3D
+        The coordinate system to calculate the gradient in
 
 
     Examples
@@ -154,24 +157,7 @@ def directional_derivative(field, direction_vector):
     5*R.x**2 + 30*R.x*R.z
 
     """
-    from sympy.vector.operators import _get_coord_sys_from_expr
-    coord_sys = _get_coord_sys_from_expr(field)
-    if len(coord_sys) > 0:
-        # TODO: This gets a random coordinate system in case of multiple ones:
-        coord_sys = next(iter(coord_sys))
-        field = express(field, coord_sys, variables=True)
-        i, j, k = coord_sys.base_vectors()
-        x, y, z = coord_sys.base_scalars()
-        out = Vector.dot(direction_vector, i) * diff(field, x)
-        out += Vector.dot(direction_vector, j) * diff(field, y)
-        out += Vector.dot(direction_vector, k) * diff(field, z)
-        if out == 0 and isinstance(field, Vector):
-            out = Vector.zero
-        return out
-    elif isinstance(field, Vector):
-        return Vector.zero
-    else:
-        return S.Zero
+    return gradient(scalar).dot(vect).doit()
 
 
 def laplacian(expr):
