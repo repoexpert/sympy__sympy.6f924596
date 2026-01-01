@@ -9,7 +9,7 @@ from sympy import symbols, MatrixBase, ImmutableDenseMatrix
 from sympy.solvers import solve
 from sympy.vector.scalar import BaseScalar
 from sympy import eye, trigsimp, ImmutableMatrix as Matrix, sin, cos,\
-    sqrt, diff, Tuple, acos, atan2, simplify
+    sqrt, diff, Tuple, acos, atan2
 import sympy.vector
 from sympy.vector.orienters import (Orienter, AxisOrienter, BodyOrienter,
                                     SpaceOrienter, QuaternionOrienter)
@@ -454,11 +454,11 @@ class CoordSys3D(Basic):
     @property
     def delop(self):
         SymPyDeprecationWarning(
-            feature="coord_system.delop has been replaced.",
-            useinstead="Use the Del() class",
+            feature="delop operator inside coordinate system",
+            useinstead="it as instance Del class",
             deprecated_since_version="1.1",
             issue=12866,
-        ).warn()
+            ).warn()
         from sympy.vector.deloperator import Del
         return Del()
 
