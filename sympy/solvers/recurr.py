@@ -59,7 +59,7 @@ from sympy.core import sympify
 from sympy.simplify import simplify, hypersimp, hypersimilar  # type: ignore
 from sympy.solvers import solve, solve_undetermined_coeffs
 from sympy.polys import Poly, quo, gcd, lcm, roots, resultant
-from sympy.functions import binomial, factorial, FallingFactorial, RisingFactorial
+from sympy.functions import binomial, FallingFactorial
 from sympy.matrices import Matrix, casoratian
 from sympy.concrete import product
 from sympy.core.compatibility import default_sort_key
@@ -329,7 +329,7 @@ def rsolve_poly(coeffs, f, n, shift=0, **hints):
         else:
             result = h
 
-        for c, q in list(zip(C, Q)):
+        for c, q in zip(C, Q):
             if c in solutions:
                 s = solutions[c]*q
                 C.remove(c)
@@ -631,21 +631,9 @@ def rsolve_hyper(coeffs, f, n, **hints):
                 symbols |= set(s)
 
                 ratio = z * A * C.subs(n, n + 1) / B / C
-                ratio = simplify(ratio)
-                # If there is a nonnegative root in the denominator of the ratio,
-                # this indicates that the term y(n_root) is zero, and one should
-                # start the product with the term y(n_root + 1).
-                n0 = 0
-                for n_root in roots(ratio.as_numer_denom()[1], n).keys():
-                    if n_root.has(I):
-                        return None
-                    elif (n0 < (n_root + 1)) == True:
-                        n0 = n_root + 1
-                K = product(ratio, (n, n0, n - 1))
-                if K.has(factorial, FallingFactorial, RisingFactorial):
-                    K = simplify(K)
+                K = product(simplify(ratio), (n, 0, n-1))
 
-                if casoratian(kernel + [K], n, zero=False) != 0:
+                if casoratian(kernel+[K], n) != 0:
                     kernel.append(K)
 
     kernel.sort(key=default_sort_key)
@@ -721,7 +709,7 @@ def rsolve(f, y, init=None):
         f = f.lhs - f.rhs
 
     n = y.args[0]
-    k = Wild('k', exclude=(n,))
+    k = Wild('k')
 
     # Preprocess user input to allow things like
     # y(n) + a*(y(n + 1) + y(n - 1))/2
@@ -793,7 +781,7 @@ def rsolve(f, y, init=None):
     K_max = max(H_part.keys())
     coeffs = [H_part[i] for i in range(K_max + 1)]
 
-    result = rsolve_hyper(coeffs, -i_part, n, symbols=True)
+    result = rsolve_hyper(coeffs, i_part, n, symbols=True)
 
     if result is None:
         return None
@@ -830,4 +818,4 @@ def rsolve(f, y, init=None):
         else:
             solution = solution.subs(result)
 
-    return solution
+    return (solution.expand()) / common
