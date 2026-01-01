@@ -349,7 +349,7 @@ class AssumptionKeys:
         return Predicate('irrational')
 
     @memoize_property
-    def finite(self):
+    def bounded(self):
         """
         Finite predicate.
 
@@ -380,11 +380,11 @@ class AssumptionKeys:
         .. [1] https://en.wikipedia.org/wiki/Finite
 
         """
-        return Predicate('finite')
+        return Predicate('bounded')
 
 
     @memoize_property
-    def infinite(self):
+    def infinity(self):
         """
         Infinite number predicate.
 
@@ -393,7 +393,7 @@ class AssumptionKeys:
 
         """
         # TODO: Add examples
-        return Predicate('infinite')
+        return Predicate('infinity')
 
 
     @memoize_property
@@ -1543,7 +1543,7 @@ def compute_known_facts(known_facts, known_facts_keys):
 _val_template = 'sympy.assumptions.handlers.%s'
 _handlers = [
     ("antihermitian",     "sets.AskAntiHermitianHandler"),
-    ("finite",           "calculus.AskFiniteHandler"),
+    ("bounded",           "calculus.AskBoundedHandler"),
     ("commutative",       "AskCommutativeHandler"),
     ("complex",           "sets.AskComplexHandler"),
     ("composite",         "ntheory.AskCompositeHandler"),
@@ -1593,13 +1593,12 @@ def get_known_facts_keys():
 @cacheit
 def get_known_facts():
     return And(
-        Implies(Q.infinite, ~Q.finite),
         Implies(Q.real, Q.complex),
         Implies(Q.real, Q.hermitian),
-        Equivalent(Q.extended_real, Q.real | Q.infinite),
-        Equivalent(Q.even | Q.odd, Q.integer),
-        Implies(Q.even, ~Q.odd),
-        Implies(Q.prime, Q.integer & Q.positive & ~Q.composite),
+        Equivalent(Q.extended_real, Q.real | Q.infinity),
+        Equivalent(Q.even, Q.integer & ~Q.odd),
+        Equivalent(Q.odd, Q.integer & ~Q.even),
+        Equivalent(Q.prime, Q.integer & Q.positive & ~Q.composite),
         Implies(Q.integer, Q.rational),
         Implies(Q.rational, Q.algebraic),
         Implies(Q.algebraic, Q.complex),

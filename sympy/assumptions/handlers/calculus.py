@@ -1,6 +1,6 @@
 """
 This module contains query handlers responsible for calculus queries:
-infinitesimal, finite, etc.
+infinitesimal, bounded, etc.
 """
 
 from sympy.logic.boolalg import conjuncts
@@ -8,9 +8,9 @@ from sympy.assumptions import Q, ask
 from sympy.assumptions.handlers import CommonHandler
 
 
-class AskFiniteHandler(CommonHandler):
+class AskBoundedHandler(CommonHandler):
     """
-    Handler for key 'finite'.
+    Handler for key 'bounded'.
 
     Explanation
     ===========
@@ -21,12 +21,12 @@ class AskFiniteHandler(CommonHandler):
     ========
 
     >>> from sympy import Q
-    >>> from sympy.assumptions.handlers.calculus import AskFiniteHandler
+    >>> from sympy.assumptions.handlers.calculus import AskBoundedHandler
     >>> from sympy.abc import x
-    >>> a = AskFiniteHandler()
+    >>> a = AskBoundedHandler()
     >>> a.Symbol(x, Q.positive(x)) is None
     True
-    >>> a.Symbol(x, Q.finite(x))
+    >>> a.Symbol(x, Q.bounded(x))
     True
 
     """
@@ -40,18 +40,18 @@ class AskFiniteHandler(CommonHandler):
         ========
 
         >>> from sympy import Q
-        >>> from sympy.assumptions.handlers.calculus import AskFiniteHandler
+        >>> from sympy.assumptions.handlers.calculus import AskBoundedHandler
         >>> from sympy.abc import x
-        >>> a = AskFiniteHandler()
+        >>> a = AskBoundedHandler()
         >>> a.Symbol(x, Q.positive(x)) is None
         True
-        >>> a.Symbol(x, Q.finite(x))
+        >>> a.Symbol(x, Q.bounded(x))
         True
 
         """
         if expr.is_finite is not None:
             return expr.is_finite
-        if Q.finite(expr) in conjuncts(assumptions):
+        if Q.bounded(expr) in conjuncts(assumptions):
             return True
         return None
 
@@ -124,7 +124,7 @@ class AskFiniteHandler(CommonHandler):
         sign = -1  # sign of unknown or infinite
         result = True
         for arg in expr.args:
-            _bounded = ask(Q.finite(arg), assumptions)
+            _bounded = ask(Q.bounded(arg), assumptions)
             if _bounded:
                 continue
             s = ask(Q.positive(arg), assumptions)
@@ -183,7 +183,7 @@ class AskFiniteHandler(CommonHandler):
         """
         result = True
         for arg in expr.args:
-            _bounded = ask(Q.finite(arg), assumptions)
+            _bounded = ask(Q.bounded(arg), assumptions)
             if _bounded:
                 continue
             elif _bounded is None:
@@ -206,8 +206,8 @@ class AskFiniteHandler(CommonHandler):
         Abs()>=1 ** Negative -> Bounded
         Otherwise unknown
         """
-        base_bounded = ask(Q.finite(expr.base), assumptions)
-        exp_bounded = ask(Q.finite(expr.exp), assumptions)
+        base_bounded = ask(Q.bounded(expr.base), assumptions)
+        exp_bounded = ask(Q.bounded(expr.exp), assumptions)
         if base_bounded is None and exp_bounded is None:  # Common Case
             return None
         if base_bounded is False and ask(Q.nonzero(expr.exp), assumptions):
@@ -224,7 +224,7 @@ class AskFiniteHandler(CommonHandler):
 
     @staticmethod
     def log(expr, assumptions):
-        return ask(Q.finite(expr.args[0]), assumptions)
+        return ask(Q.bounded(expr.args[0]), assumptions)
 
     exp = log
 
