@@ -768,10 +768,9 @@ def _help(m, prime_modulo_method, diff_method, expr_val):
                 diff = diff_method(root, p)
                 if diff != 0:
                     ppow = p
-                    m_inv = mod_inverse(diff, p)
                     for j in range(1, e):
                         ppow *= p
-                        root = (root - expr_val(root, ppow) * m_inv) % ppow
+                        root = (root - expr_val(root, ppow) * mod_inverse(diff, p)) % ppow
                     tot_roots.add(root)
                 else:
                     new_base = p
@@ -803,7 +802,7 @@ def _nthroot_mod_composite(a, n, m):
     """
     return _help(m,
         lambda p: nthroot_mod(a, n, p, True),
-        lambda root, p: (pow(root, n - 1, p) * (n % p)) % p,
+        lambda root, p: (pow(root, n) // (root or 1) * n) % p,
         lambda root, p: (pow(root, n, p) - a) % p)
 
 
@@ -842,7 +841,7 @@ def nthroot_mod(a, n, p, all_roots=False):
     if a % p == 0:
         return [0]
     if not is_nthpow_residue(a, n, p):
-        return [] if all_roots else None
+        return None
     if (p - 1) % n == 0:
         return _nthroot_mod1(a, n, p, all_roots)
     # The roots of ``x**n - a = 0 (mod p)`` are roots of
