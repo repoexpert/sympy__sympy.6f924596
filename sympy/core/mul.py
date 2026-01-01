@@ -505,8 +505,8 @@ class Mul(Expr, AssocOp):
             grow = []
             for j in range(i + 1, len(num_rat)):
                 bj, ej = num_rat[j]
-                g = bi.gcd(bj)
-                if g is not S.One:
+                g = igcd(bi, bj)
+                if g != 1:
                     # 4**r1*6**r2 -> 2**(r1+r2)  *  2**r1 *  3**r2
                     # this might have a gcd with something else
                     e = ei + ej
@@ -519,9 +519,9 @@ class Mul(Expr, AssocOp):
                             e = Rational(ep, e.q)
                         grow.append((g, e))
                     # update the jth item
-                    num_rat[j] = (bj/g, ej)
+                    num_rat[j] = (bj//g, ej)
                     # update bi that we are checking with
-                    bi = bi/g
+                    bi = bi//g
                     if bi is S.One:
                         break
             if bi is not S.One:
@@ -2023,6 +2023,6 @@ def expand_2arg(e):
     return bottom_up(e, do)
 
 
-from .numbers import Rational
+from .numbers import Rational, igcd
 from .power import Pow
 from .add import Add, _addsort, _unevaluated_Add
