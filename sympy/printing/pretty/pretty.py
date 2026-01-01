@@ -36,7 +36,6 @@ class PrettyPrinter(Printer):
         "use_unicode": None,
         "wrap_line": True,
         "num_columns": None,
-        "use_unicode_sqrt_char": True,
         "root_notation": True,
         "mat_symbol_style": "plain",
         "imaginary_unit": "i",
@@ -1905,13 +1904,6 @@ class PrettyPrinter(Printer):
     def _print_nth_root(self, base, expt):
         bpretty = self._print(base)
 
-        # In very simple cases, use a single-char root sign
-        if (self._settings['use_unicode_sqrt_char'] and self._use_unicode
-            and expt is S.Half and bpretty.height() == 1
-            and (bpretty.width() == 1
-                 or (base.is_Integer and base.is_nonnegative))):
-            return prettyForm(*bpretty.left('\N{SQUARE ROOT}'))
-
         # Construct root sign, start with the \/ shape
         _zZ = xobj('/', 1)
         rootsign = xobj('\\', 1) + _zZ
@@ -2760,9 +2752,6 @@ def pretty_print(expr, **kwargs):
 
     order : bool or string, optional (default=None)
         Set to 'none' for long expressions if slow; default is None.
-
-    use_unicode_sqrt_char : bool, optional (default=True)
-        Use compact single-character square root symbol (when unambiguous).
 
     root_notation : bool, optional (default=True)
         Set to 'False' for printing exponents of the form 1/n in fractional form.
