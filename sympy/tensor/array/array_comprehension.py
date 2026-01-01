@@ -18,8 +18,7 @@ class ArrayComprehension(Basic):
     ========
 
     >>> from sympy.tensor.array import ArrayComprehension
-    >>> from sympy import symbols
-    >>> i, j, k = symbols('i j k')
+    >>> from sympy.abc import i, j, k
     >>> a = ArrayComprehension(10*i + j, (i, 1, 4), (j, 1, 3))
     >>> a
     ArrayComprehension(10*i + j, (i, 1, 4), (j, 1, 3))
@@ -28,6 +27,7 @@ class ArrayComprehension(Basic):
     >>> b = ArrayComprehension(10*i + j, (i, 1, 4), (j, 1, k))
     >>> b.doit()
     ArrayComprehension(10*i + j, (i, 1, 4), (j, 1, k))
+
     """
     def __new__(cls, function, *symbols, **assumptions):
         if any(len(l) != 3 or None for l in symbols):
@@ -36,6 +36,7 @@ class ArrayComprehension(Basic):
         arglist = [sympify(function)]
         arglist.extend(cls._check_limits_validity(function, symbols))
         obj = Basic.__new__(cls, *arglist, **assumptions)
+        obj._function = obj._args[0]
         obj._limits = obj._args[1:]
         obj._shape = cls._calculate_shape_from_limits(obj._limits)
         obj._rank = len(obj._shape)
@@ -44,31 +45,33 @@ class ArrayComprehension(Basic):
 
     @property
     def function(self):
-        """The function applied across limits
+        """
+        Return the function applied across limits
 
         Examples
         ========
 
         >>> from sympy.tensor.array import ArrayComprehension
-        >>> from sympy import symbols
-        >>> i, j = symbols('i j')
+        >>> from sympy.abc import i, j, k
         >>> a = ArrayComprehension(10*i + j, (i, 1, 4), (j, 1, 3))
         >>> a.function
         10*i + j
         """
-        return self._args[0]
+        return self._function
 
     @property
     def limits(self):
         """
-        The list of limits that will be applied while expanding the array
+        Return a list of the limits that will be applied while expanding the array. Each
+        bound contrains firstly the an variable (not necessarily to be component of the
+        expression, e.g. an array of constant). Then the lower bound and the upper bound
+        define the length of this expansion.
 
         Examples
         ========
 
         >>> from sympy.tensor.array import ArrayComprehension
-        >>> from sympy import symbols
-        >>> i, j = symbols('i j')
+        >>> from sympy.abc import i, j, k
         >>> a = ArrayComprehension(10*i + j, (i, 1, 4), (j, 1, 3))
         >>> a.limits
         ((i, 1, 4), (j, 1, 3))
@@ -78,16 +81,14 @@ class ArrayComprehension(Basic):
     @property
     def free_symbols(self):
         """
-        The set of the free_symbols in the array
-        Variables appeared in the bounds are supposed to be excluded
-        from the free symbol set.
+        Return a set of the free_symbols in the array. Variables appeared in the bounds
+        are supposed to be excluded from the free symbol set.
 
         Examples
         ========
 
         >>> from sympy.tensor.array import ArrayComprehension
-        >>> from sympy import symbols
-        >>> i, j, k = symbols('i j k')
+        >>> from sympy.abc import i, j, k
         >>> a = ArrayComprehension(10*i + j, (i, 1, 4), (j, 1, 3))
         >>> a.free_symbols
         set()
@@ -95,23 +96,25 @@ class ArrayComprehension(Basic):
         >>> b.free_symbols
         {k}
         """
-        expr_free_sym = self.function.free_symbols
+        expr_free_sym = self._function.free_symbols
         for var, inf, sup in self._limits:
             expr_free_sym.discard(var)
-            curr_free_syms = inf.free_symbols.union(sup.free_symbols)
-            expr_free_sym = expr_free_sym.union(curr_free_syms)
+            if len(inf.free_symbols) > 0:
+                expr_free_sym = expr_free_sym.union(inf.free_symbols)
+            if len(sup.free_symbols) > 0:
+                expr_free_sym = expr_free_sym.union(sup.free_symbols)
         return expr_free_sym
 
     @property
     def variables(self):
-        """The tuples of the variables in the limits
+        """
+        Return a list of the variables in the limits
 
         Examples
         ========
 
         >>> from sympy.tensor.array import ArrayComprehension
-        >>> from sympy import symbols
-        >>> i, j, k = symbols('i j k')
+        >>> from sympy.abc import i, j, k
         >>> a = ArrayComprehension(10*i + j, (i, 1, 4), (j, 1, 3))
         >>> a.variables
         [i, j]
@@ -120,33 +123,23 @@ class ArrayComprehension(Basic):
 
     @property
     def bound_symbols(self):
-        """The list of dummy variables
-
-        Note
-        ====
-
-        Note that all variables are dummy variables since a limit without
-        lower bound or upper bound is not accepted.
+        """
+        Return only variables that are dummy variables. Note that all variables are
+        dummy variables since a limit without lower bound or upper bound is not accpted.
         """
         return [l[0] for l in self._limits if len(l) != 1]
 
     @property
     def shape(self):
         """
-        The shape of the expanded array, which may have symbols
-
-        Note
-        ====
-
-        Both the lower and the upper bounds are included while
-        calculating the shape.
+        Return the shape of the expanded array, which can have symbols. Note that both
+        the lower and the upper bounds are included while calculating the shape.
 
         Examples
         ========
 
         >>> from sympy.tensor.array import ArrayComprehension
-        >>> from sympy import symbols
-        >>> i, j, k = symbols('i j k')
+        >>> from sympy.abc import i, j, k
         >>> a = ArrayComprehension(10*i + j, (i, 1, 4), (j, 1, 3))
         >>> a.shape
         (4, 3)
@@ -157,38 +150,38 @@ class ArrayComprehension(Basic):
         return self._shape
 
     @property
-    def is_shape_numeric(self):
+    def is_numeric(self):
         """
-        Test if the array is shape-numeric which means there is no symbolic
-        dimension
+        Return True if the expanded array is numeric, which means that there is not
+        symbolic dimension.
 
         Examples
         ========
 
         >>> from sympy.tensor.array import ArrayComprehension
-        >>> from sympy import symbols
-        >>> i, j, k = symbols('i j k')
+        >>> from sympy.abc import i, j, k
         >>> a = ArrayComprehension(10*i + j, (i, 1, 4), (j, 1, 3))
-        >>> a.is_shape_numeric
+        >>> a.is_numeric
         True
         >>> b = ArrayComprehension(10*i + j, (i, 1, 4), (j, 1, k+3))
-        >>> b.is_shape_numeric
+        >>> b.is_numeric
         False
+
         """
-        for _, inf, sup in self._limits:
+        for var, inf, sup in self._limits:
             if Basic(inf, sup).atoms(Symbol):
                 return False
         return True
 
     def rank(self):
-        """The rank of the expanded array
+        """
+        Return the rank of the expanded array.
 
         Examples
         ========
 
         >>> from sympy.tensor.array import ArrayComprehension
-        >>> from sympy import symbols
-        >>> i, j, k = symbols('i j k')
+        >>> from sympy.abc import i, j, k
         >>> a = ArrayComprehension(10*i + j, (i, 1, 4), (j, 1, 3))
         >>> a.rank()
         2
@@ -197,25 +190,19 @@ class ArrayComprehension(Basic):
 
     def __len__(self):
         """
-        The length of the expanded array which means the number
-        of elements in the array.
-
-        Raises
-        ======
-
-        ValueError : When the length of the array is symbolic
+        Overload common function len().Returns the number of element in the expanded
+        array. Note that symbolic length is not supported and will raise an error.
 
         Examples
         ========
 
         >>> from sympy.tensor.array import ArrayComprehension
-        >>> from sympy import symbols
-        >>> i, j = symbols('i j')
+        >>> from sympy.abc import i, j, k
         >>> a = ArrayComprehension(10*i + j, (i, 1, 4), (j, 1, 3))
         >>> len(a)
         12
         """
-        if self._loop_size.free_symbols:
+        if len(self._loop_size.free_symbols) != 0:
             raise ValueError('Symbolic length is not supported')
         return self._loop_size
 
@@ -223,8 +210,7 @@ class ArrayComprehension(Basic):
     def _check_limits_validity(cls, function, limits):
         limits = sympify(limits)
         for var, inf, sup in limits:
-            if any((not isinstance(i, Expr)) or i.atoms(Symbol, Integer) != i.atoms()
-                                                                for i in [inf, sup]):
+            if any(not isinstance(i, Expr) for i in [inf, sup]):
                 raise TypeError('Bounds should be an Expression(combination of Integer and Symbol)')
             if (inf > sup) == True:
                 raise ValueError('Lower bound should be inferior to upper bound')
@@ -234,11 +220,14 @@ class ArrayComprehension(Basic):
 
     @classmethod
     def _calculate_shape_from_limits(cls, limits):
-        return tuple([sup - inf + 1 for _, inf, sup in limits])
+        shape = []
+        for var, inf, sup in limits:
+            shape.append(sup - inf + 1)
+        return tuple(shape)
 
     @classmethod
     def _calculate_loop_size(cls, shape):
-        if not shape:
+        if len(shape) == 0:
             return 0
         loop_size = 1
         for l in shape:
@@ -247,10 +236,11 @@ class ArrayComprehension(Basic):
         return loop_size
 
     def doit(self):
-        if not self.is_shape_numeric:
+        if not self.is_numeric:
             return self
 
-        return self._expand_array()
+        arr = self._expand_array()
+        return arr
 
     def _expand_array(self):
         res = []
@@ -262,7 +252,7 @@ class ArrayComprehension(Basic):
         return ImmutableDenseNDimArray(res, self.shape)
 
     def _get_element(self, values):
-        temp = self.function
+        temp = self._function
         for var, val in zip(self.variables, values):
             temp = temp.subs(var, val)
         return temp
@@ -285,7 +275,7 @@ class ArrayComprehension(Basic):
         >>> a.tolist()
         [[11, 12, 13], [21, 22, 23], [31, 32, 33], [41, 42, 43]]
         """
-        if self.is_shape_numeric:
+        if self.is_numeric:
             return self._expand_array().tolist()
 
         raise ValueError("A symbolic array cannot be expanded to a list")
@@ -315,7 +305,7 @@ class ArrayComprehension(Basic):
         """
         from sympy.matrices import Matrix
 
-        if not self.is_shape_numeric:
+        if not self.is_numeric:
             raise ValueError("A symbolic array cannot be expanded to a matrix")
         if self._rank != 2:
             raise ValueError('Dimensions must be of size of 2')
