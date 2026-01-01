@@ -247,7 +247,7 @@ class KB:
 
 
 class PropKB(KB):
-    """A KB for Propositional Logic.  Inefficient, with no indexing."""
+    "A KB for Propositional Logic.  Inefficient, with no indexing."
 
     def tell(self, sentence):
         """Add the sentence's clauses to the KB
@@ -313,4 +313,5 @@ class PropKB(KB):
 
         """
         for c in conjuncts(to_cnf(sentence)):
-            self.clauses_.discard(c)
+            if c in self.clauses:
+                self.clauses.remove(c)
