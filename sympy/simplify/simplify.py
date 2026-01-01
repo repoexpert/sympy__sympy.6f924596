@@ -1269,6 +1269,9 @@ def besselsimp(expr):
     3*z*besseli(0, z)/2
     """
     # TODO
+    # - extension to more types of functions
+    #   (at least rewriting functions of half integer order should be straight
+    #    forward also for Y and K)
     # - better algorithm?
     # - simplify (cos(pi*b)*besselj(b,z) - besselj(-b,z))/sin(pi*b) ...
     # - use contiguity relations?
@@ -1313,18 +1316,15 @@ def besselsimp(expr):
     def expander(fro):
         def repl(nu, z):
             if (nu % 1) == S.Half:
-                return simplify(trigsimp(unpolarify(
-                        fro(nu, z0).rewrite(besselj).rewrite(jn).expand(
-                            func=True)).subs(z0, z)))
+                return unpolarify(fro(nu, z0).rewrite(besselj).rewrite(jn).expand(
+                    func=True)).subs(z0, z)
             elif nu.is_Integer and nu > 1:
                 return fro(nu, z).expand(func=True)
             return fro(nu, z)
         return repl
 
     expr = expr.replace(besselj, expander(besselj))
-    expr = expr.replace(bessely, expander(bessely))
     expr = expr.replace(besseli, expander(besseli))
-    expr = expr.replace(besselk, expander(besselk))
 
     def _bessel_simp_recursion(expr):
 
