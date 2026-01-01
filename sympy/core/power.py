@@ -1255,12 +1255,8 @@ class Pow(Expr):
 
             if deep:
                 hints['complex'] = False
-
-                expanded = self.expand(deep, **hints)
-                if hints.get('ignore') == expanded:
-                    return None
-                else:
-                    return (re(expanded), im(expanded))
+                return (re(self.expand(deep, complex=False)),
+                im(self.expand(deep, **hints)))
             else:
                 return (re(self), im(self))
 
