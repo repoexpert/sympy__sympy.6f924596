@@ -1800,21 +1800,6 @@ class Expr(Basic, EvalfMixin):
         >>> (y*(-3+x)).as_independent(x)
         (y, x - 3)
 
-        -- use .as_independent() for true independence testing instead
-           of .has(). The former considers only symbols in the free
-           symbols while the latter considers all symbols
-
-        >>> from sympy import Integral
-        >>> I = Integral(x, (x, 1, 2))
-        >>> I.has(x)
-        True
-        >>> x in I.free_symbols
-        False
-        >>> I.as_independent(x) == (I, 1)
-        True
-        >>> (I + x).as_independent(x) == (I, x)
-        True
-
         Note: when trying to get independent terms, a separation method
         might need to be used first. In this case, it is important to keep
         track of what you send to this routine so you know how to interpret
@@ -1854,27 +1839,9 @@ class Expr(Basic, EvalfMixin):
         else:
             want = Mul
 
-        # sift out deps into symbolic and other and ignore
-        # all symbols but those that are in the free symbols
-        sym = set()
-        other = []
-        for d in deps:
-            if isinstance(d, Symbol):  # Symbol.is_Symbol is True
-                sym.add(d)
-            else:
-                other.append(d)
-
-        def has(e):
-            """return the standard has() if there are no literal symbols, else
-            check to see that symbol-deps are in the free symbols."""
-            has_other = e.has(*other)
-            if not sym:
-                return has_other
-            return has_other or e.has(*(e.free_symbols & sym))
-
         if (want is not func or
                 func is not Add and func is not Mul):
-            if has(self):
+            if self.has(*deps):
                 return (want.identity, self)
             else:
                 return (self, want.identity)
@@ -1884,14 +1851,14 @@ class Expr(Basic, EvalfMixin):
             else:
                 args, nc = self.args_cnc()
 
-        d = sift(args, lambda x: has(x))
+        d = sift(args, lambda x: x.has(*deps))
         depend = d[True]
         indep = d[False]
         if func is Add:  # all terms were treated as commutative
             return (Add(*indep), _unevaluated_Add(*depend))
         else:  # handle noncommutative by stopping at first dependent term
             for i, n in enumerate(nc):
-                if has(n):
+                if n.has(*deps):
                     depend.extend(nc[i:])
                     break
                 indep.append(n)
