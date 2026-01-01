@@ -1561,7 +1561,7 @@ class TensorType(Basic):
 
 @deprecated(useinstead="TensorHead class constructor or tensor_heads()",
             issue=17108, deprecated_since_version="1.5")
-def tensorhead(name, typ, sym=None, comm=0):
+def tensorhead(name, typ, sym, comm=0):
     """
     Function generating tensorhead(s). This method is deprecated,
     use TensorHead constructor or tensor_heads() instead.
@@ -1578,10 +1578,10 @@ def tensorhead(name, typ, sym=None, comm=0):
     comm : commutation group number
     see ``_TensorManager.set_comm``
     """
-    if sym is None:
-        sym = [[1] for i in range(len(typ))]
     sym = tensorsymmetry(*sym)
-    return TensorHead(name, typ, sym, comm)
+    S = TensorType(typ, sym)
+    th = S(name, comm)
+    return th
 
 
 class TensorHead(Basic):
