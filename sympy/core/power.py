@@ -758,61 +758,23 @@ class Pow(Expr):
     def _eval_subs(self, old, new):
         from sympy import exp, log, Symbol
         def _check(ct1, ct2, old):
-            """Return (bool, pow, remainder_pow) where, if bool is True, then the
-            exponent of Pow `old` will combine with `pow` so the substitution
-            is valid, otherwise bool will be False.
-
-            For noncommutative objects, `pow` will be an integer, and a factor
-            `Pow(old.base, remainder_pow)` needs to be included. If there is
-            no such factor, None is returned. For commutative objects,
-            remainder_pow is always None.
-
-            cti are the coefficient and terms of an exponent of self or old
-            In this _eval_subs routine a change like (b**(2*x)).subs(b**x, y)
-            will give y**2 since (b**x)**2 == b**(2*x); if that equality does
-            not hold then the substitution should not occur so `bool` will be
-            False.
-
+            """Return bool, pow where, if bool is True, then the exponent of
+            Pow `old` will combine with `pow` so the substitution is valid,
+            otherwise bool will be False,
             """
             coeff1, terms1 = ct1
             coeff2, terms2 = ct2
             if terms1 == terms2:
-                if old.is_commutative:
-                    # Allow fractional powers for commutative objects
-                    pow = coeff1/coeff2
-                    try:
-                        as_int(pow, strict=False)
-                        combines = True
-                    except ValueError:
-                        combines = isinstance(Pow._eval_power(
-                            Pow(*old.as_base_exp(), evaluate=False),
-                            pow), (Pow, exp, Symbol))
-                    return combines, pow, None
-                else:
-                    # With noncommutative symbols, substitute only integer powers
-                    if not isinstance(terms1, tuple):
-                        terms1 = (terms1,)
-                    if not all(term.is_integer for term in terms1):
-                        return False, None, None
-
-                    try:
-                        # Round pow toward zero
-                        pow, remainder = divmod(as_int(coeff1), as_int(coeff2))
-                        if pow < 0 and remainder != 0:
-                            pow += 1
-                            remainder -= as_int(coeff2)
-
-                        if remainder == 0:
-                            remainder_pow = None
-                        else:
-                            remainder_pow = Mul(remainder, *terms1)
-
-                        return True, pow, remainder_pow
-                    except ValueError:
-                        # Can't substitute
-                        pass
-
-            return False, None, None
+                pow = coeff1/coeff2
+                try:
+                    pow = as_int(pow)
+                    combines = True
+                except ValueError:
+                    combines = Pow._eval_power(
+                        Pow(*old.as_base_exp(), evaluate=False),
+                        pow) is not None
+                return combines, pow
+            return False, None
 
         if old == self.base:
             return new**self.exp._subs(old, new)
@@ -827,13 +789,10 @@ class Pow(Expr):
             if self.exp.is_Add is False:
                 ct1 = self.exp.as_independent(Symbol, as_Add=False)
                 ct2 = old.exp.as_independent(Symbol, as_Add=False)
-                ok, pow, remainder_pow = _check(ct1, ct2, old)
+                ok, pow = _check(ct1, ct2, old)
                 if ok:
                     # issue 5180: (x**(6*y)).subs(x**(3*y),z)->z**2
-                    result = self.func(new, pow)
-                    if remainder_pow is not None:
-                        result = Mul(result, Pow(old.base, remainder_pow))
-                    return result
+                    return self.func(new, pow)
             else:  # b**(6*x + a).subs(b**(3*x), y) -> y**2 * b**a
                 # exp(exp(x) + exp(x**2)).subs(exp(exp(x)), w) -> w * exp(exp(x**2))
                 oarg = old.exp
@@ -843,32 +802,22 @@ class Pow(Expr):
                 for a in self.exp.args:
                     newa = a._subs(old, new)
                     ct1 = newa.as_coeff_mul()
-                    ok, pow, remainder_pow = _check(ct1, ct2, old)
+                    ok, pow = _check(ct1, ct2, old)
                     if ok:
                         new_l.append(new**pow)
-                        if remainder_pow is not None:
-                            o_al.append(remainder_pow)
                         continue
-                    elif not old.is_commutative and not newa.is_integer:
-                        # If any term in the exponent is non-integer,
-                        # we do not do any substitutions in the noncommutative case
-                        return
                     o_al.append(newa)
                 if new_l:
-                    expo = Add(*o_al)
-                    new_l.append(Pow(self.base, expo, evaluate=False) if expo != 1 else self.base)
+                    new_l.append(Pow(self.base, Add(*o_al), evaluate=False))
                     return Mul(*new_l)
 
         if isinstance(old, exp) and self.exp.is_extended_real and self.base.is_positive:
             ct1 = old.args[0].as_independent(Symbol, as_Add=False)
             ct2 = (self.exp*log(self.base)).as_independent(
                 Symbol, as_Add=False)
-            ok, pow, remainder_pow = _check(ct1, ct2, old)
+            ok, pow = _check(ct1, ct2, old)
             if ok:
-                result = self.func(new, pow)  # (2**x).subs(exp(x*log(2)), z) -> z
-                if remainder_pow is not None:
-                    result = Mul(result, Pow(old.base, remainder_pow))
-                return result
+                return self.func(new, pow)  # (2**x).subs(exp(x*log(2)), z) -> z
 
     def as_base_exp(self):
         """Return base and exp of self.
