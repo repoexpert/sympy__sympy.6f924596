@@ -1076,17 +1076,7 @@ def gcd_terms(terms, isprimitive=False, clear=True, fraction=True):
         terms, reps = mask(terms)
         cont, numer, denom = _gcd_terms(terms, isprimitive, fraction)
         numer = numer.xreplace(reps)
-        coeff, factors = cont.as_coeff_Mul()
-        if not clear:
-            c, _coeff = coeff.as_coeff_Mul()
-            if not c.is_Integer and not clear and numer.is_Add:
-                n, d = c.as_numer_denom()
-                _numer = numer/d
-                if any(a.as_coeff_Mul()[0].is_Integer
-                        for a in _numer.args):
-                    numer = _numer
-                    coeff = n*_coeff
-        return _keep_coeff(coeff, factors*numer/denom, clear=clear)
+        return cont*(numer/denom)
 
     if not isinstance(terms, Basic):
         return terms
