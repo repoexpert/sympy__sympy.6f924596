@@ -1291,30 +1291,6 @@ class Pow(Expr):
         else:
             return True
 
-    def _eval_is_rational(self):
-        # The evaluation of self.func below can be very expensive in the case
-        # of integer**integer if the exponent is large.  We should try to exit
-        # before that if possible:
-        if (self.exp.is_integer and self.base.is_rational
-                and fuzzy_not(fuzzy_and([self.exp.is_negative, self.base.is_zero]))):
-            return True
-        p = self.func(*self.as_base_exp())  # in case it's unevaluated
-        if not p.is_Pow:
-            return p.is_rational
-        b, e = p.as_base_exp()
-        if e.is_Rational and b.is_Rational:
-            # we didn't check that e is not an Integer
-            # because Rational**Integer autosimplifies
-            return False
-        if e.is_integer:
-            if b.is_rational:
-                if fuzzy_not(b.is_zero) or e.is_nonnegative:
-                    return True
-                if b == e:  # always rational, even for 0**0
-                    return True
-            elif b.is_irrational:
-                return e.is_zero
-
     def _eval_is_algebraic(self):
         def _is_one(expr):
             try:

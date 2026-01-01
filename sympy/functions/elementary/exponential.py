@@ -92,17 +92,6 @@ class ExpBase(Function):
         if arg.is_finite:
             return True
 
-    def _eval_is_rational(self):
-        s = self.func(*self.args)
-        if s.func == self.func:
-            z = s.exp.is_zero
-            if z:
-                return True
-            elif s.exp.is_rational and fuzzy_not(z):
-                return False
-        else:
-            return s.is_rational
-
     def _eval_is_zero(self):
         return (self.args[0] is S.NegativeInfinity)
 
@@ -896,16 +885,6 @@ class log(Function):
             return (log(abs).expand(deep, **hints), arg)
         else:
             return log(abs), arg
-
-    def _eval_is_rational(self):
-        s = self.func(*self.args)
-        if s.func == self.func:
-            if (self.args[0] - 1).is_zero:
-                return True
-            if s.args[0].is_rational and fuzzy_not((self.args[0] - 1).is_zero):
-                return False
-        else:
-            return s.is_rational
 
     def _eval_is_algebraic(self):
         s = self.func(*self.args)
