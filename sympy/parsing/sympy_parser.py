@@ -265,13 +265,22 @@ def _implicit_application(tokens, local_dict, global_dict):
                           # work with function exponentiation
     for tok, nextTok in zip(tokens, tokens[1:]):
         result.append(tok)
-        if (tok[0] == NAME and nextTok[0] not in [OP, ENDMARKER, NEWLINE]):
-            if _token_callable(tok, local_dict, global_dict, nextTok):
+        if (tok[0] == NAME and
+            nextTok[0] != OP and
+            nextTok[0] != ENDMARKER):
+            func = global_dict.get(tok[1])
+            is_Function = getattr(func, 'is_Function', False)
+            if (is_Function or
+                (callable(func) and not hasattr(func, 'is_Function')) or
+                    isinstance(nextTok, AppliedFunction)):
                 result.append((OP, '('))
                 appendParen += 1
         # name followed by exponent - function exponentiation
         elif (tok[0] == NAME and nextTok[0] == OP and nextTok[1] == '**'):
-            if _token_callable(tok, local_dict, global_dict):
+            func = global_dict.get(tok[1])
+            is_Function = getattr(func, 'is_Function', False)
+            if (is_Function or
+                (callable(func) and not hasattr(func, 'is_Function'))):
                 exponentSkip = True
         elif exponentSkip:
             # if the last token added was an applied function (i.e. the
@@ -279,15 +288,12 @@ def _implicit_application(tokens, local_dict, global_dict):
             # implicit multiplication would have added an extraneous
             # multiplication)
             if (isinstance(tok, AppliedFunction)
-                or (tok[0] == OP and tok[1] == '*')):
+                or tok[0] == OP and tok[1] == '*'):
                 # don't add anything if the next token is a multiplication
-                # or if there's already a parenthesis (if parenthesis, still
-                # stop skipping tokens)
-                if not (nextTok[0] == OP and nextTok[1] == '*'):
-                    if not(nextTok[0] == OP and nextTok[1] == '('):
-                        result.append((OP, '('))
-                        appendParen += 1
-                    exponentSkip = False
+                # or if there's already a parenthesis
+                if not (nextTok[0] == OP and nextTok[1] in ('*', '(')):
+                    result.append((OP, '('))
+                    appendParen += 1
         elif appendParen:
             if nextTok[0] == OP and nextTok[1] in ('^', '**', '*'):
                 skip = 1
@@ -303,6 +309,7 @@ def _implicit_application(tokens, local_dict, global_dict):
 
     if appendParen:
         result.extend([(OP, ')')] * appendParen)
+
     return result
 
 
@@ -322,10 +329,10 @@ def function_exponentiation(tokens, local_dict, global_dict):
     exponent = []
     consuming_exponent = False
     level = 0
+
     for tok, nextTok in zip(tokens, tokens[1:]):
         if tok[0] == NAME and nextTok[0] == OP and nextTok[1] == '**':
-            if _token_callable(tok, local_dict, global_dict):
-                consuming_exponent = True
+            consuming_exponent = True
         elif consuming_exponent:
             if tok[0] == NAME and tok[1] == 'Function':
                 tok = (NAME, 'Symbol')
