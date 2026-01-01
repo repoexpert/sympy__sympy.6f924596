@@ -400,8 +400,8 @@ class Pow(Expr):
                     if _half(other):
                         if b.is_negative is True:
                             return S.NegativeOne**other*Pow(-b, e*other)
-                        elif b.is_negative is False:
-                            return Pow(b, -other)
+                        if b.is_extended_real is False:
+                            return Pow(b.conjugate()/abs(b)**2, other)
                 elif e.is_even:
                     if b.is_extended_real:
                         b = abs(b)
