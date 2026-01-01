@@ -24,27 +24,27 @@ class CartanType_generator(Basic):
             return type_b.TypeB(n)
 
         if letter == "C":
-            from . import type_c
-            return type_c.TypeC(n)
+            from . import type_C
+            return type_C.CartanType(n)
 
         if letter == "D":
-            from . import type_d
-            return type_d.TypeD(n)
+            from . import type_D
+            return type_D.CartanType(n)
 
         if letter == "E":
             if n >= 6 and n <= 8:
-                from . import type_e
-                return type_e.TypeE(n)
+                from . import type_E
+                return type_E.CartanType(n)
 
         if letter == "F":
             if n == 4:
-                from . import type_f
-                return type_f.TypeF(n)
+                from . import type_F
+                return type_F.CartanType(n)
 
         if letter == "G":
             if n == 2:
-                from . import type_g
-                return type_g.TypeG(n)
+                from . import type_G
+                return type_G.CartanType(n)
 
 CartanType = CartanType_generator()
 
