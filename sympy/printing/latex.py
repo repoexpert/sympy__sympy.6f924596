@@ -261,7 +261,7 @@ class LatexPrinter(Printer):
             return r"$$%s$$" % tex
         else:
             env_str = self._settings['mode']
-            return r"\begin{%s}%s\end{%s}" % (env_str, tex, env_str)
+            return r"\begin{%s}%s\end{{%s}" % (env_str, tex, env_str)
 
     def _needs_brackets(self, expr):
         """
@@ -1992,8 +1992,17 @@ class LatexPrinter(Printer):
             return self._print(None)
 
     def _print_FiniteSet(self, s):
-        items = sorted(s.args, key=default_sort_key)
-        return self._print_set(items)
+        if len(s) > 10:
+            #take ten elements from the set at random
+            q = iter(s)
+            printset = [next(q) for i in range(10)]
+        else:
+            printset = s
+        try:
+            printset.sort()
+        except AttributeError:
+            pass
+        return r"\left\{" + r", ".join(self._print(el) for el in printset) + r"\right\}"
 
     def _print_set(self, s):
         items = sorted(s, key=default_sort_key)
