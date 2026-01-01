@@ -68,9 +68,6 @@ class CodegenArrayContraction(_CodegenArrayAbstract):
         contraction_indices = _sort_contraction_indices(contraction_indices)
         expr = _sympify(expr)
 
-        if len(contraction_indices) == 0:
-            return expr
-
         if isinstance(expr, CodegenArrayContraction):
             return cls._flatten(expr, *contraction_indices)
 
@@ -248,26 +245,7 @@ class CodegenArrayContraction(_CodegenArrayAbstract):
         return free_indices_to_position
 
     @staticmethod
-    def _get_index_shifts(expr):
-        """
-        Get the mapping of indices at the positions before the contraction
-        occurs.
-
-        Examples
-        ========
-
-        >>> from sympy.codegen.array_utils import CodegenArrayContraction, CodegenArrayTensorProduct
-        >>> from sympy import MatrixSymbol
-        >>> M = MatrixSymbol("M", 3, 3)
-        >>> N = MatrixSymbol("N", 3, 3)
-        >>> cg = CodegenArrayContraction(CodegenArrayTensorProduct(M, N), [1, 2])
-        >>> cg._get_index_shifts(cg)
-        [0, 2]
-
-        Indeed, ``cg`` after the contraction has two dimensions, 0 and 1. They
-        need to be shifted by 0 and 2 to get the corresponding positions before
-        the contraction (that is, 0 and 3).
-        """
+    def _flatten(expr, *outer_contraction_indices):
         inner_contraction_indices = expr.contraction_indices
         all_inner = [j for i in inner_contraction_indices for j in i]
         all_inner.sort()
@@ -284,18 +262,7 @@ class CodegenArrayContraction(_CodegenArrayAbstract):
                 pointer += 1
             shifts[i] += pointer
             counter += 1
-        return shifts
-
-    @staticmethod
-    def _convert_outer_indices_to_inner_indices(expr, *outer_contraction_indices):
-        shifts = CodegenArrayContraction._get_index_shifts(expr)
         outer_contraction_indices = tuple(tuple(shifts[j] + j for j in i) for i in outer_contraction_indices)
-        return outer_contraction_indices
-
-    @staticmethod
-    def _flatten(expr, *outer_contraction_indices):
-        inner_contraction_indices = expr.contraction_indices
-        outer_contraction_indices = CodegenArrayContraction._convert_outer_indices_to_inner_indices(expr, *outer_contraction_indices)
         contraction_indices = inner_contraction_indices + outer_contraction_indices
         return CodegenArrayContraction(expr.expr, *contraction_indices)
 
@@ -1121,15 +1088,6 @@ def _get_diagonal_indices(flattened_indices):
     return diagonal_indices, ret_indices
 
 
-def _get_argindex(subindices, ind):
-    for i, sind in enumerate(subindices):
-        if ind == sind:
-            return i
-        if isinstance(sind, (set, frozenset)) and ind in sind:
-            return i
-    raise IndexError("%s not found in %s" % (ind, subindices))
-
-
 def _codegen_array_parse(expr):
     if isinstance(expr, Sum):
         function = expr.function
@@ -1139,7 +1097,7 @@ def _codegen_array_parse(expr):
         shape = subexpr.shape
         if shape:
             for ind, istart, iend in expr.limits:
-                i = _get_argindex(subindices, ind)
+                i = subindices.index(ind)
                 if istart != 0 or iend+1 != shape[i]:
                     raise ValueError("summation index and array dimension mismatch: %s" % ind)
         contraction_indices = []
@@ -1228,6 +1186,7 @@ def _codegen_array_parse(expr):
         raise NotImplementedError
     if isinstance(expr, KroneckerDelta):
         return expr, expr.indices
+        raise NotImplementedError
     if isinstance(expr, Add):
         args, indices = zip(*[_codegen_array_parse(arg) for arg in expr.args])
         args = list(args)
@@ -1330,8 +1289,7 @@ def parse_indexed_expression(expr, first_indices=None):
         return result
     for i in first_indices:
         if i not in indices:
-            first_indices.remove(i)
-            #raise ValueError("index %s not found or not a free index" % i)
+            raise ValueError("index %s not found or not a free index" % i)
     first_indices.extend([i for i in indices if i not in first_indices])
     permutation = [first_indices.index(i) for i in indices]
     return CodegenArrayPermuteDims(result, permutation)
