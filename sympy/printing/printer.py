@@ -341,8 +341,6 @@ class Printer:
 
         if order == 'old':
             return sorted(Add.make_args(expr), key=cmp_to_key(Basic._compare_pretty))
-        elif order == 'none':
-            return list(expr.args)
         else:
             return expr.as_ordered_terms(order=order)
 
