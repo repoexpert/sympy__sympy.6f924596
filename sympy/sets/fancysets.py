@@ -186,44 +186,44 @@ class Integers(Set, metaclass=Singleton):
     Integers : positive and negative integers and zero
     """
 
-    is_iterable = True
-    is_empty = False
-    is_finite_set = False
+is_iterable = True
+is_empty = False
+is_finite_set = False
 
-    def _contains(self, other):
-        if not isinstance(other, Expr):
-            return S.false
-        return other.is_integer
+def _contains(self, other):
+    if not isinstance(other, Expr):
+        return S.false
+    return other.is_integer
 
-    def __iter__(self):
-        yield S.Zero
-        i = S.One
-        while True:
-            yield i
-            yield -i
-            i = i + 1
+def __iter__(self):
+    yield S.Zero
+    i = S.One
+    while True:
+        yield i
+        yield -i
+        i = i + 1
 
-    @property
-    def _inf(self):
-        return S.NegativeInfinity
+@property
+def _inf(self):
+    return S.NegativeInfinity
 
-    @property
-    def _sup(self):
-        return S.Infinity
+@property
+def _sup(self):
+    return S.Infinity
 
-    @property
-    def _boundary(self):
-        return self
+@property
+def _boundary(self):
+    return self
 
-    def as_relational(self, x):
-        from sympy.functions.elementary.integers import floor
-        return And(Eq(floor(x), x), -oo < x, x < oo)
+def as_relational(self, x):
+    from sympy.functions.elementary.integers import floor
+    return And(Eq(floor(x), x), -oo < x, x < oo)
 
-    def _eval_is_subset(self, other):
-        return Range(-oo, oo).is_subset(other)
+def _eval_is_subset(self, other):
+    return Range(-oo, oo).is_subset(other)
 
-    def _eval_is_superset(self, other):
-        return Range(-oo, oo).is_superset(other)
+def _eval_is_superset(self, other):
+    return Range(-oo, oo).is_superset(other)
 
 
 class Reals(Interval, metaclass=Singleton):
@@ -401,79 +401,104 @@ class ImageSet(Set):
         return len(self.lamda.variables) > 1
 
     def _contains(self, other):
-        from sympy.solvers.solveset import _solveset_multi
+        from sympy.matrices import Matrix
+        from sympy.solvers.solveset import solveset, linsolve
+        from sympy.solvers.solvers import solve
+        from sympy.utilities.iterables import is_sequence, iterable, cartes
+        L = self.lamda
+        if is_sequence(other):
+            if not L.expr.is_Tuple or len(L.expr) != len(other):
+                return S.false
+        elif iterable(other):
+            return S.false
 
-        def get_symsetmap(signature, base_sets):
-            '''Attempt to get a map of symbols to base_sets'''
-            queue = list(zip(signature, base_sets))
-            symsetmap = {}
-            for sig, base_set in queue:
-                if sig.is_symbol:
-                    symsetmap[sig] = base_set
-                elif base_set.is_ProductSet:
-                    sets = base_set.sets
-                    if len(sig) != len(sets):
-                        raise ValueError("Incompatible signature")
-                    # Recurse
-                    queue.extend(zip(sig, sets))
-                else:
-                    # If we get here then we have something like sig = (x, y) and
-                    # base_set = {(1, 2), (3, 4)}. For now we give up.
-                    return None
-
-            return symsetmap
-
-        def get_equations(expr, candidate):
-            '''Find the equations relating symbols in expr and candidate.'''
-            queue = [(expr, candidate)]
-            for e, c in queue:
-                if not isinstance(e, Tuple):
-                    yield Eq(e, c)
-                elif not isinstance(c, Tuple) or len(e) != len(c):
-                    yield False
-                    return
-                else:
-                    queue.extend(zip(e, c))
-
-        # Get the basic objects together:
         other = _sympify(other)
-        expr = self.lamda.expr
-        sig = self.lamda.signature
-        variables = self.lamda.variables
-        base_sets = self.base_sets
+        if other.is_Symbol:
+            return None  # We don't know what the symbol is
 
-        # Use dummy symbols for ImageSet parameters so they don't match
-        # anything in other
-        rep = {v: Dummy(v.name) for v in variables}
-        variables = [v.subs(rep) for v in variables]
-        sig = sig.subs(rep)
-        expr = expr.subs(rep)
+        variables = L.variables
+        free = set(variables)
+        if L.expr.is_Tuple:
+            eqs = L.expr
+            vars = list(variables)
+            if len(eqs) != len(other):
+                return S.false
+        else:
+            eqs = [L.expr]
+            vars = [variables[0]]
+            other = [other]
 
-        # Map the parts of other to those in the Lambda expr
-        equations = []
-        for eq in get_equations(expr, other):
-            # Unsatisfiable equation?
-            if eq is False:
-                return False
-            equations.append(eq)
+        if all(e.is_Add for e in eqs) and all(
+                len(e.free_symbols & free) <= 1 for e in eqs):
+            solns = list(linsolve([e - val for e, val in
+            zip(L.expr, other)], variables))
+        else:
+            try:
+                syms = [e.free_symbols & free for e in eqs]
+                solns = {}
+                for i, (e, s, v) in enumerate(zip(eqs, syms, other)):
+                    if not s:
+                        if e != v:
+                            return S.false
+                        solns[vars[i]] = [v]
+                        continue
+                    elif len(s) == 1:
+                        sy = s.pop()
+                        sol = solveset(e, sy)
+                        if sol is S.EmptySet:
+                            return S.false
+                        elif isinstance(sol, FiniteSet):
+                            solns[sy] = list(sol)
+                        else:
+                            raise NotImplementedError
+                    else:
+                        # if there is more than 1 symbol from
+                        # variables in expr than this is a
+                        # coupled system
+                        raise NotImplementedError
+                solns = cartes(*[solns[s] for s in variables])
+            except NotImplementedError:
+                solns = solve([e - val for e, val in
+                    zip(L.expr, other)], variables, set=True)
+                if solns:
+                    _v, solns = solns
+                    # watch for infinite solutions like solving
+                    # for x, y and getting (x, 0), (0, y), (0, 0)
+                    solns = [i for i in solns if not any(
+                        s in i for s in variables)]
+        if self._is_multivariate():
+            pass
+        else:
+            x = L.variables[0]
+            if isinstance(L.expr, Expr):
+                solns = solveset(L.expr - other, x)
+            else:
+                solns = [s for s in L.expr.atoms(Symbol) if s != x]
+                if not solns:
+                    return S.true if other == L.expr else S.false
+                raise NotImplementedError(
+                    "contains for %s not handled" % L.expr)
 
-        # Map the symbols in the signature to the corresponding domains
-        symsetmap = get_symsetmap(sig, base_sets)
-        if symsetmap is None:
-            # Can't factor the base sets to a ProductSet
-            return None
+        if solns is S.EmptySet:
+            return S.false
 
-        # Which of the variables in the Lambda signature need to be solved for?
-        symss = (eq.free_symbols for eq in equations)
-        variables = set(variables) & reduce(set.union, symss, set())
+        if isinstance(solns, FiniteSet):
+            solns = list(solns)
 
-        # Use internal multivariate solveset
-        variables = tuple(variables)
-        base_sets = [symsetmap[v] for v in variables]
-        solnset = _solveset_multi(equations, variables, base_sets)
-        if solnset is None:
-            return None
-        return fuzzy_not(solnset.is_empty)
+        if self._is_multivariate():
+            base_sets = self.base_sets
+            for soln in solns:
+                if all(s in b for s, b in zip(soln, base_sets)):
+                    return S.true
+            return S.false
+        else:
+            base_set = self.base_set
+            for soln in solns:
+                if soln in base_set:
+                    return S.true
+            return S.false
+
+        return S.false
 
     @property
     def is_iterable(self):
@@ -614,27 +639,19 @@ class Range(Set):
                 null = True
             else:
                 end = stop
-        elif start.is_infinite:
-            span = step*(stop - start)
-            if span is S.NaN or span <= 0:
-                null = True
-            elif step.is_Integer and stop.is_infinite and abs(step) != 1:
-                raise ValueError(filldedent('''
-                    Step size must be %s in this case.''' % (1 if step > 0 else -1)))
-            else:
-                end = stop
         else:
-            oostep = step.is_infinite
-            if oostep:
-                step = S.One if step > 0 else S.NegativeOne
-            n = ceiling((stop - start)/step)
-            if n <= 0:
-                null = True
-            elif oostep:
-                end = start + 1
-                step = S.One  # make it a canonical single step
-            else:
-                end = start + n*step
+            if start.is_infinite:
+                if step*(stop - start) < 0:
+                    start = stop = S.One
+                else:
+                    end = stop
+            if not start.is_infinite:
+                ref = start if start.is_finite else stop
+                n = ceiling((stop - ref)/step)
+                if n <= 0:
+                    null = True
+                else:
+                    end = start + n*step
         if null:
             start = end = S.Zero
             step = S.One
