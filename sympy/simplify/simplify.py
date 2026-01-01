@@ -562,7 +562,10 @@ def simplify(expr, ratio=1.7, measure=count_ops, rational=False, inverse=False, 
         rv = e.doit() if doit else e
         return shorter(rv, collect_abs(rv))
 
-    expr = sympify(expr)
+    try:
+        original_expr = expr = signsimp(expr)
+    except AttributeError:
+        pass
     kwargs = dict(
         ratio=kwargs.get('ratio', ratio),
         measure=kwargs.get('measure', measure),
@@ -576,8 +579,6 @@ def simplify(expr, ratio=1.7, measure=count_ops, rational=False, inverse=False, 
     _eval_simplify = getattr(expr, '_eval_simplify', None)
     if _eval_simplify is not None:
         return _eval_simplify(**kwargs)
-
-    original_expr = expr = collect_abs(signsimp(expr))
 
     if not isinstance(expr, Basic) or not expr.args:  # XXX: temporary hack
         return expr
