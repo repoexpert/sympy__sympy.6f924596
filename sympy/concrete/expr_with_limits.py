@@ -22,24 +22,10 @@ def _common_new(cls, function, *symbols, **assumptions):
     """Return either a special return value or the tuple,
     (function, limits, orientation). This code is common to
     both ExprWithLimits and AddWithLimits."""
-    function = sympify(function)
-
-    if isinstance(function, Equality):
-        # This transforms e.g. Integral(Eq(x, y)) to Eq(Integral(x), Integral(y))
-        # but that is only valid for definite integrals.
-        limits, orientation = _process_limits(*symbols)
-        if not (limits and all(len(limit) == 3 for limit in limits)):
-            SymPyDeprecationWarning(
-                feature='Integral(Eq(x, y))',
-                useinstead='Eq(Integral(x, z), Integral(y, z))',
-                issue=18053,
-                deprecated_since_version=1.6,
-            ).warn()
-
-        lhs = function.lhs
-        rhs = function.rhs
-        return Equality(cls(lhs, *symbols, **assumptions), \
-                        cls(rhs, *symbols, **assumptions))
+    # Any embedded piecewise functions need to be brought out to the
+    # top level so that integration can go into piecewise mode at the
+    # earliest possible moment.
+    function = piecewise_fold(sympify(function))
 
     if function is S.NaN:
         return S.NaN
@@ -62,21 +48,6 @@ def _common_new(cls, function, *symbols, **assumptions):
     while cls == type(function):
         limits = list(function.limits) + limits
         function = function.function
-
-    # Any embedded piecewise functions need to be brought out to the
-    # top level. We only fold Piecewise that contain the integration
-    # variable.
-    reps = {}
-    symbols_of_integration = {i[0] for i in limits}
-    for p in function.atoms(Piecewise):
-        if not p.has(*symbols_of_integration):
-            reps[p] = Dummy()
-    # mask off those that don't
-    function = function.xreplace(reps)
-    # do the fold
-    function = piecewise_fold(function)
-    # remove the masking
-    function = function.xreplace({v: k for k, v in reps.items()})
 
     return function, limits, orientation
 
@@ -162,11 +133,32 @@ class ExprWithLimits(Expr):
     __slots__ = ('is_commutative',)
 
     def __new__(cls, function, *symbols, **assumptions):
-        pre = _common_new(cls, function, *symbols, **assumptions)
-        if type(pre) is tuple:
-            function, limits, _ = pre
+        # Any embedded piecewise functions need to be brought out to the
+        # top level so that integration can go into piecewise mode at the
+        # earliest possible moment.
+        function = piecewise_fold(sympify(function))
+
+        if function is S.NaN:
+            return S.NaN
+
+        if symbols:
+            limits, orientation = _process_limits(*symbols)
+            for i, li in enumerate(limits):
+                if len(li) == 4:
+                    function = function.subs(li[0], li[-1])
+                    limits[i] = Tuple(*li[:-1])
         else:
-            return pre
+            # symbol not provided -- we can still try to compute a general form
+            free = function.free_symbols
+            if len(free) != 1:
+                raise ValueError(
+                    "specify dummy variables for %s" % function)
+            limits, orientation = [Tuple(s) for s in free], 1
+
+        # denest any nested calls
+        while cls == type(function):
+            limits = list(function.limits) + limits
+            function = function.function
 
         # limits must have upper and lower bounds; the indefinite form
         # is not supported. This restriction does not apply to AddWithLimits
@@ -491,11 +483,31 @@ class AddWithLimits(ExprWithLimits):
     """
 
     def __new__(cls, function, *symbols, **assumptions):
-        pre = _common_new(cls, function, *symbols, **assumptions)
-        if type(pre) is tuple:
-            function, limits, orientation = pre
+        # This constructor only differs from ExprWithLimits
+        # in the application of the orientation variable.  Perhaps merge?
+        function = piecewise_fold(sympify(function))
+
+        if function is S.NaN:
+            return S.NaN
+
+        if symbols:
+            limits, orientation = _process_limits(*symbols)
+            for i, li in enumerate(limits):
+                if len(li) == 4:
+                    function = function.subs(li[0], li[-1])
+                    limits[i] = Tuple(*li[:-1])
         else:
-            return pre
+            # symbol not provided -- we can still try to compute a general form
+            free = function.free_symbols
+            if len(free) != 1:
+                raise ValueError(
+                    "specify dummy variables for %s" % function)
+            limits, orientation = [Tuple(s) for s in free], 1
+
+        # denest any nested calls
+        while cls == type(function):
+            limits = list(function.limits) + limits
+            function = function.function
 
         obj = Expr.__new__(cls, **assumptions)
         arglist = [orientation*function]  # orientation not used in ExprWithLimits
