@@ -1221,7 +1221,7 @@ class Basic(Printable, metaclass=ManagedProperties):
             subtrees = preorder_traversal(self)
             return any(isinstance(arg, pattern) for arg in subtrees)
 
-        pattern = _sympify(pattern)
+        pattern = sympify(pattern)
 
         _has_matcher = getattr(pattern, '_has_matcher', None)
         if _has_matcher is not None:
