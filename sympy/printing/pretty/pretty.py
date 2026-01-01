@@ -1590,17 +1590,26 @@ class PrettyPrinter(Printer):
         return self._print_Function(e, func_name="W")
 
     def _print_Lambda(self, e):
-        expr = e.expr
-        sig = e.signature
-        if self._use_unicode:
-            arrow = " \N{RIGHTWARDS ARROW FROM BAR} "
-        else:
-            arrow = " -> "
-        if len(sig) == 1 and sig[0].is_symbol:
-            sig = sig[0]
-        var_form = self._print(sig)
+        symbols, expr = e.args
 
-        return prettyForm(*stringPict.next(var_form, arrow, self._print(expr)), binding=8)
+        if len(symbols) == 1:
+            symbols = self._print(symbols[0])
+        else:
+            symbols = self._print(tuple(symbols))
+
+        args = (symbols, self._print(expr))
+
+        prettyFunc = self._print(C.Symbol("Lambda"))
+        prettyArgs = prettyForm(*self._print_seq(args).parens())
+
+        pform = prettyForm(
+            binding=prettyForm.FUNC, *stringPict.next(prettyFunc, prettyArgs))
+
+        # store pform parts so it can be reassembled e.g. when powered
+        pform.prettyFunc = prettyFunc
+        pform.prettyArgs = prettyArgs
+
+        return pform
 
     def _print_Order(self, expr):
         pform = self._print(expr.expr)
