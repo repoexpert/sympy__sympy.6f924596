@@ -26,19 +26,15 @@ known_fcns_src1 = ["sin", "cos", "tan", "cot", "sec", "csc",
                    "asinh", "acosh", "atanh", "acoth", "asech", "acsch",
                    "erfc", "erfi", "erf", "erfinv", "erfcinv",
                    "besseli", "besselj", "besselk", "bessely",
-                   "bernoulli", "beta", "euler", "exp", "factorial", "floor",
-                   "fresnelc", "fresnels", "gamma", "harmonic", "log",
-                   "polylog", "sign", "zeta", "legendre"]
+                   "euler", "exp", "factorial", "floor", "fresnelc",
+                   "fresnels", "gamma", "log", "polylog", "sign", "zeta"]
 
 # These functions have different names ("Sympy": "Octave"), more
 # generally a mapping to (argument_conditions, octave_function).
 known_fcns_src2 = {
     "Abs": "abs",
-    "arg": "angle",  # arg/angle ok in Octave but only angle in Matlab
-    "binomial": "bincoeff",
+    "arg": "angle",
     "ceiling": "ceil",
-    "chebyshevu": "chebyshevU",
-    "chebyshevt": "chebyshevT",
     "Chi": "coshint",
     "Ci": "cosint",
     "conjugate": "conj",
@@ -46,15 +42,12 @@ known_fcns_src2 = {
     "Heaviside": "heaviside",
     "im": "imag",
     "laguerre": "laguerreL",
-    "LambertW": "lambertw",
     "li": "logint",
     "loggamma": "gammaln",
     "Max": "max",
     "Min": "min",
-    "Mod": "mod",
     "polygamma": "psi",
     "re": "real",
-    "RisingFactorial": "pochhammer",
     "Shi": "sinhint",
     "Si": "sinint",
 }
@@ -384,11 +377,6 @@ class OctaveCodePrinter(CodePrinter):
         return self._print(expr.label)
 
 
-    def _print_KroneckerDelta(self, expr):
-        prec = PRECEDENCE["Pow"]
-        return "double(%s == %s)" % tuple(self.parenthesize(x, prec)
-                                          for x in expr.args)
-
     def _print_HadamardProduct(self, expr):
         return '.*'.join([self.parenthesize(arg, precedence(expr))
                           for arg in expr.args])
@@ -401,11 +389,7 @@ class OctaveCodePrinter(CodePrinter):
             ])
 
     def _print_Identity(self, expr):
-        shape = expr.shape
-        if len(shape) == 2 and shape[0] == shape[1]:
-            shape = [shape[0]]
-        s = ", ".join(self._print(n) for n in shape)
-        return "eye(" + s + ")"
+        return "eye(%s)" % self._print(expr.shape[0])
 
 
     def _print_lowergamma(self, expr):
@@ -465,22 +449,10 @@ class OctaveCodePrinter(CodePrinter):
         return "airy(3, %s)" % self._print(expr.args[0])
 
 
-    def _print_expint(self, expr):
-        mu, x = expr.args
-        if mu != 1:
-            return self._print_not_supported(expr)
-        return "expint(%s)" % self._print(x)
-
-
-    def _one_or_two_reversed_args(self, expr):
-        assert len(expr.args) <= 2
-        return '{name}({args})'.format(
-            name=self.known_functions[expr.__class__.__name__],
-            args=", ".join([self._print(x) for x in reversed(expr.args)])
-        )
-
-
-    _print_DiracDelta = _print_LambertW = _one_or_two_reversed_args
+    def _print_LambertW(self, expr):
+        # argument order is reversed
+        args = ", ".join([self._print(x) for x in reversed(expr.args)])
+        return "lambertw(" + args + ")"
 
 
     def _nested_binary_math_func(self, expr):
