@@ -18,7 +18,6 @@ from sympy.functions.special.delta_functions import DiracDelta
 from sympy.polys.polyerrors import PolynomialError
 from sympy.solvers.solveset import solveset
 from sympy.solvers.inequalities import reduce_rational_inequalities
-from sympy.core.sympify import _sympify
 from sympy.external import import_module
 from sympy.stats.rv import (RandomDomain, SingleDomain, ConditionalDomain, is_random,
         ProductDomain, PSpace, SinglePSpace, random_symbols, NamedArgsMixin)
@@ -648,7 +647,6 @@ class SingleContinuousPSpace(ContinuousPSpace, SinglePSpace):
         if self.value not in rvs:
             return expr
 
-        expr = _sympify(expr)
         expr = expr.xreplace({rv: rv.symbol for rv in rvs})
 
         x = self.value.symbol
