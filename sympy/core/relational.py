@@ -1403,10 +1403,6 @@ def is_eq(lhs, rhs):
             if z:
                 return True
 
-        n2 = _n2(lhs, rhs)
-        if n2 is not None:
-            return _sympify(n2 == 0)
-
         # see if the ratio evaluates
         n, d = dif.as_numer_denom()
         rv = None
