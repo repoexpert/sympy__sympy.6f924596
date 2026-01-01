@@ -747,9 +747,8 @@ class Factors:
         factors = {}
 
         for factor, exp in self.factors.items():
-            factor, exp = sympify(factor), sympify(exp)
             if factor in other.factors:
-                lt = (exp - other.factors[factor]).is_negative
+                lt = (exp < other.factors[factor])
                 if lt == True:
                     factors[factor] = exp
                 elif lt == False:
