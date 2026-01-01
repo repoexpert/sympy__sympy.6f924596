@@ -2754,7 +2754,7 @@ def _tsolve(eq, sym, **flags):
 # TODO: option for calculating J numerically
 
 @conserve_mpmath_dps
-def nsolve(*args, dict=False, **kwargs):
+def nsolve(*args, **kwargs):
     r"""
     Solve a nonlinear equation system numerically: ``nsolve(f, [args,] x0,
     modules=['mpmath'], **kwargs)``.
@@ -2770,14 +2770,6 @@ def nsolve(*args, dict=False, **kwargs):
     evaluate the function and the Jacobian matrix. Make sure to use a module
     that supports matrices. For more information on the syntax, please see the
     docstring of ``lambdify``.
-
-    If the keyword arguments contain ``dict=True`` (default is False) ``nsolve``
-    will return a list (perhaps empty) of solution mappings. This might be
-    especially useful if you want to use ``nsolve`` as a fallback to solve since
-    using the dict argument for both methods produces return values of
-    consistent type structure. Please note: to keep this consistent with
-    ``solve``, the solution will be returned in a list even though ``nsolve``
-    (currently at least) only finds one solution at a time.
 
     Overdetermined systems are supported.
 
@@ -2878,10 +2870,6 @@ def nsolve(*args, dict=False, **kwargs):
     else:
         prec = None
 
-    # keyword argument to return result as a dictionary
-    as_dict = dict
-    from builtins import dict  # to unhide the builtin
-
     # interpret arguments
     if len(args) == 3:
         f = args[0]
@@ -2929,10 +2917,7 @@ def nsolve(*args, dict=False, **kwargs):
         # e.g., issue 11768
 
         f = lambdify(fargs, f, modules)
-        x = sympify(findroot(f, x0, **kwargs))
-        if as_dict:
-            return [{fargs: x}]
-        return x
+        return sympify(findroot(f, x0, **kwargs))
 
     if len(fargs) > f.cols:
         raise NotImplementedError(filldedent('''
@@ -2951,8 +2936,6 @@ def nsolve(*args, dict=False, **kwargs):
     J = lambdify(fargs, J, modules)
     # solve the system numerically
     x = findroot(f, x0, J=J, **kwargs)
-    if as_dict:
-        return [dict(zip(fargs, [sympify(xi) for xi in x]))]
     return Matrix(x)
 
 
