@@ -151,7 +151,8 @@ class Domain:
         else: # TODO: remove this branch
             if not is_sequence(element):
                 try:
-                    element = sympify(element, strict=True)
+                    element = sympify(element)
+
                     if isinstance(element, Basic):
                         return self.from_sympy(element)
                 except (TypeError, ValueError):

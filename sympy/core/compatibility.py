@@ -456,7 +456,7 @@ def default_sort_key(item, order=None):
     else:
         if not isinstance(item, str):
             try:
-                item = sympify(item, strict=True)
+                item = sympify(item)
             except SympifyError:
                 # e.g. lambda x: x
                 pass
