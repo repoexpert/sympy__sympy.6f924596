@@ -6,7 +6,6 @@ from sympy.core.sympify import sympify
 from sympy.core.compatibility import SYMPY_INTS
 from sympy.printing.defaults import Printable
 
-import itertools
 from collections.abc import Iterable
 
 
