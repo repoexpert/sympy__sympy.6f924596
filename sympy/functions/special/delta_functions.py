@@ -217,11 +217,6 @@ class DiracDelta(Function):
             return S.NaN
         if arg.is_nonzero:
             return S.Zero
-        if fuzzy_not(im(arg).is_zero):
-            raise ValueError(filldedent('''
-                Function defined only for Real Values.
-                Complex part: %s  found in %s .''' % (
-                repr(im(arg)), repr(arg))))
         c, nc = arg.args_cnc()
         if c and c[0] is S.NegativeOne:
             # keep this fast and simple instead of using
@@ -341,32 +336,6 @@ class DiracDelta(Function):
         if p:
             return p.degree() == 1
         return False
-
-    def _eval_rewrite_as_Piecewise(self, *args, **kwargs):
-        """
-        Represents DiracDelta in a piecewise form.
-
-        Examples
-        ========
-
-        >>> from sympy import DiracDelta, Piecewise, Symbol
-        >>> x = Symbol('x')
-
-        >>> DiracDelta(x).rewrite(Piecewise)
-        Piecewise((DiracDelta(0), Eq(x, 0)), (0, True))
-
-        >>> DiracDelta(x - 5).rewrite(Piecewise)
-        Piecewise((DiracDelta(0), Eq(x - 5, 0)), (0, True))
-
-        >>> DiracDelta(x**2 - 5).rewrite(Piecewise)
-           Piecewise((DiracDelta(0), Eq(x**2 - 5, 0)), (0, True))
-
-        >>> DiracDelta(x - 5, 4).rewrite(Piecewise)
-        DiracDelta(x - 5, 4)
-
-        """
-        if len(args) == 1:
-            return Piecewise((DiracDelta(0), Eq(args[0], 0)), (0, True))
 
     def _eval_rewrite_as_SingularityFunction(self, *args, **kwargs):
         """
@@ -568,33 +537,9 @@ class Heaviside(Function):
         elif fuzzy_not(im(arg).is_zero):
             raise ValueError("Function defined only for Real Values. Complex part: %s  found in %s ." % (repr(im(arg)), repr(arg)) )
 
-    def _eval_rewrite_as_Piecewise(self, arg, H0=None, **kwargs):
-        """
-        Represents Heaviside in a Piecewise form.
-
-        Examples
-        ========
-
-        >>> from sympy import Heaviside, Piecewise, Symbol
-        >>> x = Symbol('x')
-
-        >>> Heaviside(x).rewrite(Piecewise)
-        Piecewise((0, x < 0), (Heaviside(0), Eq(x, 0)), (1, x > 0))
-
-        >>> Heaviside(x - 5).rewrite(Piecewise)
-        Piecewise((0, x - 5 < 0), (Heaviside(0), Eq(x - 5, 0)), (1, x - 5 > 0))
-
-        >>> Heaviside(x**2 - 1).rewrite(Piecewise)
-        Piecewise((0, x**2 - 1 < 0), (Heaviside(0), Eq(x**2 - 1, 0)), (1, x**2 - 1 > 0))
-
-        """
-        if H0 is None:
-            return Piecewise((0, arg < 0), (Heaviside(0), Eq(arg, 0)), (1, arg > 0))
-        if H0 == 0:
-            return Piecewise((0, arg <= 0), (1, arg > 0))
-        if H0 == 1:
-            return Piecewise((0, arg < 0), (1, arg >= 0))
-        return Piecewise((0, arg < 0), (H0, Eq(arg, 0)), (1, arg > 0))
+    def _eval_rewrite_as_Piecewise(self, arg):
+        if arg.is_real:
+            return Piecewise((1, arg > 0), (S(1)/2, Eq(arg, 0)), (0, True))
 
     def _eval_rewrite_as_sign(self, arg, H0=None, **kwargs):
         """
