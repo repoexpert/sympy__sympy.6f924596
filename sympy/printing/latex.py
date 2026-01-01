@@ -158,7 +158,6 @@ class LatexPrinter(Printer):
         "gothic_re_im": False,
         "decimal_separator": "period",
         "perm_cyclic": True,
-        "parenthesize_super": True,
         "min": None,
         "max": None,
     }  # type: Dict[str, Any]
@@ -237,17 +236,9 @@ class LatexPrinter(Printer):
             return self._print(item)
 
     def parenthesize_super(self, s):
-        """
-        Protect superscripts in s
-
-        If the parenthesize_super option is set, protect with parentheses, else
-        wrap in braces.
-        """
+        """ Parenthesize s if there is a superscript in s"""
         if "^" in s:
-            if self._settings['parenthesize_super']:
-                return self._add_parens(s)
-            else:
-                return "{{{}}}".format(s)
+            return r"\left({}\right)".format(s)
         return s
 
     def doprint(self, expr):
@@ -634,8 +625,8 @@ class LatexPrinter(Printer):
             base = self.parenthesize(expr.base, PRECEDENCE['Pow'])
             p, q = expr.exp.p, expr.exp.q
             # issue #12886: add parentheses for superscripts raised to powers
-            if expr.base.is_Symbol:
-                base = self.parenthesize_super(base)
+            if '^' in base and expr.base.is_Symbol:
+                base = r"\left(%s\right)" % base
             if expr.base.is_Function:
                 return self._print(expr.base, exp="%s/%s" % (p, q))
             return r"%s^{%s/%s}" % (base, p, q)
@@ -658,8 +649,8 @@ class LatexPrinter(Printer):
         # issue #12886: add parentheses around superscripts raised
         # to powers
         base = self.parenthesize(expr.base, PRECEDENCE['Pow'])
-        if expr.base.is_Symbol:
-            base = self.parenthesize_super(base)
+        if '^' in base and expr.base.is_Symbol:
+            base = r"\left(%s\right)" % base
         elif (isinstance(expr.base, Derivative)
             and base.startswith(r'\left(')
             and re.match(r'\\left\(\\d?d?dot', base)
@@ -912,9 +903,7 @@ class LatexPrinter(Printer):
                 else:
                     name = r"\operatorname{%s}^{-1}" % func
             elif exp is not None:
-                func_tex = self._hprint_Function(func)
-                func_tex = self.parenthesize_super(func_tex)
-                name = r'%s^{%s}' % (func_tex, exp)
+                name = r'%s^{%s}' % (self._hprint_Function(func), exp)
             else:
                 name = self._hprint_Function(func)
 
@@ -2783,9 +2772,6 @@ def latex(expr, **settings):
         when ``comma`` is specified. Lists, sets, and tuple are printed with semicolon
         separating the elements when ``comma`` is chosen. For example, [1; 2; 3] when
         ``comma`` is chosen and [1,2,3] for when ``period`` is chosen.
-    parenthesize_super : boolean, optional
-        If set to ``False``, superscripted expressions will not be parenthesized when
-        powered. Default is ``True``, which parenthesizes the expression when powered.
     min: Integer or None, optional
         Sets the lower bound for the exponent to print floating point numbers in
         fixed-point format.
