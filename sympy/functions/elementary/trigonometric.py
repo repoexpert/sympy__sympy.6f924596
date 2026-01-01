@@ -357,10 +357,6 @@ class sin(TrigonometricFunction):
             x = arg.args[0]
             return x/sqrt(1 + x**2)
 
-        if isinstance(arg, atan2):
-            y, x = arg.args
-            return y/sqrt(x**2 + y**2)
-
         if isinstance(arg, acos):
             x = arg.args[0]
             return sqrt(1 - x**2)
@@ -687,10 +683,6 @@ class cos(TrigonometricFunction):
         if isinstance(arg, atan):
             x = arg.args[0]
             return 1/sqrt(1 + x**2)
-
-        if isinstance(arg, atan2):
-            y, x = arg.args
-            return x/sqrt(x**2 + y**2)
 
         if isinstance(arg, asin):
             x = arg.args[0]
@@ -1122,10 +1114,6 @@ class tan(TrigonometricFunction):
         if isinstance(arg, atan):
             return arg.args[0]
 
-        if isinstance(arg, atan2):
-            y, x = arg.args
-            return y/x
-
         if isinstance(arg, asin):
             x = arg.args[0]
             return x/sqrt(1 - x**2)
@@ -1438,10 +1426,6 @@ class cot(TrigonometricFunction):
         if isinstance(arg, atan):
             x = arg.args[0]
             return 1/x
-
-        if isinstance(arg, atan2):
-            y, x = arg.args
-            return x/y
 
         if isinstance(arg, asin):
             x = arg.args[0]
