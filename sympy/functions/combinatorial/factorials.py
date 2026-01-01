@@ -5,7 +5,6 @@ from sympy.core import S, sympify, Dummy, Mod
 from sympy.core.cache import cacheit
 from sympy.core.compatibility import HAS_GMPY
 from sympy.core.function import Function, ArgumentIndexError
-from sympy.core.logic import fuzzy_and
 from sympy.core.numbers import Integer, pi
 from sympy.core.relational import Eq
 from sympy.ntheory import sieve
@@ -50,6 +49,7 @@ class factorial(CombinatorialFunction):
        small arguments a precomputed look up table is used. However for bigger
        input algorithm Prime-Swing is used. It is the fastest algorithm
        known and computes `n!` via prime factorization of special class
+
        of numbers, called here the 'Swing Numbers'.
 
        Examples
@@ -659,10 +659,6 @@ class RisingFactorial(CombinatorialFunction):
                 return ((-1)**k*gamma(1 - x) / gamma(-k - x + 1).rewrite('tractable', deep=True))
         return self.rewrite(gamma).rewrite('tractable', deep=True)
 
-    def _eval_is_integer(self):
-        return fuzzy_and((self.args[0].is_integer, self.args[1].is_integer,
-                          self.args[1].is_nonnegative))
-
     def _sage_(self):
         import sage.all as sage
         return sage.rising_factorial(self.args[0]._sage_(),
@@ -817,10 +813,6 @@ class FallingFactorial(CombinatorialFunction):
             elif k_lim is S.NegativeInfinity:
                 return (gamma(x + 1) / gamma(x - k + 1).rewrite('tractable', deep=True))
         return self.rewrite(gamma).rewrite('tractable', deep=True)
-
-    def _eval_is_integer(self):
-        return fuzzy_and((self.args[0].is_integer, self.args[1].is_integer,
-                          self.args[1].is_nonnegative))
 
     def _sage_(self):
         import sage.all as sage
