@@ -160,10 +160,10 @@ def _invert(f_x, y, x, domain=S.Complexes):
     if not x.is_Symbol:
         raise ValueError("x must be a symbol")
     f_x = sympify(f_x)
-    if x not in f_x.free_symbols:
+    if not f_x.has(x):
         raise ValueError("Inverse of constant function doesn't exist")
     y = sympify(y)
-    if x in y.free_symbols:
+    if y.has(x):
         raise ValueError("y should be independent of x ")
 
     if domain.is_subset(S.Reals):
