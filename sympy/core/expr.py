@@ -2244,32 +2244,16 @@ class Expr(Basic, EvalfMixin):
                 return quotient
         elif self.is_Add:
             cs, ps = self.primitive()
-            # assert cs >= 1
-            if c.is_Number and c is not S.NegativeOne:
-                # assert c != 1 (handled at top)
-                if cs is not S.One:
-                    if c.is_negative:
-                        xc = -(cs.extract_multiplicatively(-c))
-                    else:
-                        xc = cs.extract_multiplicatively(c)
-                    if xc is not None:
-                        return xc*ps  # rely on 2-arg Mul to restore Add
-                return  # |c| != 1 can only be extracted from cs
-            if c == ps:
-                return cs
-            # check args of ps
-            newargs = []
-            for arg in ps.args:
-                newarg = arg.extract_multiplicatively(c)
-                if newarg is None:
-                    return  # all or nothing
-                newargs.append(newarg)
             if cs is not S.One:
-                args = [cs*t for t in newargs]
-                # args may be in different order
-                return _unevaluated_Add(*args)
-            else:
-                return Add._from_args(newargs)
+                return Mul(cs, ps, evaluate=False).extract_multiplicatively(c)
+            newargs = []
+            for arg in self.args:
+                newarg = arg.extract_multiplicatively(c)
+                if newarg is not None:
+                    newargs.append(newarg)
+                else:
+                    return None
+            return Add(*newargs)
         elif self.is_Mul:
             args = list(self.args)
             for i, arg in enumerate(args):
