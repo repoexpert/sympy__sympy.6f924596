@@ -160,9 +160,7 @@ class jacobi(OrthogonalPolynomial):
                 return RisingFactorial(a + 1, n) / factorial(n)
             elif x is S.Infinity:
                 if n.is_positive:
-                    # Make sure a+b+2*n \notin Z
-                    if (a + b + 2*n).is_integer:
-                        raise ValueError("Error. a + b + 2*n should not be an integer.")
+                    # TODO: Make sure a+b+2*n \notin Z
                     return RisingFactorial(a + b + n + 1, n) * S.Infinity
         else:
             # n is a given fixed integer, evaluate into polynomial
@@ -198,9 +196,7 @@ class jacobi(OrthogonalPolynomial):
 
     def _eval_rewrite_as_polynomial(self, n, a, b, x, **kwargs):
         from sympy import Sum
-        # Make sure n \in N
-        if n.is_negative or n.is_integer is False:
-            raise ValueError("Error: n should be a non-negative integer.")
+        # TODO: Make sure n \in N
         k = Dummy("k")
         kern = (RisingFactorial(-n, k) * RisingFactorial(a + b + n + 1, k) * RisingFactorial(a + k + 1, n - k) /
                 factorial(k) * ((1 - x)/2)**k)
@@ -1163,11 +1159,7 @@ class laguerre(OrthogonalPolynomial):
 
     def _eval_rewrite_as_polynomial(self, n, x, **kwargs):
         from sympy import Sum
-        # Make sure n \in N_0
-        if n.is_negative:
-            return exp(x) * self._eval_rewrite_as_polynomial(-n - 1, -x, **kwargs)
-        if n.is_integer is False:
-            raise ValueError("Error: n should be an integer.")
+        # TODO: Should make sure n is in N_0
         k = Dummy("k")
         kern = RisingFactorial(-n, k) / factorial(k)**2 * x**k
         return Sum(kern, (k, 0, n))
@@ -1284,9 +1276,7 @@ class assoc_laguerre(OrthogonalPolynomial):
 
     def _eval_rewrite_as_polynomial(self, n, alpha, x, **kwargs):
         from sympy import Sum
-        # Make sure n \in N_0
-        if n.is_negative or n.is_integer is False:
-            raise ValueError("Error: n should be a non-negative integer.")
+        # TODO: Should make sure n is in N_0
         k = Dummy("k")
         kern = RisingFactorial(
             -n, k) / (gamma(k + alpha + 1) * factorial(k)) * x**k
