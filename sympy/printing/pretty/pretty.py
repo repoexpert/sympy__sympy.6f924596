@@ -1633,10 +1633,7 @@ class PrettyPrinter(Printer):
             pform = base**n
             return pform
         else:
-            n = self._print(e.args[2])
-            shift = self._print(e.args[0]-e.args[1])
-            base = self._print_seq(shift, "<", ">", ' ')
-            return base**n
+            return self._print_Function(e)
 
     def _print_beta(self, e):
         func_name = greek_unicode['Beta'] if self._use_unicode else 'B'
