@@ -233,7 +233,7 @@ class AssocOp(Basic):
         from .function import WildFunction
         from .symbol import Wild
         wild_part, exact_part = sift(self.args, lambda p:
-            p.has(Wild, WildFunction) and not expr.has(p),
+            p.has(Wild, WildFunction) and (not p in expr),
             binary=True)
         if not exact_part:
             wild_part = list(ordered(wild_part))
