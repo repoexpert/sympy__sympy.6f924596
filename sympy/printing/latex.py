@@ -308,13 +308,13 @@ class LatexPrinter(Printer):
         """
         from sympy import Integral, Product, Sum
 
-        if expr.is_Mul:
-            if not first and _coeff_isneg(expr):
-                return True
-        elif precedence_traditional(expr) < PRECEDENCE["Mul"]:
+        if expr.is_Add:
             return True
         elif expr.is_Relational:
             return True
+        elif expr.is_Mul:
+            if not first and _coeff_isneg(expr):
+                return True
         if expr.is_Piecewise:
             return True
         if any([expr.has(x) for x in (Mod,)]):
@@ -466,30 +466,6 @@ class LatexPrinter(Printer):
             if self._settings['decimal_separator'] == 'comma':
                 str_real = str_real.replace('.','{,}')
             return str_real
-
-    def _print_Cross(self, expr):
-        vec1 = expr._expr1
-        vec2 = expr._expr2
-        return r"%s \times %s" % (self.parenthesize(vec1, PRECEDENCE['Mul']),
-                                  self.parenthesize(vec2, PRECEDENCE['Mul']))
-
-    def _print_Curl(self, expr):
-        vec = expr._expr
-        return r"\nabla\times %s" % self.parenthesize(vec, PRECEDENCE['Mul'])
-
-    def _print_Divergence(self, expr):
-        vec = expr._expr
-        return r"\nabla\cdot %s" % self.parenthesize(vec, PRECEDENCE['Mul'])
-
-    def _print_Dot(self, expr):
-        vec1 = expr._expr1
-        vec2 = expr._expr2
-        return r"%s \cdot %s" % (self.parenthesize(vec1, PRECEDENCE['Mul']),
-                                 self.parenthesize(vec2, PRECEDENCE['Mul']))
-
-    def _print_Gradient(self, expr):
-        func = expr._expr
-        return r"\nabla %s" % self.parenthesize(func, PRECEDENCE['Mul'])
 
     def _print_Laplacian(self, expr):
         func = expr._expr
@@ -2206,7 +2182,7 @@ class LatexPrinter(Printer):
     def _print_FourierSeries(self, s):
         return self._print_Add(s.truncate()) + r' + \ldots'
 
-    def _print_FormalPowerSeries(self, s):
+    def _print_FormalPowerSeries(selfs):
         return self._print_Add(s.infinite)
 
     def _print_FiniteField(self, expr):

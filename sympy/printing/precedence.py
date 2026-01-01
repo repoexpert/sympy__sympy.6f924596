@@ -144,12 +144,6 @@ PRECEDENCE_TRADITIONAL['Derivative'] = PRECEDENCE["Mul"]
 PRECEDENCE_TRADITIONAL['TensorProduct'] = PRECEDENCE["Mul"]
 PRECEDENCE_TRADITIONAL['Transpose'] = PRECEDENCE["Pow"]
 PRECEDENCE_TRADITIONAL['Adjoint'] = PRECEDENCE["Pow"]
-PRECEDENCE_TRADITIONAL['Dot'] = PRECEDENCE["Mul"] - 1
-PRECEDENCE_TRADITIONAL['Cross'] = PRECEDENCE["Mul"] - 1
-PRECEDENCE_TRADITIONAL['Gradient'] = PRECEDENCE["Mul"] - 1
-PRECEDENCE_TRADITIONAL['Divergence'] = PRECEDENCE["Mul"] - 1
-PRECEDENCE_TRADITIONAL['Curl'] = PRECEDENCE["Mul"] - 1
-PRECEDENCE_TRADITIONAL['Laplacian'] = PRECEDENCE["Mul"] - 1
 PRECEDENCE_TRADITIONAL['Union'] = PRECEDENCE['Xor']
 PRECEDENCE_TRADITIONAL['Intersection'] = PRECEDENCE['Xor']
 PRECEDENCE_TRADITIONAL['Complement'] = PRECEDENCE['Xor']
@@ -165,13 +159,21 @@ def precedence_traditional(item):
     """
     # Integral, Sum, Product, Limit have the precedence of Mul in LaTeX,
     # the precedence of Atom for other printers:
+    from sympy.integrals.integrals import Integral
+    from sympy.series.limits import Limit
+    from sympy.concrete.summations import Sum, Product
+    from sympy.core.function import Derivative
     from sympy.core.expr import UnevaluatedExpr
 
-    if isinstance(item, UnevaluatedExpr):
+    if isinstance(item, (Integral, Sum, Product, Limit, Derivative)):
+        return PRECEDENCE["Mul"]
+    if (item.__class__.__name__ in ("Dot", "Cross", "Gradient", "Divergence", "Curl")):
+        return PRECEDENCE["Mul"]-1
+    elif isinstance(item, UnevaluatedExpr):
         return precedence_traditional(item.args[0])
-
-    n = item.__class__.__name__
-    if n in PRECEDENCE_TRADITIONAL:
-        return PRECEDENCE_TRADITIONAL[n]
+    else:
+        n = item.__class__.__name__
+        if n in PRECEDENCE_TRADITIONAL:
+            return PRECEDENCE_TRADITIONAL[n]
 
     return precedence(item)
