@@ -332,8 +332,9 @@ class Limit(Expr):
         except (PoleError, ValueError):
             if l is not None:
                 raise
-            r = heuristics(e, z, z0, dir)
-            if r is None:
+            try:
+                r = heuristics(e, z, z0, dir)
+            except PoleError:
                 return self
 
         return r

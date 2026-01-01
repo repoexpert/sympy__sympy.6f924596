@@ -332,7 +332,7 @@ class Order(Expr):
         Return None if the inclusion relation cannot be determined
         (e.g. when self and expr have different symbols).
         """
-        from sympy import powsimp
+        from sympy import powsimp, PoleError
         if expr.is_zero:
             return True
         if expr is S.NaN:
